@@ -29,6 +29,8 @@
 //                     POST                /api/coach/bind               (ata el panel del coach a su código)
 //                     GET/PUT             /api/coach/config             (preguntas propias del coach)
 //   Licencias:        POST                /api/license/activate
+//                     POST                /api/license/activate-link (link de un solo uso: #activar=<llave>)
+//                     POST                /api/admin/activation-link (ADMIN_SECRET: crea ese link)
 //                     POST                /api/license/verify
 //                     POST                /api/license/trial
 //                     GET                 /api/license/retrieve
@@ -119,7 +121,7 @@ const PAYMENT_TICKET_TTL = 7 * 24 * 3600;
 const BUY_NONCE_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const PAYMENT_TICKET_GRACE = 15 * 60;
 // Rutas caras o abusables: 5 req/min por IP (RL_STRICT). El resto: 60/min (RL_OPEN).
-const STRICT_ROUTES = ['/api/transfer', '/api/transfer/claim', '/api/errors', '/api/checkout', '/api/license/trial', '/api/testers/claim', '/api/oracle', '/api/parse-routine', '/api/food-vision', '/api/push/subscribe', '/api/push/trained', '/api/health/deep'];
+const STRICT_ROUTES = ['/api/transfer', '/api/transfer/claim', '/api/errors', '/api/checkout', '/api/license/trial', '/api/license/activate-link', '/api/testers/claim', '/api/oracle', '/api/parse-routine', '/api/food-vision', '/api/push/subscribe', '/api/push/trained', '/api/health/deep'];
 
 // ── Utilidades ───────────────────────────────────────────────────────
 const enc = new TextEncoder();
@@ -2041,6 +2043,44 @@ async function postEdit(req, env, token) {
 }
 
 // ── Licencias ────────────────────────────────────────────────────────
+// Link de activación de UN SOLO USO (pedido del dueño, 2-dic-2026): en vez de mandarle el código
+// a un entrenador, se le manda …/BERSERKERMOD.html#activar=<llave>. La llave no es el código (el
+// que reciba el link reenviado no puede leerlo) y vive en su propio objeto ('actlink:{llave}'),
+// que atiende de a un pedido: el primer teléfono que la usa se la queda; para cualquier otro, el
+// link ya no sirve. Si la activación falla por otro motivo, la llave se libera para reintentar.
+const LINK_TOKEN_RE = /^[a-z0-9]{20,40}$/;
+const LINK_USED_MSG = 'Este link ya se usó o venció. Pedile uno nuevo a quien te lo mandó.';
+async function adminActivationLink(req, env) {
+    if (!env.ADMIN_SECRET || req.headers.get('x-admin-secret') !== env.ADMIN_SECRET) return err('Unauthorized', 401);
+    if (!env.NOTIFIER) return err('Server not configured (NOTIFIER)', 500);
+    const body = (await readBody(req)) || {};
+    const code = String(body.code || '').trim().toUpperCase();
+    const rec = code ? await kvGet(env, `code:${code}`) : null;
+    if (!rec) return err('Código inválido', 404);
+    if (rec.revoked) return err('Código revocado', 403);
+    const days = Math.min(Math.max(parseInt(body.days, 10) || 30, 1), 90);
+    const token = randToken(TOKEN_ALPHABET, 24);
+    const exp = Date.now() + days * 86400000;
+    const r = await callNotifier(env, 'actlink:' + token, { op: 'link-set', code, exp });
+    if (!r || !r.ok) return err('Server error (actlink)', 500);
+    return json({ ok: true, token, link: (env.APP_ORIGIN || '') + (env.APP_PATH || '/BERSERKERMOD.html') + '#activar=' + token, expires_at: new Date(exp).toISOString(), product: rec.product || 'premium' });
+}
+async function activateViaLink(req, env) {
+    const body = (await readBody(req)) || {};
+    const token = String(body.token || '').trim().toLowerCase();
+    const deviceId = String(body.deviceId || '').trim();
+    if (!LINK_TOKEN_RE.test(token) || !deviceId) return err('Missing token or deviceId', 400);
+    const claim = await callNotifier(env, 'actlink:' + token, { op: 'link-claim', deviceId });
+    if (!claim || !claim.ok || !claim.code) return err(LINK_USED_MSG, 410);
+    const headers = new Headers(req.headers);
+    headers.delete('content-length');
+    headers.set('content-type', 'application/json');
+    const payload = Object.assign({}, body, { code: claim.code });
+    delete payload.token;
+    const resp = await activateLicense(new Request(req.url, { method: 'POST', headers, body: JSON.stringify(payload) }), env);
+    await callNotifier(env, 'actlink:' + token, { op: resp.status === 200 ? 'link-done' : 'link-release', deviceId });
+    return resp;
+}
 async function activateLicense(req, env) {
     const secret = env.LICENSE_SECRET;
     if (!secret) return err('Server not configured (LICENSE_SECRET)', 500);
@@ -3890,6 +3930,33 @@ async function notifierOp(storage, env, b, now) {
             else if (!cur.panel && panel) { cur = Object.assign({}, cur, { panel }); await storage.put('act', cur); }
             return { ok: true, deviceId: cur.deviceId, panel: cur.panel, at: cur.at };
         }
+        // ── Link de activación de un solo uso (objeto 'actlink:{llave}') ──
+        case 'link-set': {
+            const code = String(b.code || '').slice(0, 20), exp = Number(b.exp) || 0;
+            if (!code || !exp) return { ok: false, error: 'invalid' };
+            await storage.put('link', { code, exp, at: now });
+            return { ok: true };
+        }
+        case 'link-claim': {
+            const deviceId = String(b.deviceId || '').slice(0, 80);
+            const cur = await storage.get('link');
+            if (!cur || !deviceId) return { ok: false, reason: 'missing' };
+            if (cur.used && cur.used.deviceId !== deviceId) return { ok: false, reason: 'used' };
+            if (!cur.used && cur.exp < now) return { ok: false, reason: 'expired' };
+            if (!cur.used) await storage.put('link', Object.assign({}, cur, { used: { deviceId, at: now } }));
+            return { ok: true, code: cur.code };
+        }
+        case 'link-release': {
+            const deviceId = String(b.deviceId || '').slice(0, 80);
+            const cur = await storage.get('link');
+            if (cur && cur.used && !cur.done && cur.used.deviceId === deviceId) { const c = Object.assign({}, cur); delete c.used; await storage.put('link', c); }
+            return { ok: true };
+        }
+        case 'link-done': {
+            const cur = await storage.get('link');
+            if (cur && cur.used && !cur.done) await storage.put('link', Object.assign({}, cur, { done: true }));
+            return { ok: true };
+        }
         case 'pay-get': {
             const cur = await storage.get('pay');
             return { ok: true, code: cur ? cur.code : null };
@@ -4861,10 +4928,12 @@ export default {
 
             // Licencias
             if (p === '/api/license/activate' && m === 'POST') return await activateLicense(req, env);
+            if (p === '/api/license/activate-link' && m === 'POST') return await activateViaLink(req, env);
             if (p === '/api/license/verify' && m === 'POST') return await verifyLicenseHandler(req, env);
             if (p === '/api/license/trial' && m === 'POST') return await startTrial(req, env);
             if (p === '/api/license/retrieve' && m === 'GET') return await retrieveCode(env, url);
             if (p === '/api/admin/codes' && m === 'POST') return await adminCreateCodes(req, env);
+            if (p === '/api/admin/activation-link' && m === 'POST') return await adminActivationLink(req, env);
             if (p === '/api/testers/claim' && m === 'POST') return await testersClaim(req, env);
             if (p === '/api/admin/testers' && m === 'GET') return await adminTesters(req, env);
             if (p === '/api/admin/stats' && m === 'GET') return await adminStats(req, env, url);

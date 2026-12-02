@@ -2859,6 +2859,59 @@ const oracleBody = (token) => ({ token, lang: 'es', goal: 'muscle', findings: [{
     }
 }
 
+// ── Link de activación de un solo uso (#activar=<llave>, 2-dic-2026) ──
+{
+    console.log('\nLink de activación de un solo uso');
+    const prevNS = env.NOTIFIER;
+    if (!env.NOTIFIER) env.NOTIFIER = makeDONamespace(Notifier, env);
+    const ns = env.NOTIFIER;
+    const ADM = { 'x-admin-secret': 'test-admin' };
+    try {
+        const code = (await call('POST', '/api/admin/codes', { count: 1, product: 'coach', months: 3 }, ADM)).body.codes[0];
+        const sinClave = await call('POST', '/api/admin/activation-link', { code });
+        ok('link: crearlo pide la clave de administrador', sinClave.status === 401);
+        const malo = await call('POST', '/api/admin/activation-link', { code: 'BMOD-ZZZZ-ZZZZ' }, ADM);
+        ok('link: con un código que no existe → 404', malo.status === 404);
+        const L = await call('POST', '/api/admin/activation-link', { code }, ADM);
+        ok('link: se crea con una llave que NO es el código', L.status === 200 && /^[a-z0-9]{24}$/.test(L.body.token) && L.body.link.endsWith('#activar=' + L.body.token) && !L.body.link.includes(code) && L.body.product === 'coach', L.body);
+        const tk = L.body.token, PANEL = 'dddddddd-4444-4444-8444-000000000004';
+        const a = await call('POST', '/api/license/activate-link', { token: tk, deviceId: 'link-celu-rodrigo', coach_id: PANEL });
+        ok('link: el primer teléfono lo usa y recibe la licencia de Coach con su panel', a.status === 200 && !!a.body.token && a.body.product === 'coach' && a.body.coach_id === PANEL, [a.status, a.body.product, a.body.coach_id]);
+        const otro = await call('POST', '/api/license/activate-link', { token: tk, deviceId: 'link-celu-otra-persona', coach_id: 'eeeeeeee-5555-4555-8555-000000000005' });
+        ok('link: reenviado a otra persona → ya no sirve (410, sin licencia)', otro.status === 410 && /ya se usó/.test(otro.body.error) && !otro.body.token, otro.body);
+        const rec = JSON.parse(await env.BMOD_KV.get('code:' + code));
+        ok('link: el código quedó en un solo aparato (el del primero)', (rec.devices || []).length === 1 && rec.devices[0].id === 'link-celu-rodrigo', rec.devices);
+        const again = await call('POST', '/api/license/activate-link', { token: tk, deviceId: 'link-celu-rodrigo', coach_id: PANEL });
+        ok('link: el mismo teléfono puede reintentar (si se le cortó la conexión)', again.status === 200 && again.body.coach_id === PANEL, again.status);
+        const nada = await call('POST', '/api/license/activate-link', { token: 'abcdefghjkmnpqrstuvwxyz2', deviceId: 'x' });
+        ok('link: una llave inventada → 410', nada.status === 410);
+        const raro = await call('POST', '/api/license/activate-link', { token: 'BMOD-1234', deviceId: 'x' });
+        ok('link: algo que no es una llave → 400', raro.status === 400);
+
+        // Vencido: la llave tiene fecha de vencimiento (30 días por defecto)
+        const L2 = await call('POST', '/api/admin/activation-link', { code, days: 1 }, ADM);
+        const st2 = ns._dos.get('actlink:' + L2.body.token).storage;
+        st2._m.set('link', Object.assign({}, st2._m.get('link'), { exp: Date.now() - 1000 }));
+        const venc = await call('POST', '/api/license/activate-link', { token: L2.body.token, deviceId: 'link-tarde' });
+        ok('link: vencido → 410', venc.status === 410, venc.status);
+
+        // Si la activación falla por otra razón, la llave se libera (se puede reintentar)
+        const code3 = (await call('POST', '/api/admin/codes', { count: 1, product: 'coach', months: 3 }, ADM)).body.codes[0];
+        const L3 = await call('POST', '/api/admin/activation-link', { code: code3 }, ADM);
+        const r3 = JSON.parse(await env.BMOD_KV.get('code:' + code3));
+        await env.BMOD_KV.put('code:' + code3, JSON.stringify(Object.assign({}, r3, { revoked: true })));
+        const fallo = await call('POST', '/api/license/activate-link', { token: L3.body.token, deviceId: 'link-fallo' });
+        await env.BMOD_KV.put('code:' + code3, JSON.stringify(r3));
+        const luego = await call('POST', '/api/license/activate-link', { token: L3.body.token, deviceId: 'link-otro-telefono' });
+        ok('link: si la activación falla, la llave queda libre y otro intento la puede usar', fallo.status === 403 && luego.status === 200, [fallo.status, luego.status]);
+        const despues = await call('POST', '/api/license/activate-link', { token: L3.body.token, deviceId: 'link-fallo' });
+        ok('link: y una vez usada, ya no sirve para nadie más', despues.status === 410, despues.status);
+    } finally {
+        env.NOTIFIER = prevNS;
+        if (!prevNS) delete env.NOTIFIER;
+    }
+}
+
 // ── Espejo semanal (KV_MIRROR = "weekly"): la copia de KV cubre a los Durable Objects ──
 if (RUN_DO) {
     console.log('\nEspejo semanal del Coach (KV_MIRROR = "weekly")');

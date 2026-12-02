@@ -26,7 +26,7 @@ export default [
             ecmaVersion: 2022,
             sourceType: 'module',
             globals: {
-                crypto: 'readonly', fetch: 'readonly', Response: 'readonly', Request: 'readonly',
+                crypto: 'readonly', fetch: 'readonly', Response: 'readonly', Request: 'readonly', Headers: 'readonly',
                 URL: 'readonly', URLSearchParams: 'readonly', btoa: 'readonly', atob: 'readonly',
                 Blob: 'readonly', TextEncoder: 'readonly', TextDecoder: 'readonly', console: 'readonly',
                 setTimeout: 'readonly', Date: 'readonly', AbortSignal: 'readonly', caches: 'readonly'
