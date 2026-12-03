@@ -109,6 +109,14 @@
      "en",
      "pt"
     ]
+   },
+   "founder": {
+    "@type": "Person",
+    "name": "Ezequiel",
+    "nationality": {
+     "@type": "Country",
+     "name": "Argentina"
+    }
    }
   },
   {
@@ -531,6 +539,7 @@
             margin-bottom: 28px;
         }
         .hero-title {
+            text-wrap: balance;
             font-size: 64px; font-weight: 900; line-height: 1.02;
             letter-spacing: -0.03em;
             margin-bottom: 22px;
@@ -566,17 +575,13 @@
         .btn-ghost:hover { border-color: var(--text2); background: var(--sf1); }
         .btn-lg { padding: 18px 36px; font-size: 16px; }
 
-        .hero-trials { display: flex; gap: 8px; flex-wrap: wrap; margin: -12px 0 24px; }
-        .trial-chip {
-            display: inline-flex; align-items: center; gap: 6px;
-            min-height: 34px; padding: 7px 14px;
-            font-size: 13px; font-weight: 700; color: var(--text2);
-            border: 1px solid var(--border); border-radius: 999px;
-            background: rgba(255, 255, 255, .02);
-            transition: color .2s, border-color .2s;
+        .hero-coach { margin: -14px 0 22px; font-size: 14px; }
+        .hero-coach a {
+            display: inline-block; padding: 8px 0;
+            color: var(--purple); font-weight: 700;
+            text-decoration: underline; text-underline-offset: 3px;
         }
-        .trial-chip:hover { color: var(--text); border-color: var(--text3); }
-        .trial-chip.tester { color: var(--accent); border-color: rgba(0, 212, 170, .35); background: rgba(0, 212, 170, .07); }
+        .hero-coach a:hover { color: var(--text); }
         .hero-meta {
             font-size: 13px; color: var(--text3);
             display: flex; gap: 18px; flex-wrap: wrap;
@@ -607,7 +612,6 @@
             .hero-copy { max-width: 100%; margin: 0 auto; }
             .hero-sub { margin-left: auto; margin-right: auto; }
             .hero-ctas { justify-content: center; }
-            .hero-trials { justify-content: center; }
             .hero-meta { justify-content: center; }
         }
         @media (max-width: 767px) {
@@ -616,12 +620,10 @@
             .hero-sub { font-size: 15px; margin-bottom: 24px; }
             .btn { padding: 14px 22px; font-size: 14px; width: 100%; }
             .hero-ctas { flex-direction: row; flex-wrap: wrap; gap: 10px; width: 100%; max-width: 340px; margin-left: auto; margin-right: auto; }
-            /* En el teléfono, "Ver cómo funciona" e "Instalar" van lado a lado: así los botones de
-               las pruebas y la invitación a testers entran sin bajar */
+            /* En el teléfono, "Ver cómo funciona" e "Instalar" van lado a lado */
             .hero-ctas .btn-ghost { width: auto; flex: 1 1 0; min-width: 0; padding: 12px 8px; font-size: 13px; }
             .hero-ctas .btn-ghost[hidden] { display: none; }
-            .hero-trials { margin: -8px auto 18px; gap: 6px; }
-            .trial-chip { font-size: 12.5px; padding: 6px 12px; }
+            .hero-coach { margin: -10px 0 16px; }
             .top-strip { padding: 6px 12px; line-height: 1.3; }
         }
 
@@ -1046,24 +1048,14 @@
             line-height: 1.55;
             margin-bottom: 24px;
         }
-        .coach-features {
-            list-style: none;
-            display: flex; flex-direction: column; gap: 10px;
-            margin-bottom: 32px;
+        .coach-blocks {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 18px 22px;
+            margin-bottom: 18px;
         }
-        .coach-features li {
-            font-size: 15px; color: var(--text);
-            padding-left: 28px;
-            position: relative;
-            line-height: 1.45;
-        }
-        .coach-features li::before {
-            content: ''; position: absolute; left: 0; top: 2px;
-            width: 18px; height: 18px;
-            background: var(--purple);
-            -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
-            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
-        }
+        .coach-block { padding-left: 14px; border-left: 2px solid rgba(162, 155, 254, 0.45); }
+        .coach-block h3 { font-size: 16px; font-weight: 800; color: var(--text); margin-bottom: 6px; line-height: 1.25; }
+        .coach-block p { font-size: 14.5px; color: var(--text2); line-height: 1.5; }
+        .coach-extra { font-size: 13.5px; color: var(--text3); line-height: 1.5; margin-bottom: 28px; }
         .coach-visual {
             display: flex; justify-content: center;
             position: relative;
@@ -1076,12 +1068,13 @@
 
         @media (max-width: 1023px) {
             .coach-inner { grid-template-columns: 1fr; gap: 40px; text-align: center; }
-            .coach-features { text-align: left; max-width: 400px; margin-left: auto; margin-right: auto; }
+            .coach-blocks, .coach-extra { text-align: left; max-width: 480px; margin-left: auto; margin-right: auto; }
         }
         @media (max-width: 767px) {
             .coach { padding: 70px 16px; }
             .coach-title { font-size: 28px; }
             .coach-desc { font-size: 15px; }
+            .coach-blocks { grid-template-columns: 1fr; gap: 16px; }
         }
 
         /* ============================================
@@ -1239,12 +1232,10 @@
         .install-help-sheet p b { color: var(--text); }
         .install-help-sheet .install-help-note { font-size: 13px; color: var(--text3); }
         .install-help-sheet .btn { width: 100%; margin-top: 4px; }
-        .coach-contact a, .footer-contact a, .faq-body a { color: var(--accent); text-decoration: underline; }
-        .install-cta-disabled {
-            background: var(--sf2); color: var(--text3);
-            border: 1px solid var(--border);
-            cursor: not-allowed;
-        }
+        .coach-contact a, .footer-contact a, .faq-body a, .about-text a { color: var(--accent); text-decoration: underline; }
+        .about-inner { max-width: 720px; margin: 0 auto; text-align: center; }
+        .about-text { font-size: 17px; color: var(--text2); line-height: 1.6; margin-top: 18px; }
+        @media (max-width: 767px) { .about-text { font-size: 15.5px; } }
         @media (max-width: 1023px) {
             .install-grid { grid-template-columns: 1fr; gap: 16px; max-width: 480px; }
         }
@@ -1508,19 +1499,15 @@
         <section class="hero" id="hero">
             <div class="hero-inner">
                 <div class="hero-copy">
-                    <div class="hero-kicker" data-i18n>App de academia grátis · Premium sem renovação automática</div>
-                    <h1 class="hero-title" data-i18n>Seu personal trainer.<br> No seu bolso. <span class="accent">Inteligente.</span></h1>
-                    <p class="hero-sub" data-i18n>Monta sua rotina de acordo com seu nível, seus dias e seu objetivo. Você registra cada série com o descanso rodando, ele avisa quando aumentar a carga e mostra quais músculos você treinou na semana. Sem instalar nada, sem conta e sem anúncios.</p>
+                    <div class="hero-kicker" data-i18n>App de academia grátis · Feito na Argentina</div>
+                    <h1 class="hero-title" data-i18n>Saiba o que treinar hoje.<br> E <span class="accent">quanto levantar.</span></h1>
+                    <p class="hero-sub" data-i18n>Monta o treino de acordo com seu nível, seus dias e seu objetivo. Você registra cada série com o descanso correndo e ele avisa quando aumentar o peso, com saltos que existem na sua academia.</p>
                     <div class="hero-ctas">
                         <a href="../BERSERKERMOD.html" class="btn btn-primary" data-i18n>Começar grátis →</a>
                         <a href="#features" class="btn btn-ghost" data-i18n>Ver como funciona</a>
                         <button type="button" class="btn btn-ghost js-install" hidden data-i18n>📲 Instalar app</button>
                     </div>
-                    <div class="hero-trials">
-                        <a href="../testers.html" class="trial-chip tester" data-cta="testers_hero" data-i18n>🎁 Ser tester de Android</a>
-                        <a href="#precio" class="trial-chip" data-cta="trial_premium_hero" data-i18n>Teste o Premium grátis por 7 dias</a>
-                        <a href="#coach" class="trial-chip" data-cta="trial_coach_hero" data-i18n>Teste o Coach grátis por 10 dias</a>
-                    </div>
+                    <p class="hero-coach"><a href="#coach" data-cta="coach_hero" data-i18n>É personal trainer? Veja o plano para seus alunos →</a></p>
                     <div class="hero-meta">
                         <span class="hero-meta-item"><span class="hero-meta-dot"></span> <span data-i18n>Funciona offline</span></span>
                         <span class="hero-meta-item"><span class="hero-meta-dot"></span> <span data-i18n>Sem conta</span></span>
@@ -1823,20 +1810,26 @@
                 <div class="coach-copy">
                     <div class="coach-tag reveal"><svg class="i i-sm"><use href="#i-users"/></svg><span data-i18n>Plano Coach · Para treinadores</span></div>
                     <h2 class="coach-title reveal reveal-delay-1" data-i18n>Você é treinador?<br>Seus alunos, uma só tela.</h2>
-                    <p class="coach-desc reveal reveal-delay-2" data-i18n>Esqueça as planilhas e os grupos de WhatsApp. Você monta a rotina de cada aluno, manda um link e vê como ele treina: que carga usou, quantas reps fez e como chegou ao fim da semana. Você responde o check-in, controla as cobranças e o app avisa quem revisar. Inclui todo o Premium.</p>
-                    <ul class="coach-features reveal reveal-delay-3">
-                        <li data-i18n>Link único + QR por aluno · abre sem instalar nada</li>
-                        <li data-i18n>O aluno registra kg e repetições de cada série</li>
-                        <li data-i18n>Com o Premium, o aluno treina sua rotina dentro do app e os resultados continuam chegando para você</li>
-                        <li data-i18n>Setas de progresso por exercício, sessão a sessão</li>
-                        <li data-i18n>Check-in semanal de 6 perguntas, e sua resposta chega ao aluno</li>
-                        <li data-i18n>Alertas de quem não treina, não registra ou estagnou, e resumo do dia</li>
-                        <li data-i18n>O app monta a base da rotina pela ficha do aluno</li>
-                        <li data-i18n>Controle de cobranças com lembrete pelo WhatsApp</li>
-                        <li data-i18n>Metas de alimentação por aluno, pasta de fotos e avisos para todos</li>
-                        <li data-i18n>Seu logo e sua cor no link do aluno · seu painel no celular e no computador</li>
-                        <li data-i18n>Sem custo extra por aluno</li>
-                    </ul>
+                    <p class="coach-desc reveal reveal-delay-2" data-i18n>Esqueça as planilhas e os grupos de WhatsApp. Você monta o treino de cada aluno, manda por um link e vê como ele treina, série por série. Inclui todo o Premium e não tem custo extra por aluno.</p>
+                    <div class="coach-blocks reveal reveal-delay-3">
+                        <div class="coach-block">
+                            <h3 data-i18n>Monte e envie em minutos</h3>
+                            <p data-i18n>O app monta a base a partir da ficha do aluno e você ajusta. Você envia por um link ou um QR, com seu logo e sua cor, e ele abre sem instalar nada.</p>
+                        </div>
+                        <div class="coach-block">
+                            <h3 data-i18n>Veja como ele treina</h3>
+                            <p data-i18n>Kg e reps de cada série com setas de progresso, um check-in semanal de 6 perguntas que você responde e os vídeos de técnica que ele te manda para você corrigir.</p>
+                        </div>
+                        <div class="coach-block">
+                            <h3 data-i18n>Mostre resultados</h3>
+                            <p data-i18n>A cada 4 semanas, uma avaliação com a aderência, as cargas, o peso e a energia já calculados. E um balanço do programa, do ponto de partida até hoje, com uma imagem para compartilhar.</p>
+                        </div>
+                        <div class="coach-block">
+                            <h3 data-i18n>Seu negócio, organizado</h3>
+                            <p data-i18n>O app avisa quem não está treinando, não está registrando ou estagnou. Você anota as cobranças com lembrete pelo WhatsApp, manda avisos para todos e usa o painel no celular ou no computador.</p>
+                        </div>
+                    </div>
+                    <p class="coach-extra reveal" data-i18n>Além disso: metas de alimentação e pasta de fotos por aluno, treinos importados de PDF e, se o seu aluno tiver Premium, ele treina a sua rotina dentro do app e os resultados chegam para você do mesmo jeito.</p>
                     <div class="reveal reveal-delay-4">
                         <div id="coach-plans" style="margin:0 0 10px;max-width:420px"></div>
                         <button id="buy-coach-btn" class="btn btn-primary" onclick="comprarCoach()" disabled><span data-i18n>Comprar modo Coach</span> <span id="coach-price-label"></span></button>
@@ -1889,7 +1882,7 @@
             <div class="install-header reveal">
                 <div class="section-kicker" data-i18n>Como instalar</div>
                 <h2 class="section-title" data-i18n>Três jeitos.<br>Você escolhe.</h2>
-                <p class="section-sub" style="margin: 16px auto 0;" data-i18n>Use direto no navegador hoje ou espere os apps nas lojas. A experiência e seus dados são os mesmos.</p>
+                <p class="section-sub" style="margin: 16px auto 0;" data-i18n>Use hoje pelo navegador no Android, no iPhone ou no computador. Seus dados e a experiência são os mesmos em todos.</p>
             </div>
             <div class="install-grid">
                 <div class="install-card now reveal">
@@ -1911,11 +1904,23 @@
                 </div>
                 <div class="install-card reveal reveal-delay-2">
                     <div class="install-icon icon-tile"><svg class="i"><use href="#i-phone"/></svg></div>
-                    <div class="install-title" data-i18n>App Store</div>
-                    <div class="install-status" data-i18n>Em breve</div>
-                    <p class="install-desc" data-i18n>App para iPhone e iPad. Enquanto isso, o web app funciona no Safari: Compartilhar → Adicionar à Tela de Início.</p>
-                    <span class="install-cta install-cta-disabled" data-i18n>Em breve</span>
+                    <div class="install-title" data-i18n>iPhone e iPad</div>
+                    <div class="install-status live" data-i18n>● Disponível agora</div>
+                    <p class="install-desc" data-i18n>Abra no Safari, toque em Compartilhar → Adicionar à Tela de Início e ele fica como qualquer outro app, em tela cheia e com o lembrete diário. Não precisa da App Store.</p>
+                    <a href="../BERSERKERMOD.html" class="install-cta install-cta-ghost" data-i18n>Abrir no navegador →</a>
                 </div>
+            </div>
+        </section>
+
+        <!-- ============================================
+             QUIÉN LA HACE
+             ============================================ -->
+        <section class="about section" id="quien">
+            <div class="about-inner reveal">
+                <div class="section-kicker" data-i18n>Quem faz</div>
+                <h2 class="section-title" data-i18n>Por trás do app<br>tem alguém que te responde.</h2>
+                <p class="about-text" data-i18n>Sou o Ezequiel e faço o BERSERKERMOD na Argentina. É um projeto independente, sem uma empresa grande por trás: não tem anúncios, não pede conta e o Premium não se renova sozinho.</p>
+                <p class="about-text" data-i18n>Os treinos e a progressão de cargas foram revisados com base nas diretrizes do ACSM (Colégio Americano de Medicina do Esporte) e em estudos recentes, e o app continua melhorando com o que dizem as pessoas que o usam. Se algo não fizer sentido ou estiver faltando, me escreva em <a href="mailto:berserkermod3@gmail.com">berserkermod3@gmail.com</a>.</p>
             </div>
         </section>
 
@@ -1989,7 +1994,7 @@
         <section class="final-cta">
             <div class="final-cta-inner">
                 <h2 class="final-cta-title reveal" data-i18n>Pare de procurar.<br><span class="accent">Comece a treinar.</span></h2>
-                <p class="final-cta-sub reveal reveal-delay-1" data-i18n>Enquanto você lê isto, outros já estão no dia 3 da sequência. Seu próximo recorde está a um toque.</p>
+                <p class="final-cta-sub reveal reveal-delay-1" data-i18n>Escolha seu nível, seus dias e seu objetivo e em poucos minutos você tem o treino de hoje. Grátis, sem conta e sem cartão.</p>
                 <div class="reveal reveal-delay-2">
                     <a href="../BERSERKERMOD.html" class="final-cta-btn" data-i18n>Abrir BERSERKERMOD →</a>
                 </div>
@@ -2041,9 +2046,6 @@
   "Para entrenadores": ["For coaches", "Para treinadores"],
   "FAQ": ["FAQ", "FAQ"],
   "Abrir app": ["Open app", "Abrir app"],
-  "App de gimnasio gratis · Premium sin renovación automática": ["Free gym app · Premium never auto-renews", "App de academia grátis · Premium sem renovação automática"],
-  "Tu entrenador personal.<br> En tu bolsillo. <span class=\"accent\">Inteligente.<\/span>": ["Your personal trainer.<br> In your pocket. <span class=\"accent\">Smart.<\/span>", "Seu personal trainer.<br> No seu bolso. <span class=\"accent\">Inteligente.<\/span>"],
-  "Te arma la rutina según tu nivel, tus días y tu objetivo. Registrás cada serie con el descanso en marcha, te avisa cuándo subir el peso y te muestra qué músculos trabajaste en la semana. Sin instalar nada, sin cuenta y sin publicidad.": ["Builds your routine around your level, your schedule and your goal. Log every set with the rest timer running, get told when to add weight and see which muscles you worked this week. Nothing to install, no account, no ads.", "Monta sua rotina de acordo com seu nível, seus dias e seu objetivo. Você registra cada série com o descanso rodando, ele avisa quando aumentar a carga e mostra quais músculos você treinou na semana. Sem instalar nada, sem conta e sem anúncios."],
   "Empezar gratis →": ["Start free →", "Começar grátis →"],
   "Ver cómo funciona": ["See how it works", "Ver como funciona"],
   "Funciona offline": ["Works offline", "Funciona offline"],
@@ -2143,17 +2145,6 @@
   "Comprar Premium": ["Buy Premium", "Comprar Premium"],
   "Plan Coach · Para entrenadores": ["Coach plan · For coaches", "Plano Coach · Para treinadores"],
   "¿Sos entrenador?<br>Tus alumnos, una sola pantalla.": ["Are you a coach?<br>All your clients, one screen.", "Você é treinador?<br>Seus alunos, uma só tela."],
-  "Olvidate de los Excels y los grupos de WhatsApp. Armás la rutina de cada alumno, le mandás un link y ves cómo entrena: qué cargó, cuántas reps hizo y cómo llegó a fin de semana. Le respondés el control, llevás los cobros y la app te avisa a quién revisar. Incluye todo Premium.": ["Forget spreadsheets and WhatsApp groups. Build each client's routine, send them a link and see how they train: what they lifted, how many reps they did and how they finished the week. Reply to their check-in, keep track of payments and let the app tell you who needs a look. Includes all of Premium.", "Esqueça as planilhas e os grupos de WhatsApp. Você monta a rotina de cada aluno, manda um link e vê como ele treina: que carga usou, quantas reps fez e como chegou ao fim da semana. Você responde o check-in, controla as cobranças e o app avisa quem revisar. Inclui todo o Premium."],
-  "Link único + QR por alumno · lo abre sin instalar nada": ["Unique link + QR per client · opens with nothing to install", "Link único + QR por aluno · abre sem instalar nada"],
-  "El alumno registra kg y reps de cada serie": ["Clients log kg and reps for every set", "O aluno registra kg e repetições de cada série"],
-  "Flechas de progreso por ejercicio, sesión a sesión": ["Progress arrows per exercise, session to session", "Setas de progresso por exercício, sessão a sessão"],
-  "Control semanal de 6 preguntas, y tu respuesta le llega al alumno": ["6-question weekly check-in, and your reply reaches the client", "Check-in semanal de 6 perguntas, e sua resposta chega ao aluno"],
-  "Alertas de quién no entrena, no carga o se estancó, y resumen del día": ["Alerts for who isn't training, logging or progressing, plus a daily summary", "Alertas de quem não treina, não registra ou estagnou, e resumo do dia"],
-  "La app arma la base de la rutina según la ficha del alumno": ["The app builds a starting routine from the client's intake form", "O app monta a base da rotina pela ficha do aluno"],
-  "Anotador de cobros con recordatorio por WhatsApp": ["Payment tracker with WhatsApp reminders", "Controle de cobranças com lembrete pelo WhatsApp"],
-  "Metas de comida por alumno, carpeta de fotos y avisos a todos": ["Nutrition targets per client, a photo folder and announcements to everyone", "Metas de alimentação por aluno, pasta de fotos e avisos para todos"],
-  "Tu logo y tu color en el link del alumno · tu panel en el celular y en la compu": ["Your logo and color on the client's link · your dashboard on phone and computer", "Seu logo e sua cor no link do aluno · seu painel no celular e no computador"],
-  "Sin costo extra por alumno": ["No extra cost per client", "Sem custo extra por aluno"],
   "Comprar modo Coach": ["Buy Coach mode", "Comprar modo Coach"],
   "o probalo gratis 10 días →": ["or try it free for 10 days →", "ou teste grátis por 10 dias →"],
   "Privacidad": ["Privacy", "Privacidade"],
@@ -2164,14 +2155,9 @@
   "Sin Google Analytics, sin Facebook Pixel, sin cookies. Solo contamos visitas a esta web de forma anónima, en nuestro propio servidor. No vendemos tus datos.": ["No Google Analytics, no Facebook Pixel, no cookies. We only count visits to this site anonymously, on our own server. We don't sell your data.", "Sem Google Analytics, sem Facebook Pixel, sem cookies. Só contamos as visitas a este site de forma anônima, no nosso próprio servidor. Não vendemos seus dados."],
   "Cómo instalarla": ["How to install it", "Como instalar"],
   "Tres formas.<br>Vos elegís.": ["Three ways.<br>Your choice.", "Três jeitos.<br>Você escolhe."],
-  "Usala directo desde el navegador hoy, o esperá las apps en las tiendas. La experiencia y tus datos son los mismos.": ["Use it straight from your browser today, or wait for the store apps. The experience and your data are the same.", "Use direto no navegador hoje ou espere os apps nas lojas. A experiência e seus dados são os mesmos."],
   "Web App": ["Web App", "Web App"],
   "● Disponible ahora": ["● Available now", "● Disponível agora"],
   "Google Play": ["Google Play", "Google Play"],
-  "Próximamente": ["Coming soon", "Em breve"],
-  "Pronto": ["Soon", "Em breve"],
-  "App Store": ["App Store", "App Store"],
-  "App para iPhone y iPad. Mientras tanto, la web app anda en Safari: Compartir → Agregar a inicio.": ["An app for iPhone and iPad. In the meantime, the web app works in Safari: Share → Add to Home Screen.", "App para iPhone e iPad. Enquanto isso, o web app funciona no Safari: Compartilhar → Adicionar à Tela de Início."],
   "Lo que te estás preguntando": ["What you're probably wondering", "O que você deve estar se perguntando"],
   "¿Es realmente gratis?": ["Is it really free?", "É grátis mesmo?"],
   "¿Cómo sabe cuánto peso tengo que poner?": ["How does it know how much weight I should use?", "Como ele sabe quanto peso eu devo usar?"],
@@ -2195,7 +2181,6 @@
   "¿Hay versión para entrenadores con alumnos?": ["Is there a version for coaches with clients?", "Tem versão para treinadores com alunos?"],
   "Sí, el plan Coach: pensado para entrenadores, e incluye todo Premium. Armás la rutina de cada alumno (o dejás que la app arme la base según su ficha) y le mandás un link + QR; la abre sin instalar nada. El alumno registra kg y reps de cada serie y te manda un control semanal que podés responder. Vos ves sus sesiones con flechas de progreso, alertas de quién necesita una revisión y un anotador de cobros. Lo probás gratis 10 días y no hay costo extra por alumno.": ["Yes, the Coach plan: built for coaches, and it includes all of Premium. Build each client's routine (or let the app build a starting point from their intake form) and send them a link + QR; they open it with nothing to install. Your client logs kg and reps for every set and sends you a weekly check-in you can reply to. You see their sessions with progress arrows, alerts for who needs a look and a payment tracker. Try it free for 10 days, with no extra cost per client.", "Sim, o plano Coach: pensado para treinadores, e inclui todo o Premium. Você monta a rotina de cada aluno (ou deixa o app montar a base pela ficha dele) e manda um link + QR; ele abre sem instalar nada. O aluno registra kg e reps de cada série e te manda um check-in semanal que você pode responder. Você vê as sessões com setas de progresso, alertas de quem precisa de uma revisão e um controle de cobranças. Teste grátis por 10 dias, sem custo extra por aluno."],
   "Dejá de buscar.<br><span class=\"accent\">Empezá a entrenar.<\/span>": ["Stop searching.<br><span class=\"accent\">Start training.<\/span>", "Pare de procurar.<br><span class=\"accent\">Comece a treinar.<\/span>"],
-  "Mientras leés esto, otros ya van por el día 3 de su racha. Tu próximo PR está a un toque.": ["While you read this, others are already on day 3 of their streak. Your next PR is one tap away.", "Enquanto você lê isto, outros já estão no dia 3 da sequência. Seu próximo recorde está a um toque."],
   "Abrir BERSERKERMOD →": ["Open BERSERKERMOD →", "Abrir BERSERKERMOD →"],
   "Tu entrenador personal inteligente · Hecho en Argentina": ["Your smart personal trainer · Made in Argentina", "Seu personal trainer inteligente · Feito na Argentina"],
   "© 2026 BERSERKERMOD · Todos los derechos reservados": ["© 2026 BERSERKERMOD · All rights reserved", "© 2026 BERSERKERMOD · Todos os direitos reservados"],
@@ -2265,18 +2250,36 @@
   "Sumarme como tester →": ["Join as a tester →", "Quero ser tester →"],
   "En <b>Chrome<\/b>, tocá el menú <b>⋮<\/b> (arriba a la derecha) y elegí <b>Instalar app<\/b> o <b>Agregar a la pantalla principal<\/b>. En <b>Samsung Internet<\/b>: menú <b>☰<\/b> → <b>Agregar página a<\/b> → <b>Pantalla de inicio<\/b>. ¿Preferís bajarla de Google Play? Está en prueba: <a href=\"testers.html\">sumate como tester<\/a>.": ["In <b>Chrome<\/b>, tap the <b>⋮<\/b> menu (top right) and choose <b>Install app<\/b> or <b>Add to Home screen<\/b>. In <b>Samsung Internet<\/b>: <b>☰<\/b> menu → <b>Add page to<\/b> → <b>Home screen<\/b>. Prefer Google Play? It is in testing: <a href=\"testers.html\">join as a tester<\/a> (page in Spanish).", "No <b>Chrome<\/b>, toque no menu <b>⋮<\/b> (no canto superior direito) e escolha <b>Instalar app<\/b> ou <b>Adicionar à tela inicial<\/b>. No <b>Samsung Internet<\/b>: menu <b>☰<\/b> → <b>Adicionar página a<\/b> → <b>Tela inicial<\/b>. Prefere baixar pelo Google Play? Está em teste: <a href=\"testers.html\">entre como tester<\/a> (página em espanhol)."],
   "No. BERSERKERMOD es una PWA (Progressive Web App). Entrás desde el navegador, tocás <b>Instalar app<\/b> y queda como cualquier otra app — con su ícono en el home, a pantalla completa, sin barra del navegador. Funciona igual en iPhone (Safari) y Android (Chrome). La versión de Google Play está en prueba: si tenés Android, podés <a href=\"testers.html\">sumarte como tester<\/a> y bajarla desde la tienda.": ["No. BERSERKERMOD is a PWA (Progressive Web App). Open it in your browser, tap <b>Install app<\/b> and it works like any other app — with its icon on your home screen, full screen, no browser bar. It works the same on iPhone (Safari) and Android (Chrome). The Google Play version is in testing: if you have Android, you can <a href=\"testers.html\">join as a tester<\/a> (page in Spanish) and get it from the store.", "Não. O BERSERKERMOD é um PWA (Progressive Web App). Você abre no navegador, toca em <b>Instalar app<\/b> e ele fica como qualquer outro app — com ícone na tela inicial, em tela cheia, sem a barra do navegador. Funciona igual no iPhone (Safari) e no Android (Chrome). A versão do Google Play está em teste: se você tem Android, pode <a href=\"testers.html\">entrar como tester<\/a> (página em espanhol) e baixar pela loja."],
-  "Con Premium, el alumno entrena tu rutina dentro de la app y sus resultados te llegan igual": ["With Premium, the student trains your routine inside the app and their results still reach you", "Com o Premium, o aluno treina sua rotina dentro do app e os resultados continuam chegando para você"],
   "La rutina de tu coach dentro de la app, con tu historial y tu progreso": ["Your coach's routine inside the app, with your history and your progress", "A rotina do seu coach dentro do app, com seu histórico e seu progresso"],
   "🎁 Testers de Android: Premium de por vida a los primeros 25 →": ["🎁 Android testers wanted: lifetime Premium for the first 25 →", "🎁 Testers de Android: Premium vitalício para os primeiros 25 →"],
-  "🎁 Ser tester de Android": ["🎁 Become an Android tester", "🎁 Ser tester de Android"],
-  "Probá Premium gratis 7 días": ["Try Premium free for 7 days", "Teste o Premium grátis por 7 dias"],
-  "Probá Coach gratis 10 días": ["Try Coach free for 10 days", "Teste o Coach grátis por 10 dias"],
   "¿Dudas? Escribinos a <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>": ["Questions? Email us at <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>", "Dúvidas? Escreva para <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>"],
   "¿Cómo los contacto?": ["How do I contact you?", "Como falo com vocês?"],
   "Escribinos a <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>: dudas, un problema con un pago o, si sos entrenador, para ver si el plan Coach te sirve. Te respondemos en español, inglés o portugués.": ["Email us at <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>: questions, a problem with a payment or, if you're a trainer, to see whether the Coach plan fits you. We reply in Spanish, English or Portuguese.", "Escreva para <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>: dúvidas, um problema com um pagamento ou, se você é personal trainer, para ver se o plano Coach serve para você. Respondemos em espanhol, inglês ou português."],
   "Contacto: <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>": ["Contact: <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>", "Contato: <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>"],
   "El pago no se completó": ["The payment wasn't completed", "O pagamento não foi concluído"],
-  "No se te cobró nada. Podés intentarlo de nuevo cuando quieras. Si necesitás ayuda, escribinos a berserkermod3@gmail.com.": ["You weren't charged. You can try again whenever you want. If you need help, email us at berserkermod3@gmail.com.", "Nada foi cobrado. Você pode tentar de novo quando quiser. Se precisar de ajuda, escreva para berserkermod3@gmail.com."]
+  "No se te cobró nada. Podés intentarlo de nuevo cuando quieras. Si necesitás ayuda, escribinos a berserkermod3@gmail.com.": ["You weren't charged. You can try again whenever you want. If you need help, email us at berserkermod3@gmail.com.", "Nada foi cobrado. Você pode tentar de novo quando quiser. Se precisar de ajuda, escreva para berserkermod3@gmail.com."],
+  "App de gimnasio gratis · Hecha en Argentina": ["Free gym app · Made in Argentina", "App de academia grátis · Feito na Argentina"],
+  "Sabés qué entrenar hoy.<br> Y <span class=\"accent\">cuánto levantar.<\/span>": ["Know what to train today.<br> And <span class=\"accent\">how much to lift.<\/span>", "Saiba o que treinar hoje.<br> E <span class=\"accent\">quanto levantar.<\/span>"],
+  "Te arma la rutina según tu nivel, tus días y tu objetivo. Anotás cada serie con el descanso en marcha y te dice cuándo subir el peso, con saltos que existen en tu gimnasio.": ["It builds your routine from your level, your schedule and your goal. You log every set with the rest timer running, and it tells you when to add weight, in jumps your gym actually has.", "Monta o treino de acordo com seu nível, seus dias e seu objetivo. Você registra cada série com o descanso correndo e ele avisa quando aumentar o peso, com saltos que existem na sua academia."],
+  "¿Sos entrenador? Mirá el plan para tus alumnos →": ["Are you a trainer? See the plan for your clients →", "É personal trainer? Veja o plano para seus alunos →"],
+  "Olvidate de los Excels y los grupos de WhatsApp. Le armás la rutina a cada alumno, se la mandás con un link y ves cómo entrena, serie por serie. Incluye todo Premium y no pagás extra por alumno.": ["Forget spreadsheets and WhatsApp groups. You build each client's routine, send it with a link and see how they train, set by set. Includes all of Premium, with no extra cost per client.", "Esqueça as planilhas e os grupos de WhatsApp. Você monta o treino de cada aluno, manda por um link e vê como ele treina, série por série. Inclui todo o Premium e não tem custo extra por aluno."],
+  "Armás y mandás en minutos": ["Build it and send it in minutes", "Monte e envie em minutos"],
+  "La app arma la base según la ficha del alumno y vos la ajustás. Se la mandás con un link o un QR, con tu logo y tu color, y la abre sin instalar nada.": ["The app builds the base from your client's intake form and you fine-tune it. You send it with a link or a QR code, with your logo and your color, and they open it with nothing to install.", "O app monta a base a partir da ficha do aluno e você ajusta. Você envia por um link ou um QR, com seu logo e sua cor, e ele abre sem instalar nada."],
+  "Ves cómo entrena": ["See how they train", "Veja como ele treina"],
+  "Kg y reps de cada serie con flechas de progreso, un control semanal de 6 preguntas que le respondés y los videos de técnica que te manda para que lo corrijas.": ["Kg and reps for every set with progress arrows, a 6-question weekly check-in you reply to, and the technique videos they send you so you can correct them.", "Kg e reps de cada série com setas de progresso, um check-in semanal de 6 perguntas que você responde e os vídeos de técnica que ele te manda para você corrigir."],
+  "Mostrás resultados": ["Show results", "Mostre resultados"],
+  "Cada 4 semanas, una evaluación con el cumplimiento, las cargas, el peso y la energía ya calculados. Y un balance del programa, del punto de partida a hoy, con una imagen para compartir.": ["Every 4 weeks, an assessment with adherence, loads, body weight and energy already calculated. And a program review, from the starting point to today, with an image to share.", "A cada 4 semanas, uma avaliação com a aderência, as cargas, o peso e a energia já calculados. E um balanço do programa, do ponto de partida até hoje, com uma imagem para compartilhar."],
+  "Tu negocio, ordenado": ["Your business, organized", "Seu negócio, organizado"],
+  "La app te avisa quién no entrena, no carga o se estancó. Anotás los cobros con recordatorio por WhatsApp, mandás avisos a todos y usás el panel en el celular o en la compu.": ["The app tells you who isn't training, isn't logging or has stalled. You track payments with a WhatsApp reminder, send announcements to everyone and use the panel on your phone or computer.", "O app avisa quem não está treinando, não está registrando ou estagnou. Você anota as cobranças com lembrete pelo WhatsApp, manda avisos para todos e usa o painel no celular ou no computador."],
+  "Además: metas de comida y carpeta de fotos por alumno, rutinas importadas desde PDF y, si tu alumno tiene Premium, entrena tu rutina dentro de la app y sus resultados te llegan igual.": ["Also: nutrition targets and a photo folder per client, routines imported from PDF and, if your client has Premium, they train your routine inside the app and you still get their results.", "Além disso: metas de alimentação e pasta de fotos por aluno, treinos importados de PDF e, se o seu aluno tiver Premium, ele treina a sua rotina dentro do app e os resultados chegam para você do mesmo jeito."],
+  "Usala hoy desde el navegador en Android, iPhone o la compu. Tus datos y la experiencia son los mismos en todos.": ["Use it today from your browser on Android, iPhone or your computer. Your data and the experience are the same everywhere.", "Use hoje pelo navegador no Android, no iPhone ou no computador. Seus dados e a experiência são os mesmos em todos."],
+  "iPhone y iPad": ["iPhone and iPad", "iPhone e iPad"],
+  "Abrila en Safari, tocá Compartir → Agregar a inicio y queda como una app más, a pantalla completa y con el recordatorio diario. No hace falta App Store.": ["Open it in Safari, tap Share → Add to Home Screen and it sits there like any other app, full screen and with the daily reminder. No App Store needed.", "Abra no Safari, toque em Compartilhar → Adicionar à Tela de Início e ele fica como qualquer outro app, em tela cheia e com o lembrete diário. Não precisa da App Store."],
+  "Quién la hace": ["Who makes it", "Quem faz"],
+  "Detrás de la app<br>hay alguien que te contesta.": ["Behind the app,<br>someone who writes back.", "Por trás do app<br>tem alguém que te responde."],
+  "Soy Ezequiel y hago BERSERKERMOD desde Argentina. Es un proyecto independiente, sin una empresa grande atrás: no tiene publicidad, no te pide cuenta y Premium no se renueva solo.": ["I'm Ezequiel, and I make BERSERKERMOD in Argentina. It's an independent project with no big company behind it: no ads, no account required, and Premium never renews on its own.", "Sou o Ezequiel e faço o BERSERKERMOD na Argentina. É um projeto independente, sem uma empresa grande por trás: não tem anúncios, não pede conta e o Premium não se renova sozinho."],
+  "Las rutinas y la progresión de cargas se revisaron contra las guías del ACSM (Colegio Americano de Medicina del Deporte) y estudios recientes, y la app se sigue ajustando con lo que cuentan quienes la usan. Si algo no te cierra o te falta algo, escribime a <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>.": ["The routines and load progression were checked against the ACSM (American College of Sports Medicine) guidelines and recent studies, and the app keeps improving with what its users tell me. If something doesn't add up or you're missing something, email me at <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>.", "Os treinos e a progressão de cargas foram revisados com base nas diretrizes do ACSM (Colégio Americano de Medicina do Esporte) e em estudos recentes, e o app continua melhorando com o que dizem as pessoas que o usam. Se algo não fizer sentido ou estiver faltando, me escreva em <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>."],
+  "Elegís tu nivel, tus días y tu objetivo, y en un par de minutos tenés la rutina de hoy. Gratis, sin cuenta y sin tarjeta.": ["Pick your level, your days and your goal, and in a couple of minutes you'll have today's workout. Free, no account, no card.", "Escolha seu nível, seus dias e seu objetivo e em poucos minutos você tem o treino de hoje. Grátis, sem conta e sem cartão."]
 }
     </script>
     <script>

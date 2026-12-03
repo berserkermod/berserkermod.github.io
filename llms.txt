@@ -35,6 +35,10 @@ Incluye todo Premium. El entrenador arma la rutina de cada alumno (o deja que la
 
 No hay cuentas: no pide email ni contraseña. Entrenamientos, comidas y estadísticas viven en el teléfono. Solo pasan por el servidor las funciones que activa el usuario (modo Coach, funciones de IA que procesan sin guardar, búsqueda de productos, recordatorio). No vende ni comparte datos.
 
+## Quién la hace
+
+La hace Ezequiel, desde Argentina, como proyecto independiente. Las rutinas y la progresión de cargas se revisaron contra las guías del ACSM y estudios recientes.
+
 ## Contacto
 
 Mail de clientes: berserkermod3@gmail.com (dudas, pagos y entrenadores que quieran probar el modo Coach). Se responde en español, inglés o portugués.

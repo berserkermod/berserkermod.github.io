@@ -92,6 +92,7 @@ function buildLd(page, lang) {
             '@type': 'Organization', '@id': SITE + '#org', name: 'BERSERKERMOD', url: SITE,
             logo: SITE + 'icon-512.png', address: { '@type': 'PostalAddress', addressCountry: 'AR' },
             email: CONTACT, contactPoint: { '@type': 'ContactPoint', email: CONTACT, contactType: 'customer support', availableLanguage: ['es', 'en', 'pt'] },
+            founder: { '@type': 'Person', name: 'Ezequiel', nationality: { '@type': 'Country', name: 'Argentina' } },   // con OK del usuario: solo el nombre
         },
         {
             '@type': 'WebSite', '@id': SITE + '#website', name: 'BERSERKERMOD', url: SITE,
