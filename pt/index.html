@@ -98,6 +98,17 @@
    "address": {
     "@type": "PostalAddress",
     "addressCountry": "AR"
+   },
+   "email": "berserkermod3@gmail.com",
+   "contactPoint": {
+    "@type": "ContactPoint",
+    "email": "berserkermod3@gmail.com",
+    "contactType": "customer support",
+    "availableLanguage": [
+     "es",
+     "en",
+     "pt"
+    ]
    }
   },
   {
@@ -269,6 +280,14 @@
       "@type": "Answer",
       "text": "Sim, o plano Coach: pensado para treinadores, e inclui todo o Premium. Você monta a rotina de cada aluno (ou deixa o app montar a base pela ficha dele) e manda um link + QR; ele abre sem instalar nada. O aluno registra kg e reps de cada série e te manda um check-in semanal que você pode responder. Você vê as sessões com setas de progresso, alertas de quem precisa de uma revisão e um controle de cobranças. Teste grátis por 10 dias, sem custo extra por aluno."
      }
+    },
+    {
+     "@type": "Question",
+     "name": "Como falo com vocês?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Escreva para berserkermod3@gmail.com: dúvidas, um problema com um pagamento ou, se você é personal trainer, para ver se o plano Coach serve para você. Respondemos em espanhol, inglês ou português."
+     }
     }
    ]
   }
@@ -306,7 +325,7 @@
             --purple: #A29BFE;
             --text: #F5F5F7;
             --text2: #A1A1A6;
-            --text3: #636366;
+            --text3: #8A8A90;   /* 5,4:1 sobre el fondo (antes #636366, 3,3:1) */
             --border: #2C2C2E;
             --radius: 14px;
             --max-w: 1200px;
@@ -1220,6 +1239,7 @@
         .install-help-sheet p b { color: var(--text); }
         .install-help-sheet .install-help-note { font-size: 13px; color: var(--text3); }
         .install-help-sheet .btn { width: 100%; margin-top: 4px; }
+        .coach-contact a, .footer-contact a, .faq-body a { color: var(--accent); text-decoration: underline; }
         .install-cta-disabled {
             background: var(--sf2); color: var(--text3);
             border: 1px solid var(--border);
@@ -1488,10 +1508,10 @@
         <section class="hero" id="hero">
             <div class="hero-inner">
                 <div class="hero-copy">
-                    <div class="hero-kicker reveal" data-i18n>App de academia grátis · Premium sem renovação automática</div>
-                    <h1 class="hero-title reveal reveal-delay-1" data-i18n>Seu personal trainer.<br> No seu bolso. <span class="accent">Inteligente.</span></h1>
-                    <p class="hero-sub reveal reveal-delay-2" data-i18n>Monta sua rotina de acordo com seu nível, seus dias e seu objetivo. Você registra cada série com o descanso rodando, ele avisa quando aumentar a carga e mostra quais músculos você treinou na semana. Sem instalar nada, sem conta e sem anúncios.</p>
-                    <div class="hero-ctas reveal reveal-delay-3">
+                    <div class="hero-kicker" data-i18n>App de academia grátis · Premium sem renovação automática</div>
+                    <h1 class="hero-title" data-i18n>Seu personal trainer.<br> No seu bolso. <span class="accent">Inteligente.</span></h1>
+                    <p class="hero-sub" data-i18n>Monta sua rotina de acordo com seu nível, seus dias e seu objetivo. Você registra cada série com o descanso rodando, ele avisa quando aumentar a carga e mostra quais músculos você treinou na semana. Sem instalar nada, sem conta e sem anúncios.</p>
+                    <div class="hero-ctas">
                         <a href="../BERSERKERMOD.html" class="btn btn-primary" data-i18n>Começar grátis →</a>
                         <a href="#features" class="btn btn-ghost" data-i18n>Ver como funciona</a>
                         <button type="button" class="btn btn-ghost js-install" hidden data-i18n>📲 Instalar app</button>
@@ -1501,13 +1521,13 @@
                         <a href="#precio" class="trial-chip" data-cta="trial_premium_hero" data-i18n>Teste o Premium grátis por 7 dias</a>
                         <a href="#coach" class="trial-chip" data-cta="trial_coach_hero" data-i18n>Teste o Coach grátis por 10 dias</a>
                     </div>
-                    <div class="hero-meta reveal reveal-delay-4">
+                    <div class="hero-meta">
                         <span class="hero-meta-item"><span class="hero-meta-dot"></span> <span data-i18n>Funciona offline</span></span>
                         <span class="hero-meta-item"><span class="hero-meta-dot"></span> <span data-i18n>Sem conta</span></span>
                         <span class="hero-meta-item"><span class="hero-meta-dot"></span> <span data-i18n>Sem anúncios</span></span>
                     </div>
                 </div>
-                <div class="hero-visual reveal reveal-delay-2">
+                <div class="hero-visual">
                     <div class="hero-phone phone-frame">
                         <div class="phone-screen">
                             <img data-shot="inicio-v2.webp" src="../img/landing/pt/inicio-v2.webp" width="540" height="1169" fetchpriority="high" decoding="async" data-i18n-alt alt="Início do BERSERKERMOD: sequência da semana, sessões, volume, cardio e o treino de hoje">
@@ -1524,15 +1544,15 @@
             <div class="stats-intro reveal" data-i18n>Feito por quem treina. Para quem treina.</div>
             <div class="stats-grid">
                 <div class="stat reveal reveal-delay-1">
-                    <div class="stat-num" data-count="37">0</div>
+                    <div class="stat-num" data-count="37">37</div>
                     <div class="stat-label" data-i18n>Exercícios com técnica</div>
                 </div>
                 <div class="stat reveal reveal-delay-2">
-                    <div class="stat-num" data-count="26">0</div>
+                    <div class="stat-num" data-count="26">26</div>
                     <div class="stat-label" data-i18n>Esportes de cardio</div>
                 </div>
                 <div class="stat reveal reveal-delay-3">
-                    <div class="stat-num" data-count="3">0</div>
+                    <div class="stat-num" data-count="3">3</div>
                     <div class="stat-label" data-i18n>Idiomas</div>
                 </div>
                 <div class="stat reveal reveal-delay-4">
@@ -1821,7 +1841,8 @@
                         <div id="coach-plans" style="margin:0 0 10px;max-width:420px"></div>
                         <button id="buy-coach-btn" class="btn btn-primary" onclick="comprarCoach()" disabled><span data-i18n>Comprar modo Coach</span> <span id="coach-price-label"></span></button>
                         <p id="coach-buy-msg" style="font-size:12px;color:var(--text3);margin-top:12px;min-height:16px"></p>
-                        <a href="../BERSERKERMOD.html" style="display:inline-block;margin-top:4px;color:var(--text2);font-size:13px;text-decoration:underline" data-i18n>ou teste grátis por 10 dias →</a>
+                        <a href="../BERSERKERMOD.html" style="display:inline-block;margin-top:2px;padding:12px 4px;color:var(--text2);font-size:14px;font-weight:700;text-decoration:underline" data-i18n>ou teste grátis por 10 dias →</a>
+                        <p class="coach-contact" style="font-size:13px;color:var(--text2);margin-top:6px" data-i18n>Dúvidas? Escreva para <a href="mailto:berserkermod3@gmail.com">berserkermod3@gmail.com</a></p>
                     </div>
                 </div>
                 <div class="coach-visual reveal reveal-delay-2">
@@ -1955,6 +1976,10 @@
                     <summary class="faq-summary" data-i18n>Tem versão para treinadores com alunos?</summary>
                     <div class="faq-body" data-i18n>Sim, o plano Coach: pensado para treinadores, e inclui todo o Premium. Você monta a rotina de cada aluno (ou deixa o app montar a base pela ficha dele) e manda um link + QR; ele abre sem instalar nada. O aluno registra kg e reps de cada série e te manda um check-in semanal que você pode responder. Você vê as sessões com setas de progresso, alertas de quem precisa de uma revisão e um controle de cobranças. Teste grátis por 10 dias, sem custo extra por aluno.</div>
                 </details>
+                <details class="faq-item reveal reveal-delay-6">
+                    <summary class="faq-summary" data-i18n>Como falo com vocês?</summary>
+                    <div class="faq-body" data-i18n>Escreva para <a href="mailto:berserkermod3@gmail.com">berserkermod3@gmail.com</a>: dúvidas, um problema com um pagamento ou, se você é personal trainer, para ver se o plano Coach serve para você. Respondemos em espanhol, inglês ou português.</div>
+                </details>
             </div>
         </section>
 
@@ -1982,6 +2007,7 @@
         </div>
         <div class="footer-tag" data-i18n>Seu personal trainer inteligente · Feito na Argentina</div>
         <div class="footer-copy" data-i18n>© 2026 BERSERKERMOD · Todos os direitos reservados</div>
+        <div class="footer-contact" style="margin-top: 10px; font-size: 13px; color: var(--text2);" data-i18n>Contato: <a href="mailto:berserkermod3@gmail.com">berserkermod3@gmail.com</a></div>
         <div style="margin-top: 14px; font-size: 12px;">
             <a href="../privacy.html" style="color: var(--text3); margin: 0 8px;" data-i18n>Política de privacidade (em espanhol)</a>
             <a href="../terms.html" style="color: var(--text3); margin: 0 8px;" data-i18n>Termos de uso (em espanhol)</a>
@@ -2202,7 +2228,7 @@
   "Abrir la app y activar →": ["Open the app and activate →", "Abrir o app e ativar →"],
   "Confirmando tu pago…": ["Confirming your payment…", "Confirmando seu pagamento…"],
   "Pago en proceso": ["Payment in progress", "Pagamento em processamento"],
-  "Cuando se acredite (los pagos en efectivo pueden tardar) volvé a esta página o escribinos para recibir tu código.": ["Once it clears (cash payments can take a while), come back to this page or write to us to get your code.", "Quando for confirmado (pagamentos em dinheiro podem demorar), volte a esta página ou escreva para nós para receber seu código."],
+  "Cuando se acredite (los pagos en efectivo pueden tardar) te llega el código. Si no lo ves, escribinos a berserkermod3@gmail.com con el número de pago.": ["When it clears (cash payments can take a while) you'll get your code. If you don't see it, email us at berserkermod3@gmail.com with the payment number.", "Quando for creditado (pagamentos em dinheiro podem demorar) você recebe o código. Se não aparecer, escreva para berserkermod3@gmail.com com o número do pagamento."],
   "Tu código está casi listo": ["Your code is almost ready", "Seu código está quase pronto"],
   "El pago se está acreditando. Recargá esta página en un minuto y va a aparecer tu código.": ["Your payment is clearing. Reload this page in a minute and your code will show up.", "O pagamento está sendo confirmado. Recarregue esta página em um minuto e seu código vai aparecer."],
   "Cerrar": ["Close", "Fechar"],
@@ -2244,7 +2270,13 @@
   "🎁 Testers de Android: Premium de por vida a los primeros 25 →": ["🎁 Android testers wanted: lifetime Premium for the first 25 →", "🎁 Testers de Android: Premium vitalício para os primeiros 25 →"],
   "🎁 Ser tester de Android": ["🎁 Become an Android tester", "🎁 Ser tester de Android"],
   "Probá Premium gratis 7 días": ["Try Premium free for 7 days", "Teste o Premium grátis por 7 dias"],
-  "Probá Coach gratis 10 días": ["Try Coach free for 10 days", "Teste o Coach grátis por 10 dias"]
+  "Probá Coach gratis 10 días": ["Try Coach free for 10 days", "Teste o Coach grátis por 10 dias"],
+  "¿Dudas? Escribinos a <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>": ["Questions? Email us at <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>", "Dúvidas? Escreva para <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>"],
+  "¿Cómo los contacto?": ["How do I contact you?", "Como falo com vocês?"],
+  "Escribinos a <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>: dudas, un problema con un pago o, si sos entrenador, para ver si el plan Coach te sirve. Te respondemos en español, inglés o portugués.": ["Email us at <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>: questions, a problem with a payment or, if you're a trainer, to see whether the Coach plan fits you. We reply in Spanish, English or Portuguese.", "Escreva para <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>: dúvidas, um problema com um pagamento ou, se você é personal trainer, para ver se o plano Coach serve para você. Respondemos em espanhol, inglês ou português."],
+  "Contacto: <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>": ["Contact: <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>", "Contato: <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>"],
+  "El pago no se completó": ["The payment wasn't completed", "O pagamento não foi concluído"],
+  "No se te cobró nada. Podés intentarlo de nuevo cuando quieras. Si necesitás ayuda, escribinos a berserkermod3@gmail.com.": ["You weren't charged. You can try again whenever you want. If you need help, email us at berserkermod3@gmail.com.", "Nada foi cobrado. Você pode tentar de novo quando quiser. Se precisar de ajuda, escreva para berserkermod3@gmail.com."]
 }
     </script>
     <script>
@@ -2348,7 +2380,9 @@
                 });
             }, { threshold: 0.5 });
 
+            // En el HTML va el número real (lo leen los buscadores); la cuenta arranca de 0 solo acá
             document.querySelectorAll('[data-count]').forEach(function (el) {
+                el.textContent = '0';
                 countIO.observe(el);
             });
 
@@ -2427,7 +2461,7 @@
                     var left = '<span style="font-weight:800;font-size:14px">' + p.months + ' ' + T(p.months === 1 ? 'mes' : 'meses') +
                         (p.discount_pct > 0 ? ' <span style="font-size:10px;font-weight:900;color:' + color.main + ';background:' + color.bg + ';padding:2px 6px;border-radius:8px;margin-left:4px">-' + p.discount_pct + '%</span>' : '') + '</span>';
                     var right = '<span style="text-align:right"><b style="font-size:14px">' + fmtPrice(p) + '</b>' +
-                        (p.months > 1 ? '<br><span style="font-size:10px;color:var(--text3,#6E6E73)">' + fmtPrice({ currency: p.currency, price: p.per_month }) + T('/mes') + '</span>' : '') + '</span>';
+                        (p.months > 1 ? '<br><span style="font-size:11.5px;color:var(--text3,#8A8A90)">' + fmtPrice({ currency: p.currency, price: p.per_month }) + T('/mes') + '</span>' : '') + '</span>';
                     row.innerHTML = left + right;
                     row.onclick = function () { _sel[prod] = p.months; renderPlans(prod, boxId, labelEl, color); };
                     box.appendChild(row);
@@ -2490,6 +2524,9 @@
                 if (window.__bmLeaving) return;
                 var q = new URLSearchParams(location.search);
                 var boughtProduct = q.get('purchase');
+                // Mercado Pago vuelve con ?purchase=pending (ej. pago en efectivo) o ?purchase=failure
+                if (boughtProduct === 'pending') { showCodePanel('pending', null); return; }
+                if (boughtProduct === 'failure') { showCodePanel('failed', null); return; }
                 if (boughtProduct !== 'coach' && boughtProduct !== 'premium') return;
                 window._bmBoughtProduct = boughtProduct;
                 var pid = q.get('payment_id') || q.get('collection_id');
@@ -2531,7 +2568,10 @@
                     html = '<div style="font-size:32px;margin-bottom:10px">⏳</div><div style="font-size:16px;font-weight:800">' + T('Confirmando tu pago…') + '</div>';
                 } else if (state === 'pending') {
                     html = '<div style="font-size:36px;margin-bottom:8px">🕓</div><div style="font-size:18px;font-weight:900;margin-bottom:6px">' + T('Pago en proceso') + '</div>' +
-                        '<div style="font-size:13px;color:#A1A1A6;line-height:1.5">' + T('Cuando se acredite (los pagos en efectivo pueden tardar) volvé a esta página o escribinos para recibir tu código.') + '</div>';
+                        '<div style="font-size:13px;color:#A1A1A6;line-height:1.5">' + T('Cuando se acredite (los pagos en efectivo pueden tardar) te llega el código. Si no lo ves, escribinos a berserkermod3@gmail.com con el número de pago.') + '</div>';
+                } else if (state === 'failed') {
+                    html = '<div style="font-size:36px;margin-bottom:8px">↩️</div><div style="font-size:18px;font-weight:900;margin-bottom:6px">' + T('El pago no se completó') + '</div>' +
+                        '<div style="font-size:13px;color:#A1A1A6;line-height:1.5">' + T('No se te cobró nada. Podés intentarlo de nuevo cuando quieras. Si necesitás ayuda, escribinos a berserkermod3@gmail.com.') + '</div>';
                 } else {
                     html = '<div style="font-size:36px;margin-bottom:8px">📩</div><div style="font-size:18px;font-weight:900;margin-bottom:6px">' + T('Tu código está casi listo') + '</div>' +
                         '<div style="font-size:13px;color:#A1A1A6;line-height:1.5">' + T('El pago se está acreditando. Recargá esta página en un minuto y va a aparecer tu código.') + '</div>';

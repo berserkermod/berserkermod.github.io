@@ -80,11 +80,12 @@ ok('sitemap: solo páginas que existen y se indexan', smBad.length === 0, smBad)
 
 // llms.txt: formato y links propios que existen; sin mails ni claves
 const llms = read('llms.txt');
+ok('llms.txt: tiene el mail de clientes', llms.includes('berserkermod3@gmail.com'));
 ok('llms.txt: título y resumen', /^# BERSERKERMOD\n\n> .{80,}/.test(llms));
 const llmsBad = [...llms.matchAll(/\]\((https:\/\/berserkermod\.github\.io\/[^)]*)\)/g)].map((m) => m[1])
     .filter((u) => { const rel = u.slice(SITE.length) || 'index.html'; return !existsSync(path.join(root, rel.endsWith('/') ? rel + 'index.html' : rel)); });
 ok('llms.txt: los links existen', llmsBad.length === 0, llmsBad);
-ok('llms.txt, robots.txt y sitemap: sin mails ni claves', ![llms, robots, sm].some((x) => /[\w.+-]+@[\w-]+\.[a-z]|api[_-]?key\s*[:=]|bearer\s|sk-[a-z0-9]{8}|AKIA[0-9A-Z]{8}|eyJ[a-zA-Z0-9_-]{10}|-----BEGIN/i.test(x)));
+ok('llms.txt, robots.txt y sitemap: sin mails ni claves (salvo el de clientes, público a propósito)', ![llms, robots, sm].map((x) => x.split('berserkermod3@gmail.com').join('')).some((x) => /[\w.+-]+@[\w-]+\.[a-z]|api[_-]?key\s*[:=]|bearer\s|sk-[a-z0-9]{8}|AKIA[0-9A-Z]{8}|eyJ[a-zA-Z0-9_-]{10}|-----BEGIN/i.test(x)));
 
 // La app no se indexa
 ok('BERSERKERMOD.html: noindex', /<meta name="robots" content="noindex/.test(read('BERSERKERMOD.html')));

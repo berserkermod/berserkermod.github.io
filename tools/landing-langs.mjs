@@ -14,6 +14,7 @@ import path from 'node:path';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://berserkermod.github.io/';
+const CONTACT = 'berserkermod3@gmail.com';   // mail de clientes: público a propósito (también en privacy y terms)
 const LANGS = {
     es: { idx: -1, dir: '', html: 'es-AR', og: 'es_AR', ld: 'es' },
     en: { idx: 0, dir: 'en/', html: 'en', og: 'en_US', ld: 'en' },
@@ -90,6 +91,7 @@ function buildLd(page, lang) {
         {
             '@type': 'Organization', '@id': SITE + '#org', name: 'BERSERKERMOD', url: SITE,
             logo: SITE + 'icon-512.png', address: { '@type': 'PostalAddress', addressCountry: 'AR' },
+            email: CONTACT, contactPoint: { '@type': 'ContactPoint', email: CONTACT, contactType: 'customer support', availableLanguage: ['es', 'en', 'pt'] },
         },
         {
             '@type': 'WebSite', '@id': SITE + '#website', name: 'BERSERKERMOD', url: SITE,
