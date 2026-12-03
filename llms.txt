@@ -43,6 +43,16 @@ La hace Ezequiel, desde Argentina, como proyecto independiente. Las rutinas y la
 
 Mail de clientes: berserkermod3@gmail.com (dudas, pagos y entrenadores que quieran probar el modo Coach). Se responde en español, inglés o portugués.
 
+## Guías de entrenamiento (en español)
+
+- [Todas las guías](https://berserkermod.github.io/guias/)
+- [Rutina de gimnasio para principiantes: plan de 3 días](https://berserkermod.github.io/guias/rutina-gimnasio-principiantes.html): Una rutina de cuerpo completo de 3 días para arrancar en el gimnasio: ejercicios, series, repeticiones, descansos y cómo subir el peso semana a semana.
+- [Cuándo subir el peso en el gimnasio: la doble progresión](https://berserkermod.github.io/guias/cuando-subir-el-peso.html): Cuándo y cuánto subir el peso en cada ejercicio: la doble progresión con un ejemplo, los saltos reales de barra, mancuernas y máquinas, y qué hacer si te quedás corto.
+- [Cuántas series por semana necesitás para ganar músculo](https://berserkermod.github.io/guias/cuantas-series-por-musculo.html): Cuántas series por músculo por semana hacen falta para ganar masa muscular, cómo contarlas y cómo repartirlas, según el ACSM (2026) y los metaanálisis recientes.
+- [Full body, torso-pierna o PPL: qué rutina elegir](https://berserkermod.github.io/guias/full-body-torso-pierna-ppl.html): Qué división de rutina conviene según cuántos días entrenás: full body, torso-pierna (upper/lower) o push-pull-legs, con un ejemplo de cada una.
+- [Rutina de glúteos y piernas para mujeres en el gimnasio](https://berserkermod.github.io/guias/rutina-gluteos-piernas-mujeres.html): Cómo priorizar glúteos y piernas en el gimnasio sin alargar las sesiones: los ejercicios que más rinden, una rutina de 3 días y qué pasa con el ciclo menstrual.
+- [Cómo pasarle la rutina a tus alumnos sin Excel ni WhatsApp](https://berserkermod.github.io/guias/app-para-entrenadores-personales.html): Una forma ordenada de mandar rutinas a tus alumnos, ver qué cargaron serie por serie, responder controles semanales y llevar los cobros, sin que instalen nada.
+
 ## Páginas
 
 - [Inicio en español](https://berserkermod.github.io/): qué hace, precios, modo Coach y preguntas frecuentes.

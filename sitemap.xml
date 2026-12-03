@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://berserkermod.github.io/</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://berserkermod.github.io/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://berserkermod.github.io/en/"/>
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://berserkermod.github.io/pt/"/>
@@ -10,7 +10,7 @@
   </url>
   <url>
     <loc>https://berserkermod.github.io/en/</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://berserkermod.github.io/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://berserkermod.github.io/en/"/>
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://berserkermod.github.io/pt/"/>
@@ -18,11 +18,39 @@
   </url>
   <url>
     <loc>https://berserkermod.github.io/pt/</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-03</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://berserkermod.github.io/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://berserkermod.github.io/en/"/>
     <xhtml:link rel="alternate" hreflang="pt-BR" href="https://berserkermod.github.io/pt/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://berserkermod.github.io/"/>
+  </url>
+  <url>
+    <loc>https://berserkermod.github.io/guias/</loc>
+    <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://berserkermod.github.io/guias/rutina-gimnasio-principiantes.html</loc>
+    <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://berserkermod.github.io/guias/cuando-subir-el-peso.html</loc>
+    <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://berserkermod.github.io/guias/cuantas-series-por-musculo.html</loc>
+    <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://berserkermod.github.io/guias/full-body-torso-pierna-ppl.html</loc>
+    <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://berserkermod.github.io/guias/rutina-gluteos-piernas-mujeres.html</loc>
+    <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://berserkermod.github.io/guias/app-para-entrenadores-personales.html</loc>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://berserkermod.github.io/testers.html</loc>
