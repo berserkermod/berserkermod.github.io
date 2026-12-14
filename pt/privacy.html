@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <!-- Generado por tools/legal-langs.mjs a partir de privacy.html: no editar a mano -->
+    <meta name="theme-color" content="#0A0A0B">
+    <title>Política de privacidade — BERSERKERMOD</title>
+    <meta name="description" content="Política de privacidade do BERSERKERMOD: quais dados coletamos, onde ficam guardados e o que não coletamos.">
+    <meta property="og:title" content="Política de privacidade — BERSERKERMOD">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://berserkermod.github.io/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png">
+    <link rel="canonical" href="https://berserkermod.github.io/pt/privacy.html">
+    <link rel="alternate" hreflang="es" href="https://berserkermod.github.io/privacy.html">
+    <link rel="alternate" hreflang="en" href="https://berserkermod.github.io/en/privacy.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://berserkermod.github.io/pt/privacy.html">
+    <link rel="alternate" hreflang="x-default" href="https://berserkermod.github.io/privacy.html">
+    <link rel="manifest" href="../manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+    <link rel="apple-touch-icon" href="../icon-192.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap">
+
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0A0A0B; --sf1: #141416; --sf2: #1C1C1E; --sf3: #2C2C2E;
+            --accent: #00D4AA; --orange: #FDCB6E; --red: #FF6B6B;
+            --text: #F5F5F7; --text2: #A1A1A6; --text3: #636366; --border: #2C2C2E;
+        }
+        html { scroll-behavior: smooth; scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg); color: var(--text);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        a { color: var(--accent); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        .bg-glow {
+            position: fixed; inset: 0; z-index: -1; pointer-events: none;
+            background:
+                radial-gradient(800px circle at 15% 5%, rgba(0,212,170,.05), transparent 50%),
+                radial-gradient(600px circle at 85% 90%, rgba(162,155,254,.04), transparent 50%);
+        }
+
+        .header {
+            position: sticky; top: 0; z-index: 100;
+            padding: 18px 24px;
+            background: rgba(10, 10, 11, 0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+        .header-inner {
+            max-width: 800px; margin: 0 auto;
+            display: flex; align-items: center; justify-content: space-between; gap: 24px;
+        }
+        .brand {
+            font-size: 16px; font-weight: 900; letter-spacing: 0.1em;
+            display: flex; align-items: center; gap: 8px;
+            color: var(--text);
+        }
+        .brand-emoji { font-size: 20px; filter: drop-shadow(0 0 12px #00D4AA66); }
+        .brand .accent { color: var(--accent); }
+        .back-link {
+            font-size: 13px; font-weight: 700; color: var(--text2);
+        }
+        .back-link:hover { color: var(--accent); text-decoration: none; }
+
+        main {
+            max-width: 800px; margin: 0 auto;
+            padding: 60px 24px 80px;
+        }
+        .kicker {
+            font-size: 11px; font-weight: 700; letter-spacing: 0.2em;
+            text-transform: uppercase; color: var(--accent);
+            margin-bottom: 14px;
+        }
+        h1 {
+            font-size: 42px; font-weight: 900; line-height: 1.1;
+            letter-spacing: -0.02em;
+            margin-bottom: 14px;
+        }
+        .updated {
+            font-size: 13px; color: var(--text3);
+            margin-bottom: 50px;
+        }
+        h2 {
+            font-size: 24px; font-weight: 900;
+            letter-spacing: -0.01em;
+            margin: 48px 0 16px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+        h2:first-of-type { border-top: none; padding-top: 0; }
+        h3 {
+            font-size: 17px; font-weight: 800;
+            margin: 24px 0 10px;
+            color: var(--text);
+        }
+        p, li {
+            font-size: 15px; color: var(--text2);
+            line-height: 1.65;
+        }
+        p { margin-bottom: 14px; }
+        ul, ol {
+            margin: 10px 0 18px 22px;
+            color: var(--text2);
+        }
+        li { margin-bottom: 8px; }
+        strong { color: var(--text); font-weight: 700; }
+        code {
+            background: var(--sf2);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 13px;
+            color: var(--accent);
+        }
+        .callout {
+            background: linear-gradient(135deg, rgba(0,212,170,.06), var(--sf1));
+            border: 1px solid rgba(0,212,170,.2);
+            border-radius: 12px;
+            padding: 18px 20px;
+            margin: 18px 0;
+            font-size: 14px;
+            color: var(--text);
+        }
+        .callout strong { color: var(--accent); }
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 32px 24px 40px;
+            text-align: center;
+            font-size: 13px; color: var(--text3);
+        }
+        footer a { margin: 0 10px; }
+
+        @media (max-width: 640px) {
+            main { padding: 40px 18px 60px; }
+            h1 { font-size: 32px; }
+            h2 { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-glow"></div>
+
+    <header class="header">
+        <div class="header-inner">
+            <a href="index.html" class="brand">
+                <span class="brand-emoji" aria-hidden="true">💪</span>
+                BERSERKER<span class="accent">MOD</span>
+            </a>
+            <a href="index.html" class="back-link">← Voltar</a>
+        </div>
+    </header>
+
+    <main>
+        <p class="kicker">Privacidade</p>
+        <h1>Política de privacidade</h1>
+        <p class="updated">Última atualização: 21 de novembro de 2026<br>Esta é uma tradução. Se houver diferença com o <a href="../privacy.html">original em espanhol</a>, vale a versão em espanhol.</p>
+
+        <div class="callout"><strong>Resumo rápido:</strong> o BERSERKERMOD guarda seus treinos, refeições e estatísticas no seu próprio celular (o localStorage do navegador). Não há contas nem senhas. Ao nosso servidor chega só o necessário para as funções que você usa (licenças, compras, lembretes, IA) e uma contagem anônima de visitas ao site, sem cookies nem identificadores. Se você treina com um coach, o que você compartilha com ele também fica guardado no servidor para que os dois possam ver (seção 5). Não usamos Google Analytics, Facebook Pixel nem rastreadores de publicidade. Vendemos zero dados. Suas informações são suas.</div>
+
+        <p><strong>O que mudou em 15 de novembro de 2026:</strong> se você ativar, agora o app pode avisar você com o app fechado: o fim do descanso e os avisos do seu coach. Para isso guardamos o endereço de notificações do seu celular (seção 2 e seção 5). E se você treina com um coach, ao completar 4 semanas ou mais de programa ele pode deixar para você um balanço de todo o programa, e você pode deixar seu coach e apagar seus dados do servidor sem depender dele, pelo seu link ou pelo app (seções 5 e 6). Se o seu link chegou a outra pessoa, seu coach pode trocá-lo sem que você perca nada (seção 5). E se você é hóspede de um hotel, seu acesso pode terminar em uma data: nesse dia o link se fecha sozinho e mostra um resumo do que você treinou (seção 5). No iPhone, ao instalar o app pelo Safari, seus dados passam sozinhos para o app instalado com uma cópia criptografada que é apagada em 30 minutos (seção 2), e se o seu coach der Premium para você, ele é ativado sozinho ao abrir seu link.</p>
+
+        <p><strong>O que mudou em 14 de novembro de 2026:</strong> se você treina com um coach, agora pode preencher uma ficha inicial (com histórico de saúde só se você der seu consentimento) e um check-in semanal mais completo, receber uma avaliação a cada 4 semanas e enviar links de vídeos para ele corrigir sua técnica. O que é guardado, quem vê e como apagar está nas seções 5 e 6.</p>
+
+        <h2>1. Quais dados coletamos</h2>
+        <p>O BERSERKERMOD coleta <strong>somente</strong> os dados que você insere ou autoriza durante o uso do app:</p>
+        <ul>
+            <li><strong>Perfil físico</strong>: nome, idade, sexo, peso, altura, país, objetivo de treino e nível.</li>
+            <li><strong>Rotinas e sessões</strong>: exercícios, séries, repetições, peso, tempo de descanso, data de cada treino.</li>
+            <li><strong>Cardio</strong>: esporte, duração, intensidade, calorias estimadas.</li>
+            <li><strong>Nutrição</strong>: alimentos registrados, plano alimentar gerado, macros calculados.</li>
+            <li><strong>Frequência cardíaca</strong> (opcional): só se você parear um smartwatch via Web Bluetooth. As leituras ao vivo aparecem na tela; ainda não são salvas por sessão.</li>
+            <li><strong>Configurações</strong>: idioma, plano (Free/Premium), preferências.</li>
+            <li><strong>Se você treina com um coach</strong>: o que você envia para ele (ficha, treinos, check-ins semanais e links de vídeo). Está detalhado na seção 5.</li>
+        </ul>
+
+        <h2>2. Onde seus dados ficam guardados</h2>
+        <p>Tudo o que você registra (perfil, rotinas, sessões, cardio, nutrição) fica guardado <strong>exclusivamente no seu dispositivo</strong>, no armazenamento local do navegador (<code>localStorage</code>), exceto o que você compartilha com seu coach (seção 5). Não há sincronização automática na nuvem: para passar seus dados para outro dispositivo ou ter uma cópia, use <strong>Exportar Dados</strong> e <strong>Importar Dados</strong> no seu perfil, ou a cópia opcional no seu próprio Google Drive (veja a seção 3).</p>
+        <p>Nosso servidor (Cloudflare Workers) recebe <strong>só</strong> o necessário para estas funções:</p>
+        <ul>
+            <li><strong>Licenças Premium / Coach</strong>: o código, um identificador aleatório de instalação gerado pelo app (não ligado ao seu nome, e-mail ou telefone) e as datas de ativação e vencimento. No plano Coach, o código fica associado ao identificador do seu painel de alunos, para que você o recupere se trocar de celular. Se o seu coach deu um código Premium para você, ele fica associado à sua rotina com ele, para ser desativado se ele desligar você. Se o seu coach der Premium para você pelo painel dele, ele é ativado sozinho quando você abre seu link: fica ligado ao identificador de instalação desse celular, com um limite de trocas de celular que seu coach pode ver (ele não vê o código).</li>
+            <li><strong>Teste grátis e presente para testers</strong>: o mesmo identificador de instalação e um contador por rede guardado como <em>hash irreversível</em> do IP (nunca o IP), para evitar abusos. O contador é apagado após 30 dias.</li>
+            <li><strong>Compras</strong>: se você compra pelo site, o pagamento é processado pelo Mercado Pago e nós guardamos só o número da operação associado ao seu código. Se você compra dentro do Google Play, verificamos o comprovante emitido pelo Google.</li>
+            <li><strong>Lembrete diário</strong> (só se você ativar): o endereço de notificações gerado pelo seu navegador, seu idioma e o fuso horário do seu celular (para avisar você às 18h do seu horário). No dia em que você registra um treino, guardamos uma marca de “já treinou hoje” para não mandar o aviso; ela se apaga sozinha após 3 dias.</li>
+            <li><strong>Aviso de fim do descanso com o app fechado</strong> (só se você ativar com 📲 no cronômetro): quando você sai do app com um descanso em andamento, guardamos o endereço de notificações do seu celular (com as chaves que o seu navegador gera para que só o seu celular possa ler o aviso), seu idioma e a hora em que termina. É apagado quando o aviso é enviado ou quando você volta ao app.</li>
+            <li><strong>Relatórios de erro</strong>: se o app falhar, é enviada a mensagem técnica do erro e o tipo de navegador, sem dados do seu treino. Guardamos os últimos 150 e descartamos os com mais de 30 dias.</li>
+            <li><strong>Estatísticas anônimas</strong>: das visitas ao site (berserkermod.github.io) guardamos a página visitada, o botão tocado, de onde você chegou (por exemplo “tiktok”), o país, se você usa celular ou computador e o sistema (Android, iPhone ou outro). Quando você começa um teste grátis, ativa um código ou resgata o Premium de tester, o servidor soma um ao contador desse evento com esses mesmos dados e se foi pelo site ou pelo app do Google Play. Sem cookies, sem IP e sem identificadores: não podemos saber quem você é nem seguir você entre visitas. O app não envia estatísticas de uso: essa contagem sai dos pedidos de licença que ele já faz.</li>
+            <li><strong>Passar seus dados do Safari para o app instalado (iPhone)</strong>: no iPhone, o app que você instala com “Adicionar à Tela de Início” não compartilha nada com o Safari. Para que você não precise cadastrar tudo de novo, quando você instala pelo Safari o app envia uma <strong>cópia criptografada</strong> dos seus dados (os mesmos que você exportaria, mais a sua licença). A chave para abri-la fica no seu celular (no endereço do app instalado) ou é protegida com um código de 6 números que aparece só na sua tela. Junto com a cópia guardamos, para conferir que é o mesmo celular, o modelo, a versão do iOS, a tela, o fuso horário e um <em>hash irreversível</em> da rede (nunca o IP). A cópia é apagada ao ser usada ou após 30 minutos, e é anulada depois de 3 códigos errados. Não a usamos para mais nada.</li>
+            <li><strong>Treinar com um coach e IA</strong>: veja as seções 3 e 5.</li>
+        </ul>
+
+        <h2>3. Serviços de terceiros</h2>
+        <p>O app usa os seguintes serviços externos, todos opcionais:</p>
+        <ul>
+            <li><strong>Fotos de comida (Premium)</strong>: quando você escaneia a tabela nutricional de uma embalagem ou tira uma foto do seu prato, a imagem (reduzida no seu celular) é enviada ao nosso servidor para ser analisada pela IA do Cloudflare Workers AI. É processada na hora e descartada: não a guardamos nem a usamos para outra coisa. O que volta (calorias e macros) fica só no seu celular.</li>
+            <li><strong>Peso corporal</strong>: as pesagens que você anota e o ajuste semanal de calorias são calculados e guardados só no seu celular.</li>
+            <li><strong>Fotos de progresso e medidas</strong>: ficam guardadas só no seu celular (no armazenamento do navegador). Não são enviadas a nenhum servidor. As fotos não entram no backup; as medidas sim. Se você tocar em “Compartilhar a comparação”, a imagem é montada no seu celular e você mesmo a envia com o app que escolher: ela não passa pelo nosso servidor.</li>
+            <li><strong>Backup no Google Drive</strong> (opcional): se você tocar em “Salvar backup no Drive”, o Google pede sua permissão e o app guarda seu backup em uma pasta privada do seu próprio Drive que só este app vê (<code>appDataFolder</code>). O app não pode ver nem mexer em nenhum outro arquivo do seu Drive e não conhece seu e-mail. A cópia vai direto do seu celular para o Google: não passa pelo nosso servidor. Guardamos dois arquivos: a cópia atual e a anterior.</li>
+            <li><strong>Registro da menstruação</strong> (opcional): se você ativar, o app guarda só a data de início de cada menstruação e se você usa um anticoncepcional que a interrompe. Fica no seu celular e nos seus backups; nunca chega ao nosso servidor nem à inteligência artificial do app. É usado para avisar você se a menstruação deixar de vir. Você pode desativar e apagar quando quiser.</li>
+            <li><strong>Seu código Premium ou Coach no backup</strong>: se você tem um plano pago, o backup (no Drive ou no arquivo que você exporta) inclui seu código, para que ao restaurar em outro celular ou depois de reinstalar o plano seja reativado sozinho. Guarde esse arquivo como guardaria o código: com ele é possível ativar seu plano em outro dispositivo. Os testes grátis não são incluídos.</li>
+            <li><strong>Oracle IA (análise de treino, Premium)</strong>: ao pedir uma análise, o app monta no seu celular um diagnóstico das suas últimas 4 semanas (constância, progresso dos exercícios, séries por músculo, calorias e proteína médias, peso de tendência e cardio) e o envia, com seu objetivo, seu nível e sua idade, ao nosso servidor (Cloudflare Workers AI), que escreve os conselhos e não armazena esses dados. Não são enviados nomes, e-mails nem identificadores pessoais.</li>
+            <li><strong>OpenFoodFacts</strong>: usado para buscar produtos embalados por nome ou por código de barras (Premium). A busca por código vai do seu celular para a API pública deles (<code>world.openfoodfacts.org</code>). A busca por nome passa pelo nosso servidor, que a encaminha para o buscador deles (<code>search.openfoodfacts.org</code>) sem guardar quem buscou: só o resultado de cada palavra buscada fica um dia em cache. Nos dois casos é enviado só o código ou o texto que você busca, sem dados seus. Os produtos que você escaneia ou cuja tabela fotografa ficam guardados no seu celular, em “Meus”.</li>
+            <li><strong>Mercado Pago</strong>: se você compra pelo site, o pagamento é feito no Mercado Pago sob os termos dele. Nunca vemos nem guardamos os dados do seu cartão.</li>
+            <li><strong>YouTube</strong>: os vídeos de técnica de cada exercício são carregados de <code>youtube-nocookie.com</code> quando você abre a ficha do exercício. O YouTube não guarda cookies até você reproduzir o vídeo.</li>
+            <li><strong>Links de vídeo e pasta de fotos com seu coach</strong>: o vídeo que seu coach coloca em um exercício, os que você envia para ele corrigir sua técnica e a pasta de fotos de progresso que ele compartilha com você abrem em uma aba separada, no site onde estão hospedados (YouTube, Google Drive ou outro). Esse site aplica suas próprias condições e pode registrar sua visita.</li>
+            <li><strong>Google Fonts</strong>: o app carrega a fonte Inter de <code>fonts.googleapis.com</code>. O Google pode registrar o IP e o user-agent na sua CDN. Se isso importa para você, pode bloquear o domínio no seu DNS — o app continua funcionando com a fonte padrão do sistema.</li>
+        </ul>
+
+        <h2>4. O que NÃO coletamos</h2>
+        <ul>
+            <li><strong>Sem GPS nem geolocalização</strong>: o app não pede sua localização.</li>
+            <li><strong>Sem acesso a fotos, contatos ou calendário</strong>.</li>
+            <li><strong>Sem Google Analytics nem Facebook Pixel</strong>. Sem cookies próprios nem de terceiros para medir visitas.</li>
+            <li><strong>Sem rastreamento publicitário</strong>. Não há anúncios, nem no Free nem no Premium.</li>
+            <li><strong>Sem identificadores publicitários</strong> (Android Advertising ID, IDFA etc.).</li>
+            <li><strong>Sem coleta de dados biométricos faciais</strong>.</li>
+        </ul>
+
+        <h2>5. Treinar com um coach (Modo Coach)</h2>
+        <p>Esta seção vale para o coach e para os alunos dele. O que vem a seguir fica guardado no nosso servidor (Cloudflare), porque tem que estar disponível para os dois. <strong>Só o aluno, pelo link dele, e o coach que criou a rotina podem ver.</strong> Não usamos para mais nada, não compartilhamos com terceiros e não é enviado à inteligência artificial do app.</p>
+        <p><strong>O link do aluno é a chave dele.</strong> Não há conta nem senha: quem tiver o link pode ver a rotina e o que o aluno enviou (a ficha, os treinos, os check-ins, as avaliações, o balanço do programa e os links de vídeo). Não compartilhe nem publique. Se você acha que outra pessoa tem o link, peça ao seu coach para trocá-lo: o antigo deixa de funcionar na hora e você não perde nada do que já enviou. Por segurança, os avisos são desativados e você os ativa de novo pelo link novo.</p>
+
+        <h3>O que o coach envia</h3>
+        <ul>
+            <li><strong>A rotina</strong>: exercícios, séries, cargas, descansos, notas e, se quiser, o link para um vídeo próprio por exercício. Inclui o nome do aluno e, se ele cadastrar, o e-mail.</li>
+            <li><strong>Os dados do programa</strong>: modalidade, data de início, status (ativo, pausado ou finalizado), o objetivo atual com os anteriores (até 20) e notas privadas. As notas privadas não aparecem no link do aluno.</li>
+            <li><strong>Até 3 perguntas próprias</strong>, que são somadas à ficha inicial dos alunos.</li>
+            <li><strong>Avaliações de cada ciclo de 4 semanas</strong>: um resumo que o app monta com dados já guardados (cumprimento, progressão dos exercícios, peso, ânimo, recuperação e dificuldades relatadas) mais o retorno que o coach escreve. O aluno vê. Guardamos até 24 por aluno.</li>
+            <li><strong>Balanço do programa</strong>: a partir de 4 semanas de programa, um resumo de todo o período montado com dados já guardados (treinos, cumprimento por ciclo, volume total, a melhor série de cada exercício no início e no fim, peso e objetivos) mais o que o coach escreve (resultados, técnica, pendências, novas metas e próximos passos). O aluno vê e pode baixá-lo como imagem para compartilhar se quiser; essa imagem é montada no celular dele e não é enviada a lugar nenhum. Guardamos um por aluno.</li>
+            <li><strong>Respostas aos vídeos de técnica e ao check-in semanal</strong> do aluno. O aluno as vê no link dele e no app.</li>
+            <li><strong>Avisos para todos os alunos</strong>: um texto curto (por exemplo, um feriado) que os alunos veem no link e no app durante 14 dias. Guardamos só o último.</li>
+            <li><strong>Anotador de cobranças</strong>: se o coach usar, quanto ele cobra de cada aluno, com que frequência, a data de vencimento, uma nota e os pagamentos que ele marca como recebidos (os últimos 12). O app não cobra nem movimenta dinheiro: é um lembrete para o coach. Só o coach vê; não aparece no link do aluno.</li>
+            <li><strong>Metas de alimentação</strong>: as calorias e a proteína por dia que o coach define para um aluno, com uma nota. O aluno as vê no link e, se usar o app, o registro de refeições usa essas metas no lugar das calculadas.</li>
+            <li><strong>Pasta de fotos de progresso</strong>: o link para uma pasta do coach (por exemplo, no Google Drive) onde o aluno envia as fotos. Guardamos só o link: as fotos ficam nesse serviço, sob as condições do coach e desse serviço.</li>
+            <li><strong>Marca do coach</strong>: um nome, uma cor e um logo que os alunos veem no topo do link. O logo é reduzido no celular do coach antes de ser guardado.</li>
+            <li><strong>Hóspede e fim do acesso</strong>: o coach pode marcar um aluno como hóspede de hotel e definir o último dia de acesso. Nesse dia, à meia-noite, o link se fecha sozinho: não é mais possível enviar nada e ele mostra um resumo do que o aluno treinou (dias, treinos, séries e melhores marcas). Os dados não são apagados sozinhos ao fechar: ficam até o coach desligar o aluno ou o próprio aluno tocar em “Deixar este coach e apagar meus dados”, que continua disponível no link fechado.</li>
+            <li><strong>Convite para hóspedes</strong>: um texto e, se quiser, o WhatsApp ou um link, que os hóspedes veem ao terminar a estadia.</li>
+        </ul>
+
+        <h3>O que o aluno envia (tudo é opcional)</h3>
+        <ul>
+            <li><strong>“Quero continuar treinando”</strong>: se o hóspede tocar nisso ao terminar a estadia, avisamos o coach com a data e, se ele deixar, um contato (WhatsApp ou e-mail) e uma mensagem. Só o coach dele vê. O hotel não acessa nenhum dado do hóspede.</li>
+            <li><strong>Edições e treinos</strong>: as mudanças que ele propõe à rotina e os dias que marca como treinados (as últimas 50 edições e 120 sessões). Se ele preencher, cada sessão guarda também o que ele fez (quilos, repetições e séries de cada exercício, ou minutos e quilômetros de cardio), o quanto achou difícil e uma nota para o coach; o detalhe é mantido nas 40 sessões mais recentes.</li>
+            <li><strong>Se você treina a rotina do seu coach dentro do app</strong> (Premium): cada sessão que você termina com essa rotina também é enviada ao seu coach, igual pelo link. O resto que você registra no app (outras rotinas, refeições, medidas, fotos, registro da menstruação) não é enviado a ele.</li>
+            <li><strong>Ficha inicial</strong>: seus objetivos, sua experiência, os dias e horários que você tem, onde você treina, um contato (WhatsApp ou e-mail) e as respostas às perguntas do seu coach.</li>
+            <li><strong>Histórico de saúde ou limitações</strong> (lesões, dores, cirurgias, condições médicas ou medicação): são dados sensíveis. Só são guardados se você marcar a caixa de consentimento, e guardamos a data em que você o deu. São usados apenas para que seu coach adapte seu treino. Você pode retirar esse consentimento quando quiser (seção 6).</li>
+            <li><strong>Check-in semanal</strong>: quantos treinos você fez, como se sentiu (1 a 5), se teve dificuldade com algum exercício, suas horas de sono e sua recuperação, se manteve suas refeições e sua hidratação, se quer mudar algo do plano, se enviou fotos novas para a pasta do seu coach (só esse sim ou não, não as fotos), seu peso e uma mensagem. É um por semana e guardamos os últimos 26 (uns seis meses). No app, o check-in já vem com seus treinos da semana e seu último peso preenchidos: eles só são enviados quando você envia o check-in.</li>
+            <li><strong>Vídeos de técnica</strong>: guardamos <em>o link</em> que você cola, o exercício e sua nota; nunca o arquivo. O vídeo fica no serviço onde você o enviou (Google Drive, YouTube ou outro), sob as condições dele e com as permissões que você definir. Você pode remover o link quando quiser. Guardamos até 30 por aluno.</li>
+        </ul>
+
+        <h3>Alertas e cópia para o coach</h3>
+        <p>Com esses mesmos dados, o app indica ao coach quais alunos convém olhar (por exemplo, se faz uma semana que não treina ou se relatou a mesma dificuldade duas vezes). Nada mais é coletado para isso.</p>
+        <p>O coach pode baixar no dispositivo dele uma cópia dos dados dos alunos (planilhas ou um arquivo). Essa cópia, e o uso que o coach fizer do que vê, ficam sob a responsabilidade dele.</p>
+
+        <h3>Termos de uso e denúncias</h3>
+        <p>Antes de enviar conteúdo, coach e aluno aceitam os <a href="terms.html">Termos de uso</a>. Guardamos qual versão cada um aceitou e a data.</p>
+        <p>Se um denunciar o outro pelo app, guardamos quem denunciou (aluno ou coach), o motivo, o detalhe que escrever e os nomes do aluno e do coach, para poder revisar. Só nós vemos as denúncias: elas não são mostradas à outra pessoa. Guardamos as últimas 200, mesmo que depois o aluno seja desligado.</p>
+
+        <h3>Avisos com o app fechado</h3>
+        <p>Se o aluno ativar os avisos do coach, guardamos junto à rotina dele o endereço de notificações de até 3 celulares (com as chaves que o navegador gera para que só esse celular possa ler o aviso), o idioma e o fuso horário. São usados para avisá-lo do check-in semanal (no dia e hora que o coach escolher, ou no domingo às 18h), de uma avaliação ou de um balanço novo, de uma resposta ao vídeo dele, de uma mudança na rotina ou de um lembrete que o coach enviar. O texto do aviso viaja criptografado. O coach só vê se o aluno tem os avisos ativados, não o endereço nem as chaves. O aluno os desativa pelo link ou pelo app. Se o coach trocar o link dele, eles são apagados (cada aviso leva o link dentro) e o aluno os ativa de novo pelo link novo.</p>
+        <p>Se o coach ativar o resumo diário, guardamos o endereço de notificações do celular dele, o horário que escolheu, o idioma e o fuso horário, para enviar uma vez por dia os nomes dos alunos que convém revisar. Ele desativa pelo painel.</p>
+
+        <h3>Por quanto tempo fica guardado</h3>
+        <p>Enquanto o coach mantiver o aluno no painel e o aluno não decidir sair. Quando o coach toca em “Desligar aluno”, ou o aluno toca em “Deixar este coach e apagar meus dados”, tudo é apagado do servidor: a rotina com a ficha e os dados do programa, as edições, os treinos, os check-ins semanais, as avaliações, o balanço do programa e os links de vídeo. O link deixa de funcionar e o lembrete programado é desativado. Se o aluno tinha um Premium dado por esse coach, ele é desativado; um Premium que o aluno comprou não é afetado. Se é o aluno que sai, o coach fica só com um aviso com o nome do aluno (o que o coach cadastrou) e a data, que se apaga sozinho após 30 dias. Se o coach trocar o link, o link antigo fica marcado como “trocado” por até 120 dias, sem nenhum dado do aluno, para que ao abri-lo avise que existe um novo; o desligamento apaga também essa marca.</p>
+
+        <h2 id="borrar-datos">6. Seus direitos sobre seus dados (e como pedir que os apaguemos)</h2>
+        <ul>
+            <li><strong>Acessar</strong>: use o botão “Exportar Dados” no seu perfil para baixar um backup JSON com tudo o que o app guardou.</li>
+            <li><strong>Apagar (no seu dispositivo)</strong>: o botão “Zerar App” no seu perfil apaga todo o <code>localStorage</code> do navegador. É irreversível e não precisa nos pedir: é imediato e você mesmo faz.</li>
+            <li><strong>Apagar (cópia no seu Google Drive)</strong>: no Google Drive entre em Configurações → Gerenciar apps → BERSERKERMOD → “Excluir dados ocultos do app”. Para tirar a permissão do app: <a href="https://myaccount.google.com/connections" rel="noopener">myaccount.google.com/connections</a>.</li>
+            <li><strong>Acessar (o que você compartilha com seu coach)</strong>: sua ficha, seus treinos, seus check-ins, suas avaliações, o balanço do programa e seus links de vídeo você vê no seu link. A única coisa que não aparece ali são as notas privadas do seu coach; se quiser saber o que está guardado sobre você, escreva para o e-mail abaixo.</li>
+            <li><strong>Corrigir ou remover (o que você compartilha com seu coach)</strong>: pelo seu link ou pelo app você pode editar sua ficha, reenviar o check-in da semana e remover qualquer link de vídeo.</li>
+            <li><strong>Retirar o consentimento dos seus dados de saúde</strong>: entre em “Editar minha ficha”, deixe vazio o campo de histórico ou limitações e envie de novo: eles são apagados do servidor nesse momento. Se você não conseguir entrar no seu link, peça ao seu coach ou escreva para nós.</li>
+            <li><strong>Apagar (dados no nosso servidor)</strong>: se você treina com um coach, toque em “Deixar este coach e apagar meus dados” no seu link ou no cartão do seu coach dentro do app, ou peça a ele que desligue você pelo painel (“Desligar aluno”). Qualquer uma das duas opções apaga a rotina, sua ficha, as edições, os treinos, os check-ins semanais, as avaliações, o balanço do programa e os links de vídeo. Você também pode escrever para <a href="mailto:berserkermod3@gmail.com?subject=Solicitud%20de%20borrado%20de%20datos">berserkermod3@gmail.com</a> informando o link ou token da sua rotina, e nós a apagamos em até 30 dias. Se você é coach, desligar um aluno apaga tudo dele; para apagar também suas perguntas próprias e a associação do seu código com o painel, escreva para nós.</li>
+            <li><strong>Portabilidade</strong>: o arquivo JSON exportado contém todas as suas informações em formato legível.</li>
+            <li><strong>Retificação</strong>: você pode editar qualquer dado diretamente no app.</li>
+            <li><strong>Oposição e revogação</strong>: se você ativou o lembrete diário, pode desativá-lo pelo Perfil e apagamos sua inscrição de notificações.</li>
+        </ul>
+
+        <h2>7. Menores de idade</h2>
+        <p>O app é pensado para pessoas a partir de 18 anos. Se você for menor de idade, use-o apenas com a supervisão de um adulto ou de um treinador. Não coletamos intencionalmente dados de menores de 13 anos.</p>
+
+        <h2>8. Segurança</h2>
+        <p>Os dados ficam no <code>localStorage</code> do navegador do dispositivo, o que significa que só podem ser acessados pelo mesmo navegador onde foram gerados. Se você compartilha seu dispositivo, outra pessoa poderia ver suas informações se abrir o app sem encerrar sua sessão.</p>
+        <p>Todas as comunicações com nosso servidor passam por HTTPS. As licenças são assinadas criptograficamente, e não guardamos senhas porque não há contas.</p>
+        <p>Se você treina com um coach, o link da sua rotina funciona como chave: cuide dele como de uma senha (seção 5). Os links de vídeo que aparecem no app só são aceitos se começarem com <code>https://</code>.</p>
+
+        <h2>9. Mudanças nesta política</h2>
+        <p>A data de “Última atualização” acima sempre mostra a versão vigente. Se uma mudança afetar como usamos seus dados, nós a resumimos no início desta página.</p>
+
+        <h2>10. Contato</h2>
+        <p>Para dúvidas sobre esta política, para exercer seus direitos sobre seus dados ou para relatar um incidente de segurança:</p>
+        <ul>
+            <li>E-mail: <a href="mailto:berserkermod3@gmail.com?subject=Privacidad%20BERSERKERMOD">berserkermod3@gmail.com</a></li>
+            <li>Repositório público: link para o repositório no rodapé</li>
+        </ul>
+
+        <div class="callout" style="margin-top: 40px;"><strong>Filosofia:</strong> Se o app é bom, não é preciso vender seus dados para mantê-lo. O Premium é opcional, pagamento único, sem assinatura. Isso paga o desenvolvimento. Seus dados não são produto.</div>
+    </main>
+
+    <footer>
+        <a href="index.html">Início</a> ·
+        <a href="../BERSERKERMOD.html">Abrir o app</a> ·
+        <a href="privacy.html">Privacidade</a> ·
+        <a href="terms.html">Termos</a>
+        <p style="margin-top: 14px;">© 2026 BERSERKERMOD</p>
+    </footer>
+</body>
+</html>

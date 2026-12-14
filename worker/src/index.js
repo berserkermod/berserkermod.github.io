@@ -3092,7 +3092,9 @@ const LABEL_PROMPT = [
 // Foto del plato (2026-11, mejora de precisión). La IA identifica los alimentos y estima los
 // gramos; las calorías y los macros salen de la base del USDA (food-db.js) cuando el alimento
 // está ahí, y solo si no está se usa lo que estimó la IA. Ver groundMealItems.
-function mealPrompt(note) {
+const MEAL_LABEL_LANG = { en: 'inglés', pt: 'portugués de Brasil' };
+const MEAL_LABEL_EX = { en: '"Pechuga de pollo a la plancha" → "Grilled chicken breast"', pt: '"Pechuga de pollo a la plancha" → "Peito de frango grelhado"' };
+function mealPrompt(note, lang) {
     const lines = [
         'Sos nutricionista. Mirá la foto del plato. Primero identificá cada alimento por separado y después estimá cuántos gramos hay de cada uno.',
         'Devolvé SOLO un objeto JSON, sin texto extra:',
@@ -3110,6 +3112,8 @@ function mealPrompt(note) {
         '- Si algo está frito o salteado y brilla, sumá el aceite que absorbió como item "Aceite".',
         '- Como máximo 10 items. Si en la foto no hay comida, devolvé {"items": []}.'
     ];
+    // "name" sigue en castellano (con él se busca en la base del USDA); "label" es el nombre para mostrar.
+    if (lang === 'en' || lang === 'pt') lines.push('Además, agregá a cada item "label": el mismo nombre traducido al ' + MEAL_LABEL_LANG[lang] + ' (ej. ' + MEAL_LABEL_EX[lang] + ').');
     // La nota dice QUÉ es, no CUÁNTO: en el banco de pruebas, al nombrar alimentos la IA les ponía una porción entera a cada uno.
     if (note) lines.push('El usuario contó qué hay en el plato: "' + note + '". Sirve solo para saber QUÉ es cada cosa que ves (por ejemplo, si la milanesa es de pollo o de carne). No cambia CUÁNTO hay: los gramos salen únicamente de la foto, con las mismas reglas. No agregues un alimento porque esté nombrado si no se ve; si se ve poco, ponele pocos gramos. Que nombre varios alimentos no quiere decir que haya una porción entera de cada uno.');
     return lines.join('\n');
@@ -3188,7 +3192,10 @@ function sanitizeFoodVision(kind, p) {
         const items = (Array.isArray(p.items) ? p.items : []).slice(0, 10).map((i) => {
             const name = str(i && i.name, 60), grams = num(i && i.grams, 2000), kcal = num(i && i.kcal, 3000);
             if (!name || !grams || kcal == null) return null;
-            return { name, grams: Math.round(grams), kcal: Math.round(kcal), protein: r1(num(i.protein, 300) || 0), carbs: r1(num(i.carbs, 500) || 0), fat: r1(num(i.fat, 300) || 0) };
+            const out = { name, grams: Math.round(grams), kcal: Math.round(kcal), protein: r1(num(i.protein, 300) || 0), carbs: r1(num(i.carbs, 500) || 0), fat: r1(num(i.fat, 300) || 0) };
+            const label = str(i.label, 60);
+            if (label) out.label = label;
+            return out;
         }).filter(Boolean);
         return items.length ? { items } : null;
     }
@@ -3227,7 +3234,7 @@ async function foodVision(req, env) {
         try {
             const r = await env.AI.run(model, Object.assign({
                 messages: [{ role: 'user', content: [
-                    { type: 'text', text: kind === 'meal' ? mealPrompt(cleanMealNote(body.note)) : LABEL_PROMPT },
+                    { type: 'text', text: kind === 'meal' ? mealPrompt(cleanMealNote(body.note), body.lang) : LABEL_PROMPT },
                     { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + img } }
                 ] }],
                 max_tokens: 800,
@@ -3378,7 +3385,7 @@ function localClock(tz, when) {
 // recordatorio diario de entrenar sigue como push vacío (el teléfono pone el texto).
 const PUSH_MSG = {
     es: { coach: 'Tu coach', rest: '¡Terminó el descanso! A la próxima serie 💪', chk: '📝 {coach}: es momento de tu control semanal', remind: '🔔 {coach} te recuerda mandar tu control semanal', eval: '📋 {coach} te dejó la evaluación del ciclo {c}', video: '📹 {coach} respondió tu video de {ex}', chkreply: '💬 {coach} respondió tu control semanal', announce: '📣 {coach}: {text}', plan: '🔄 {coach} actualizó tu rutina', review: '🏁 {coach} te dejó el balance de tu programa', digest: '📋 Alumnos para revisar: {names}', more: ' y {n} más' },
-    en: { coach: 'Your coach', rest: 'Rest is over! On to the next set 💪', chk: '📝 {coach}: time for your weekly check-in', remind: '🔔 {coach} reminds you to send your weekly check-in', eval: '📋 {coach} left your cycle {c} review', video: '📹 {coach} replied to your {ex} video', chkreply: '💬 {coach} replied to your weekly check-in', announce: '📣 {coach}: {text}', plan: '🔄 {coach} updated your routine', review: '🏁 {coach} left your program summary', digest: '📋 Students to review: {names}', more: ' and {n} more' },
+    en: { coach: 'Your coach', rest: 'Rest is over! On to the next set 💪', chk: '📝 {coach}: time for your weekly check-in', remind: '🔔 {coach} reminds you to send your weekly check-in', eval: '📋 {coach} left your cycle {c} review', video: '📹 {coach} replied to your {ex} video', chkreply: '💬 {coach} replied to your weekly check-in', announce: '📣 {coach}: {text}', plan: '🔄 {coach} updated your routine', review: '🏁 {coach} left your program summary', digest: '📋 Clients to review: {names}', more: ' and {n} more' },
     pt: { coach: 'Seu coach', rest: 'Acabou o descanso! Bora para a próxima série 💪', chk: '📝 {coach}: hora do seu check-in semanal', remind: '🔔 {coach} lembra você de enviar seu check-in semanal', eval: '📋 {coach} deixou a avaliação do ciclo {c}', video: '📹 {coach} respondeu seu vídeo de {ex}', chkreply: '💬 {coach} respondeu seu check-in semanal', announce: '📣 {coach}: {text}', plan: '🔄 {coach} atualizou sua rotina', review: '🏁 {coach} deixou o balanço do seu programa', digest: '📋 Alunos para revisar: {names}', more: ' e mais {n}' }
 };
 function pushText(lang, key, vars) {

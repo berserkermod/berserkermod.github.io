@@ -1,0 +1,577 @@
+[
+ {
+  "es": "Política de privacidad — BERSERKERMOD",
+  "en": "Privacy policy — BERSERKERMOD",
+  "pt": "Política de privacidade — BERSERKERMOD"
+ },
+ {
+  "es": "Política de privacidad de BERSERKERMOD: qué datos recopilamos, dónde se guardan, qué no recopilamos.",
+  "en": "BERSERKERMOD privacy policy: what data we collect, where it is stored and what we don’t collect.",
+  "pt": "Política de privacidade do BERSERKERMOD: quais dados coletamos, onde ficam guardados e o que não coletamos."
+ },
+ {
+  "es": "← Volver",
+  "en": "← Back",
+  "pt": "← Voltar"
+ },
+ {
+  "es": "Privacidad",
+  "en": "Privacy",
+  "pt": "Privacidade"
+ },
+ {
+  "es": "Política de privacidad",
+  "en": "Privacy policy",
+  "pt": "Política de privacidade"
+ },
+ {
+  "es": "Última actualización: 21 de noviembre de 2026",
+  "en": "Last updated: November 21, 2026",
+  "pt": "Última atualização: 21 de novembro de 2026"
+ },
+ {
+  "es": "<strong>Resumen rápido:</strong> BERSERKERMOD guarda tus entrenamientos, comidas y stats en tu propio teléfono (localStorage del navegador). No hay cuentas ni contraseñas. A nuestro servidor solo llega lo necesario para las funciones que usás (licencias, compras, recordatorios, IA) y un conteo anónimo de visitas a la web, sin cookies ni identificadores. Si entrenás con un coach, lo que compartís con él también se guarda en el servidor para que los dos lo vean (sección 5). No usamos Google Analytics, Facebook Pixel ni trackers publicitarios. Vendemos cero datos. Tu información es tuya.",
+  "en": "<strong>Quick summary:</strong> BERSERKERMOD stores your workouts, meals and stats on your own phone (the browser’s localStorage). There are no accounts or passwords. Our server only receives what is needed for the features you use (licenses, purchases, reminders, AI) and an anonymous count of website visits, with no cookies or identifiers. If you train with a coach, what you share with them is also stored on the server so both of you can see it (section 5). We don’t use Google Analytics, Facebook Pixel or ad trackers. We sell zero data. Your information is yours.",
+  "pt": "<strong>Resumo rápido:</strong> o BERSERKERMOD guarda seus treinos, refeições e estatísticas no seu próprio celular (o localStorage do navegador). Não há contas nem senhas. Ao nosso servidor chega só o necessário para as funções que você usa (licenças, compras, lembretes, IA) e uma contagem anônima de visitas ao site, sem cookies nem identificadores. Se você treina com um coach, o que você compartilha com ele também fica guardado no servidor para que os dois possam ver (seção 5). Não usamos Google Analytics, Facebook Pixel nem rastreadores de publicidade. Vendemos zero dados. Suas informações são suas."
+ },
+ {
+  "es": "<strong>Qué cambió el 15 de noviembre de 2026:</strong> si los activás, ahora la app puede avisarte con la app cerrada: el fin del descanso y los avisos de tu coach. Para eso guardamos la dirección de notificaciones de tu teléfono (sección 2 y sección 5). Y si entrenás con un coach, al cumplir 4 semanas o más de programa puede dejarte un balance de todo el programa, y vos podés dejar a tu coach y borrar tus datos del servidor sin depender de él, desde tu link o desde la app (sección 5 y 6). Si tu link llegó a otra persona, tu coach puede cambiártelo sin que pierdas nada (sección 5). Y si sos huésped de un hotel, tu acceso puede terminar en una fecha: ese día el link se cierra solo y te muestra un resumen de lo que entrenaste (sección 5). En iPhone, al instalar la app desde Safari, tus datos pasan solos a la app instalada con una copia cifrada que se borra en 30 minutos (sección 2), y si tu coach te da Premium, se te activa solo al abrir tu link.",
+  "en": "<strong>What changed on November 15, 2026:</strong> if you turn them on, the app can now notify you while it is closed: the end of your rest timer and messages from your coach. For that we store your phone’s notification address (section 2 and section 5). And if you train with a coach, after 4 or more weeks of the program they can leave you a summary of the whole program, and you can leave your coach and delete your data from the server without depending on them, from your link or from the app (sections 5 and 6). If your link reached someone else, your coach can change it without you losing anything (section 5). And if you are a hotel guest, your access may end on a set date: that day the link closes by itself and shows you a summary of what you trained (section 5). On iPhone, when you install the app from Safari, your data moves to the installed app by itself through an encrypted copy that is deleted within 30 minutes (section 2), and if your coach gives you Premium, it turns on by itself when you open your link.",
+  "pt": "<strong>O que mudou em 15 de novembro de 2026:</strong> se você ativar, agora o app pode avisar você com o app fechado: o fim do descanso e os avisos do seu coach. Para isso guardamos o endereço de notificações do seu celular (seção 2 e seção 5). E se você treina com um coach, ao completar 4 semanas ou mais de programa ele pode deixar para você um balanço de todo o programa, e você pode deixar seu coach e apagar seus dados do servidor sem depender dele, pelo seu link ou pelo app (seções 5 e 6). Se o seu link chegou a outra pessoa, seu coach pode trocá-lo sem que você perca nada (seção 5). E se você é hóspede de um hotel, seu acesso pode terminar em uma data: nesse dia o link se fecha sozinho e mostra um resumo do que você treinou (seção 5). No iPhone, ao instalar o app pelo Safari, seus dados passam sozinhos para o app instalado com uma cópia criptografada que é apagada em 30 minutos (seção 2), e se o seu coach der Premium para você, ele é ativado sozinho ao abrir seu link."
+ },
+ {
+  "es": "<strong>Qué cambió el 14 de noviembre de 2026:</strong> si entrenás con un coach, ahora podés completar una ficha inicial (con antecedentes de salud solo si das tu consentimiento) y un control semanal más completo, recibir una evaluación cada 4 semanas y mandarle links de videos para que corrija tu técnica. Qué se guarda, quién lo ve y cómo borrarlo está en las secciones 5 y 6.",
+  "en": "<strong>What changed on November 14, 2026:</strong> if you train with a coach, you can now fill in an initial profile (with health history only if you give your consent) and a more complete weekly check-in, get a review every 4 weeks and send them video links so they can correct your technique. What is stored, who sees it and how to delete it is in sections 5 and 6.",
+  "pt": "<strong>O que mudou em 14 de novembro de 2026:</strong> se você treina com um coach, agora pode preencher uma ficha inicial (com histórico de saúde só se você der seu consentimento) e um check-in semanal mais completo, receber uma avaliação a cada 4 semanas e enviar links de vídeos para ele corrigir sua técnica. O que é guardado, quem vê e como apagar está nas seções 5 e 6."
+ },
+ {
+  "es": "1. Qué datos recopilamos",
+  "en": "1. What data we collect",
+  "pt": "1. Quais dados coletamos"
+ },
+ {
+  "es": "BERSERKERMOD recopila <strong>solamente</strong> los datos que vos ingresás o autorizás durante el uso de la app:",
+  "en": "BERSERKERMOD collects <strong>only</strong> the data you enter or authorize while using the app:",
+  "pt": "O BERSERKERMOD coleta <strong>somente</strong> os dados que você insere ou autoriza durante o uso do app:"
+ },
+ {
+  "es": "<strong>Perfil físico</strong>: nombre, edad, sexo, peso, altura, país, objetivo de entrenamiento y nivel.",
+  "en": "<strong>Physical profile</strong>: name, age, sex, weight, height, country, training goal and level.",
+  "pt": "<strong>Perfil físico</strong>: nome, idade, sexo, peso, altura, país, objetivo de treino e nível."
+ },
+ {
+  "es": "<strong>Rutinas y sesiones</strong>: ejercicios, series, repeticiones, peso, tiempo de descanso, fecha de cada entrenamiento.",
+  "en": "<strong>Routines and sessions</strong>: exercises, sets, reps, weight, rest time, date of each workout.",
+  "pt": "<strong>Rotinas e sessões</strong>: exercícios, séries, repetições, peso, tempo de descanso, data de cada treino."
+ },
+ {
+  "es": "<strong>Cardio</strong>: deporte, duración, intensidad, calorías estimadas.",
+  "en": "<strong>Cardio</strong>: sport, duration, intensity, estimated calories.",
+  "pt": "<strong>Cardio</strong>: esporte, duração, intensidade, calorias estimadas."
+ },
+ {
+  "es": "<strong>Nutrición</strong>: alimentos registrados, plan nutricional generado, macros calculados.",
+  "en": "<strong>Nutrition</strong>: logged foods, generated nutrition plan, calculated macros.",
+  "pt": "<strong>Nutrição</strong>: alimentos registrados, plano alimentar gerado, macros calculados."
+ },
+ {
+  "es": "<strong>Frecuencia cardíaca</strong> (opcional): solo si emparejás un smartwatch vía Bluetooth Web. Las lecturas en vivo se muestran en pantalla; no se persisten por sesión todavía.",
+  "en": "<strong>Heart rate</strong> (optional): only if you pair a smartwatch via Web Bluetooth. Live readings are shown on screen; they are not yet saved per session.",
+  "pt": "<strong>Frequência cardíaca</strong> (opcional): só se você parear um smartwatch via Web Bluetooth. As leituras ao vivo aparecem na tela; ainda não são salvas por sessão."
+ },
+ {
+  "es": "<strong>Configuración</strong>: idioma, tier (Free/Premium), preferencias.",
+  "en": "<strong>Settings</strong>: language, tier (Free/Premium), preferences.",
+  "pt": "<strong>Configurações</strong>: idioma, plano (Free/Premium), preferências."
+ },
+ {
+  "es": "<strong>Si entrenás con un coach</strong>: lo que cargás para él (ficha, entrenamientos, controles semanales y links de video). Está detallado en la sección 5.",
+  "en": "<strong>If you train with a coach</strong>: what you add for them (profile, workouts, weekly check-ins and video links). It is detailed in section 5.",
+  "pt": "<strong>Se você treina com um coach</strong>: o que você envia para ele (ficha, treinos, check-ins semanais e links de vídeo). Está detalhado na seção 5."
+ },
+ {
+  "es": "2. Dónde se guardan tus datos",
+  "en": "2. Where your data is stored",
+  "pt": "2. Onde seus dados ficam guardados"
+ },
+ {
+  "es": "Todo lo que registrás (perfil, rutinas, sesiones, cardio, nutrición) se guarda <strong>exclusivamente en tu dispositivo</strong>, dentro del almacenamiento local del navegador (<code>localStorage</code>), salvo lo que compartís con tu coach (sección 5). No hay sincronización automática en la nube: para pasar tus datos a otro dispositivo o tener una copia, usá <strong>Exportar Datos</strong> e <strong>Importar Datos</strong> en tu perfil, o la copia opcional en tu propio Google Drive (ver sección 3).",
+  "en": "Everything you log (profile, routines, sessions, cardio, nutrition) is stored <strong>only on your device</strong>, in the browser’s local storage (<code>localStorage</code>), except what you share with your coach (section 5). There is no automatic cloud sync: to move your data to another device or keep a copy, use <strong>Export Data</strong> and <strong>Import Data</strong> in your profile, or the optional copy in your own Google Drive (see section 3).",
+  "pt": "Tudo o que você registra (perfil, rotinas, sessões, cardio, nutrição) fica guardado <strong>exclusivamente no seu dispositivo</strong>, no armazenamento local do navegador (<code>localStorage</code>), exceto o que você compartilha com seu coach (seção 5). Não há sincronização automática na nuvem: para passar seus dados para outro dispositivo ou ter uma cópia, use <strong>Exportar Dados</strong> e <strong>Importar Dados</strong> no seu perfil, ou a cópia opcional no seu próprio Google Drive (veja a seção 3)."
+ },
+ {
+  "es": "Nuestro servidor (Cloudflare Workers) recibe <strong>solo</strong> lo necesario para estas funciones:",
+  "en": "Our server (Cloudflare Workers) receives <strong>only</strong> what is needed for these features:",
+  "pt": "Nosso servidor (Cloudflare Workers) recebe <strong>só</strong> o necessário para estas funções:"
+ },
+ {
+  "es": "<strong>Licencias Premium / Coach</strong>: el código, un identificador aleatorio de instalación que genera la app (no está ligado a tu nombre, email ni teléfono) y las fechas de activación y vencimiento. En el plan Coach, el código queda asociado al identificador de tu panel de alumnos, para que lo recuperes si cambiás de teléfono. Si tu coach te dio un código Premium, queda asociado a tu rutina con él, para que se desactive si te da de baja. Si tu coach te da Premium desde su panel, se activa solo cuando abrís tu link: queda atado al identificador de instalación de ese teléfono, con un tope de cambios de teléfono que tu coach puede ver (no ve el código).",
+  "en": "<strong>Premium / Coach licenses</strong>: the code, a random installation identifier generated by the app (not linked to your name, email or phone number) and the activation and expiry dates. On the Coach plan, the code is linked to the identifier of your client panel, so you can recover it if you change phones. If your coach gave you a Premium code, it is linked to your routine with them, so it is turned off if they remove you. If your coach gives you Premium from their panel, it turns on by itself when you open your link: it is tied to that phone’s installation identifier, with a limit on phone changes that your coach can see (they don’t see the code).",
+  "pt": "<strong>Licenças Premium / Coach</strong>: o código, um identificador aleatório de instalação gerado pelo app (não ligado ao seu nome, e-mail ou telefone) e as datas de ativação e vencimento. No plano Coach, o código fica associado ao identificador do seu painel de alunos, para que você o recupere se trocar de celular. Se o seu coach deu um código Premium para você, ele fica associado à sua rotina com ele, para ser desativado se ele desligar você. Se o seu coach der Premium para você pelo painel dele, ele é ativado sozinho quando você abre seu link: fica ligado ao identificador de instalação desse celular, com um limite de trocas de celular que seu coach pode ver (ele não vê o código)."
+ },
+ {
+  "es": "<strong>Prueba gratuita y regalo para testers</strong>: el mismo identificador de instalación y un contador por red guardado como <em>hash irreversible</em> de la IP (nunca la IP), para evitar abusos. El contador se borra a los 30 días.",
+  "en": "<strong>Free trial and tester gift</strong>: the same installation identifier and a per-network counter stored as an <em>irreversible hash</em> of the IP (never the IP itself), to prevent abuse. The counter is deleted after 30 days.",
+  "pt": "<strong>Teste grátis e presente para testers</strong>: o mesmo identificador de instalação e um contador por rede guardado como <em>hash irreversível</em> do IP (nunca o IP), para evitar abusos. O contador é apagado após 30 dias."
+ },
+ {
+  "es": "<strong>Compras</strong>: si comprás desde la web, el pago lo procesa Mercado Pago y nosotros guardamos solo el número de operación asociado a tu código. Si comprás dentro de Google Play, verificamos el comprobante que emite Google.",
+  "en": "<strong>Purchases</strong>: if you buy on the website, the payment is processed by Mercado Pago and we store only the transaction number linked to your code. If you buy inside Google Play, we verify the receipt issued by Google.",
+  "pt": "<strong>Compras</strong>: se você compra pelo site, o pagamento é processado pelo Mercado Pago e nós guardamos só o número da operação associado ao seu código. Se você compra dentro do Google Play, verificamos o comprovante emitido pelo Google."
+ },
+ {
+  "es": "<strong>Recordatorio diario</strong> (solo si lo activás): la dirección de notificaciones que genera tu navegador, tu idioma y la zona horaria de tu teléfono (para avisarte a las 18 h de tu hora). El día que registrás un entrenamiento guardamos una marca de \"ya entrenó hoy\" para no mandarte el aviso; se borra sola a los 3 días.",
+  "en": "<strong>Daily reminder</strong> (only if you turn it on): the notification address generated by your browser, your language and your phone’s time zone (to notify you at 6 p.m. your time). On days you log a workout we store an “already trained today” mark so we don’t send you the reminder; it deletes itself after 3 days.",
+  "pt": "<strong>Lembrete diário</strong> (só se você ativar): o endereço de notificações gerado pelo seu navegador, seu idioma e o fuso horário do seu celular (para avisar você às 18h do seu horário). No dia em que você registra um treino, guardamos uma marca de “já treinou hoje” para não mandar o aviso; ela se apaga sozinha após 3 dias."
+ },
+ {
+  "es": "<strong>Aviso de fin del descanso con la app cerrada</strong> (solo si lo activás con 📲 en el cronómetro): cuando salís de la app con un descanso corriendo, guardamos la dirección de notificaciones de tu teléfono (con las claves que genera tu navegador para que solo tu teléfono pueda leer el aviso), tu idioma y la hora en que termina. Se borra al mandarse el aviso o al volver a la app.",
+  "en": "<strong>End-of-rest notification while the app is closed</strong> (only if you turn it on with 📲 on the timer): when you leave the app with a rest timer running, we store your phone’s notification address (with the keys your browser generates so only your phone can read the notification), your language and the time it ends. It is deleted once the notification is sent or when you return to the app.",
+  "pt": "<strong>Aviso de fim do descanso com o app fechado</strong> (só se você ativar com 📲 no cronômetro): quando você sai do app com um descanso em andamento, guardamos o endereço de notificações do seu celular (com as chaves que o seu navegador gera para que só o seu celular possa ler o aviso), seu idioma e a hora em que termina. É apagado quando o aviso é enviado ou quando você volta ao app."
+ },
+ {
+  "es": "<strong>Reportes de error</strong>: si la app falla, se envía el mensaje técnico del error y el tipo de navegador, sin datos de tu entrenamiento. Guardamos los últimos 150 y descartamos los de más de 30 días.",
+  "en": "<strong>Error reports</strong>: if the app fails, it sends the technical error message and the browser type, with no data from your training. We keep the last 150 and discard those older than 30 days.",
+  "pt": "<strong>Relatórios de erro</strong>: se o app falhar, é enviada a mensagem técnica do erro e o tipo de navegador, sem dados do seu treino. Guardamos os últimos 150 e descartamos os com mais de 30 dias."
+ },
+ {
+  "es": "<strong>Estadísticas anónimas</strong>: de las visitas a la web (berserkermod.github.io) guardamos la página visitada, el botón tocado, de dónde llegaste (por ejemplo \"tiktok\"), el país, si usás celular o computadora y el sistema (Android, iPhone u otro). Cuando empezás una prueba gratis, activás un código o reclamás el Premium de tester, el servidor suma uno al contador de ese evento con esos mismos datos y si fue desde la web o desde la app de Google Play. Sin cookies, sin IP y sin identificadores: no podemos saber quién sos ni seguirte entre visitas. La app no envía estadísticas de uso: ese conteo sale de los pedidos de licencia que ya hace.",
+  "en": "<strong>Anonymous statistics</strong>: for visits to the website (berserkermod.github.io) we store the page visited, the button tapped, where you came from (for example “tiktok”), the country, whether you use a phone or a computer and the system (Android, iPhone or other). When you start a free trial, activate a code or claim the tester Premium, the server adds one to that event’s counter with the same data and whether it came from the website or from the Google Play app. No cookies, no IP and no identifiers: we can’t know who you are or follow you between visits. The app doesn’t send usage statistics: that count comes from the license requests it already makes.",
+  "pt": "<strong>Estatísticas anônimas</strong>: das visitas ao site (berserkermod.github.io) guardamos a página visitada, o botão tocado, de onde você chegou (por exemplo “tiktok”), o país, se você usa celular ou computador e o sistema (Android, iPhone ou outro). Quando você começa um teste grátis, ativa um código ou resgata o Premium de tester, o servidor soma um ao contador desse evento com esses mesmos dados e se foi pelo site ou pelo app do Google Play. Sem cookies, sem IP e sem identificadores: não podemos saber quem você é nem seguir você entre visitas. O app não envia estatísticas de uso: essa contagem sai dos pedidos de licença que ele já faz."
+ },
+ {
+  "es": "<strong>Pasar tus datos de Safari a la app instalada (iPhone)</strong>: en iPhone, la app que instalás con \"Agregar a inicio\" no comparte nada con Safari. Para que no tengas que cargar todo de nuevo, cuando instalás desde Safari la app sube una <strong>copia cifrada</strong> de tus datos (los mismos que exportarías, más tu licencia). La clave para abrirla queda en tu teléfono (en la dirección de la app instalada) o se protege con un código de 6 números que se ve solo en tu pantalla. Junto con la copia guardamos, para comprobar que es el mismo teléfono, el modelo, la versión de iOS, la pantalla, la zona horaria y un <em>hash irreversible</em> de la red (nunca la IP). La copia se borra al usarla o a los 30 minutos, y se anula tras 3 códigos equivocados. No la usamos para nada más.",
+  "en": "<strong>Moving your data from Safari to the installed app (iPhone)</strong>: on iPhone, the app you install with “Add to Home Screen” shares nothing with Safari. So you don’t have to enter everything again, when you install from Safari the app uploads an <strong>encrypted copy</strong> of your data (the same as you would export, plus your license). The key to open it stays on your phone (in the installed app’s address) or is protected with a 6-digit code shown only on your screen. Along with the copy we store, to check it is the same phone, the model, the iOS version, the screen, the time zone and an <em>irreversible hash</em> of the network (never the IP). The copy is deleted when it is used or after 30 minutes, and is voided after 3 wrong codes. We don’t use it for anything else.",
+  "pt": "<strong>Passar seus dados do Safari para o app instalado (iPhone)</strong>: no iPhone, o app que você instala com “Adicionar à Tela de Início” não compartilha nada com o Safari. Para que você não precise cadastrar tudo de novo, quando você instala pelo Safari o app envia uma <strong>cópia criptografada</strong> dos seus dados (os mesmos que você exportaria, mais a sua licença). A chave para abri-la fica no seu celular (no endereço do app instalado) ou é protegida com um código de 6 números que aparece só na sua tela. Junto com a cópia guardamos, para conferir que é o mesmo celular, o modelo, a versão do iOS, a tela, o fuso horário e um <em>hash irreversível</em> da rede (nunca o IP). A cópia é apagada ao ser usada ou após 30 minutos, e é anulada depois de 3 códigos errados. Não a usamos para mais nada."
+ },
+ {
+  "es": "<strong>Entrenar con un coach e IA</strong>: ver secciones 3 y 5.",
+  "en": "<strong>Training with a coach and AI</strong>: see sections 3 and 5.",
+  "pt": "<strong>Treinar com um coach e IA</strong>: veja as seções 3 e 5."
+ },
+ {
+  "es": "3. Servicios de terceros",
+  "en": "3. Third-party services",
+  "pt": "3. Serviços de terceiros"
+ },
+ {
+  "es": "La app usa los siguientes servicios externos, todos opt-in u opcionales:",
+  "en": "The app uses the following external services, all opt-in or optional:",
+  "pt": "O app usa os seguintes serviços externos, todos opcionais:"
+ },
+ {
+  "es": "<strong>Fotos de comida (Premium)</strong>: cuando escaneás la tabla nutricional de un envase o sacás una foto de tu plato, la imagen (achicada en tu teléfono) se envía a nuestro servidor para que la analice la IA de Cloudflare Workers AI. Se procesa en el momento y se descarta: no la guardamos ni la usamos para otra cosa. Lo que vuelve (calorías y macros) queda solo en tu teléfono.",
+  "en": "<strong>Food photos (Premium)</strong>: when you scan the nutrition label on a package or take a photo of your plate, the image (shrunk on your phone) is sent to our server to be analyzed by Cloudflare Workers AI. It is processed on the spot and discarded: we don’t store it or use it for anything else. What comes back (calories and macros) stays only on your phone.",
+  "pt": "<strong>Fotos de comida (Premium)</strong>: quando você escaneia a tabela nutricional de uma embalagem ou tira uma foto do seu prato, a imagem (reduzida no seu celular) é enviada ao nosso servidor para ser analisada pela IA do Cloudflare Workers AI. É processada na hora e descartada: não a guardamos nem a usamos para outra coisa. O que volta (calorias e macros) fica só no seu celular."
+ },
+ {
+  "es": "<strong>Peso corporal</strong>: las pesadas que anotás y el ajuste semanal de calorías se calculan y se guardan solo en tu teléfono.",
+  "en": "<strong>Body weight</strong>: the weigh-ins you log and the weekly calorie adjustment are calculated and stored only on your phone.",
+  "pt": "<strong>Peso corporal</strong>: as pesagens que você anota e o ajuste semanal de calorias são calculados e guardados só no seu celular."
+ },
+ {
+  "es": "<strong>Fotos de progreso y medidas</strong>: se guardan solo en tu teléfono (en el almacenamiento del navegador). No se suben a ningún servidor. Las fotos no se incluyen en el backup; las medidas sí. Si tocás \"Compartir la comparación\", la imagen se arma en tu teléfono y la mandás vos con la app que elijas: no pasa por nuestro servidor.",
+  "en": "<strong>Progress photos and measurements</strong>: they are stored only on your phone (in the browser’s storage). They are not uploaded to any server. Photos are not included in the backup; measurements are. If you tap “Share the comparison”, the image is put together on your phone and you send it yourself with the app you choose: it doesn’t go through our server.",
+  "pt": "<strong>Fotos de progresso e medidas</strong>: ficam guardadas só no seu celular (no armazenamento do navegador). Não são enviadas a nenhum servidor. As fotos não entram no backup; as medidas sim. Se você tocar em “Compartilhar a comparação”, a imagem é montada no seu celular e você mesmo a envia com o app que escolher: ela não passa pelo nosso servidor."
+ },
+ {
+  "es": "<strong>Copia de seguridad en Google Drive</strong> (opcional): si tocás \"Guardar copia en Drive\", Google te pide permiso y la app guarda tu backup en una carpeta privada de tu propio Drive que solo ve esta app (<code>appDataFolder</code>). La app no puede ver ni tocar ningún otro archivo de tu Drive y no conoce tu email. La copia va directo de tu teléfono a Google: no pasa por nuestro servidor. Guardamos dos archivos: la copia actual y la anterior.",
+  "en": "<strong>Backup in Google Drive</strong> (optional): if you tap “Back up to Drive”, Google asks for your permission and the app saves your backup in a private folder of your own Drive that only this app can see (<code>appDataFolder</code>). The app can’t see or touch any other file in your Drive and doesn’t know your email. The copy goes straight from your phone to Google: it doesn’t go through our server. We keep two files: the current copy and the previous one.",
+  "pt": "<strong>Backup no Google Drive</strong> (opcional): se você tocar em “Salvar backup no Drive”, o Google pede sua permissão e o app guarda seu backup em uma pasta privada do seu próprio Drive que só este app vê (<code>appDataFolder</code>). O app não pode ver nem mexer em nenhum outro arquivo do seu Drive e não conhece seu e-mail. A cópia vai direto do seu celular para o Google: não passa pelo nosso servidor. Guardamos dois arquivos: a cópia atual e a anterior."
+ },
+ {
+  "es": "<strong>Registro del período</strong> (opcional): si lo activás, la app guarda solo la fecha de inicio de cada período y si usás un anticonceptivo que lo frena. Queda en tu teléfono y en tus copias de seguridad; nunca llega a nuestro servidor ni a la inteligencia artificial de la app. Se usa para avisarte si el período deja de venir. Lo podés desactivar y borrar cuando quieras.",
+  "en": "<strong>Period tracking</strong> (optional): if you turn it on, the app stores only the start date of each period and whether you use a contraceptive that stops it. It stays on your phone and in your backups; it never reaches our server or the app’s artificial intelligence. It is used to warn you if your period stops coming. You can turn it off and delete it whenever you want.",
+  "pt": "<strong>Registro da menstruação</strong> (opcional): se você ativar, o app guarda só a data de início de cada menstruação e se você usa um anticoncepcional que a interrompe. Fica no seu celular e nos seus backups; nunca chega ao nosso servidor nem à inteligência artificial do app. É usado para avisar você se a menstruação deixar de vir. Você pode desativar e apagar quando quiser."
+ },
+ {
+  "es": "<strong>Tu código de Premium o Coach en la copia</strong>: si tenés un plan pago, la copia (en Drive o en el archivo que exportás) incluye tu código, para que al restaurar en otro teléfono o después de reinstalar el plan se reactive solo. Guardá ese archivo como guardarías el código: con él se puede activar tu plan en otro dispositivo. Las pruebas gratis no se incluyen.",
+  "en": "<strong>Your Premium or Coach code in the backup</strong>: if you have a paid plan, the backup (in Drive or in the file you export) includes your code, so that when you restore on another phone or after reinstalling, the plan turns back on by itself. Keep that file as you would keep the code: it can be used to activate your plan on another device. Free trials are not included.",
+  "pt": "<strong>Seu código Premium ou Coach no backup</strong>: se você tem um plano pago, o backup (no Drive ou no arquivo que você exporta) inclui seu código, para que ao restaurar em outro celular ou depois de reinstalar o plano seja reativado sozinho. Guarde esse arquivo como guardaria o código: com ele é possível ativar seu plano em outro dispositivo. Os testes grátis não são incluídos."
+ },
+ {
+  "es": "<strong>Oracle IA (análisis de entrenamiento, Premium)</strong>: al pedir un análisis, la app arma en tu teléfono un diagnóstico de tus últimas 4 semanas (constancia, progreso de los ejercicios, series por músculo, calorías y proteína promedio, peso de tendencia y cardio) y lo envía, con tu objetivo, tu nivel y tu edad, a nuestro servidor (Cloudflare Workers AI), que redacta los consejos y no almacena esos datos. No se envían nombres, emails ni identificadores personales.",
+  "en": "<strong>Oracle AI (training analysis, Premium)</strong>: when you ask for an analysis, the app builds on your phone a diagnosis of your last 4 weeks (consistency, exercise progress, sets per muscle, average calories and protein, trend weight and cardio) and sends it, with your goal, your level and your age, to our server (Cloudflare Workers AI), which writes the advice and doesn’t store that data. No names, emails or personal identifiers are sent.",
+  "pt": "<strong>Oracle IA (análise de treino, Premium)</strong>: ao pedir uma análise, o app monta no seu celular um diagnóstico das suas últimas 4 semanas (constância, progresso dos exercícios, séries por músculo, calorias e proteína médias, peso de tendência e cardio) e o envia, com seu objetivo, seu nível e sua idade, ao nosso servidor (Cloudflare Workers AI), que escreve os conselhos e não armazena esses dados. Não são enviados nomes, e-mails nem identificadores pessoais."
+ },
+ {
+  "es": "<strong>OpenFoodFacts</strong>: usado para buscar productos envasados por nombre o por código de barras (Premium). La búsqueda por código va de tu teléfono a su API pública (<code>world.openfoodfacts.org</code>). La búsqueda por nombre pasa por nuestro servidor, que la reenvía a su buscador (<code>search.openfoodfacts.org</code>) sin guardar quién buscó: solo queda un día en la caché el resultado de cada palabra buscada. En los dos casos se manda solo el código o el texto que buscás, sin datos tuyos. Los productos que escaneás o cuya tabla fotografiás quedan guardados en tu teléfono, en «Míos».",
+  "en": "<strong>OpenFoodFacts</strong>: used to search packaged products by name or by barcode (Premium). Barcode searches go from your phone to its public API (<code>world.openfoodfacts.org</code>). Name searches go through our server, which forwards them to its search engine (<code>search.openfoodfacts.org</code>) without storing who searched: only the result for each searched word stays in the cache for one day. In both cases only the code or the text you search is sent, with no data about you. The products you scan or whose label you photograph are saved on your phone, in “Mine”.",
+  "pt": "<strong>OpenFoodFacts</strong>: usado para buscar produtos embalados por nome ou por código de barras (Premium). A busca por código vai do seu celular para a API pública deles (<code>world.openfoodfacts.org</code>). A busca por nome passa pelo nosso servidor, que a encaminha para o buscador deles (<code>search.openfoodfacts.org</code>) sem guardar quem buscou: só o resultado de cada palavra buscada fica um dia em cache. Nos dois casos é enviado só o código ou o texto que você busca, sem dados seus. Os produtos que você escaneia ou cuja tabela fotografa ficam guardados no seu celular, em “Meus”."
+ },
+ {
+  "es": "<strong>Mercado Pago</strong>: si comprás desde la web, el pago se hace en Mercado Pago bajo sus propios términos. Nunca vemos ni guardamos los datos de tu tarjeta.",
+  "en": "<strong>Mercado Pago</strong>: if you buy on the website, the payment is made on Mercado Pago under its own terms. We never see or store your card details.",
+  "pt": "<strong>Mercado Pago</strong>: se você compra pelo site, o pagamento é feito no Mercado Pago sob os termos dele. Nunca vemos nem guardamos os dados do seu cartão."
+ },
+ {
+  "es": "<strong>YouTube</strong>: los videos de técnica de cada ejercicio se cargan desde <code>youtube-nocookie.com</code> cuando abrís la ficha del ejercicio. YouTube no guarda cookies hasta que reproducís el video.",
+  "en": "<strong>YouTube</strong>: the technique videos for each exercise load from <code>youtube-nocookie.com</code> when you open the exercise page. YouTube doesn’t store cookies until you play the video.",
+  "pt": "<strong>YouTube</strong>: os vídeos de técnica de cada exercício são carregados de <code>youtube-nocookie.com</code> quando você abre a ficha do exercício. O YouTube não guarda cookies até você reproduzir o vídeo."
+ },
+ {
+  "es": "<strong>Links de video y carpeta de fotos con tu coach</strong>: el video que tu coach pone en un ejercicio, los que vos le mandás para corregir tu técnica y la carpeta de fotos de progreso que te comparte se abren en una pestaña aparte, en el sitio donde están alojados (YouTube, Google Drive u otro). Ese sitio aplica sus propias condiciones y puede registrar tu visita.",
+  "en": "<strong>Video links and photo folder with your coach</strong>: the video your coach adds to an exercise, the ones you send them to correct your technique and the progress photo folder they share with you open in a separate tab, on the site where they are hosted (YouTube, Google Drive or another). That site applies its own terms and may record your visit.",
+  "pt": "<strong>Links de vídeo e pasta de fotos com seu coach</strong>: o vídeo que seu coach coloca em um exercício, os que você envia para ele corrigir sua técnica e a pasta de fotos de progresso que ele compartilha com você abrem em uma aba separada, no site onde estão hospedados (YouTube, Google Drive ou outro). Esse site aplica suas próprias condições e pode registrar sua visita."
+ },
+ {
+  "es": "<strong>Google Fonts</strong>: la app carga la tipografía Inter desde <code>fonts.googleapis.com</code>. Google puede registrar el IP y user-agent en su CDN. Si te importa, podés bloquear el dominio en tu DNS — la app sigue funcionando con la fuente fallback del sistema.",
+  "en": "<strong>Google Fonts</strong>: the app loads the Inter typeface from <code>fonts.googleapis.com</code>. Google may log the IP and user agent on its CDN. If that matters to you, you can block the domain in your DNS — the app keeps working with the system’s fallback font.",
+  "pt": "<strong>Google Fonts</strong>: o app carrega a fonte Inter de <code>fonts.googleapis.com</code>. O Google pode registrar o IP e o user-agent na sua CDN. Se isso importa para você, pode bloquear o domínio no seu DNS — o app continua funcionando com a fonte padrão do sistema."
+ },
+ {
+  "es": "4. Qué NO recopilamos",
+  "en": "4. What we DON’T collect",
+  "pt": "4. O que NÃO coletamos"
+ },
+ {
+  "es": "<strong>Sin GPS ni geolocalización</strong>: la app no pide tu ubicación.",
+  "en": "<strong>No GPS or geolocation</strong>: the app doesn’t ask for your location.",
+  "pt": "<strong>Sem GPS nem geolocalização</strong>: o app não pede sua localização."
+ },
+ {
+  "es": "<strong>Sin acceso a fotos, contactos o calendario</strong>.",
+  "en": "<strong>No access to photos, contacts or calendar</strong>.",
+  "pt": "<strong>Sem acesso a fotos, contatos ou calendário</strong>."
+ },
+ {
+  "es": "<strong>Sin Google Analytics ni Facebook Pixel</strong>. Sin cookies propias ni de terceros para medir visitas.",
+  "en": "<strong>No Google Analytics or Facebook Pixel</strong>. No first-party or third-party cookies to measure visits.",
+  "pt": "<strong>Sem Google Analytics nem Facebook Pixel</strong>. Sem cookies próprios nem de terceiros para medir visitas."
+ },
+ {
+  "es": "<strong>Sin tracking publicitario</strong>. No hay anuncios, ni en Free ni en Premium.",
+  "en": "<strong>No ad tracking</strong>. There are no ads, in Free or in Premium.",
+  "pt": "<strong>Sem rastreamento publicitário</strong>. Não há anúncios, nem no Free nem no Premium."
+ },
+ {
+  "es": "<strong>Sin identificadores publicitarios</strong> (Android Advertising ID, IDFA, etc.).",
+  "en": "<strong>No advertising identifiers</strong> (Android Advertising ID, IDFA, etc.).",
+  "pt": "<strong>Sem identificadores publicitários</strong> (Android Advertising ID, IDFA etc.)."
+ },
+ {
+  "es": "<strong>Sin recopilación de datos biométricos faciales</strong>.",
+  "en": "<strong>No collection of facial biometric data</strong>.",
+  "pt": "<strong>Sem coleta de dados biométricos faciais</strong>."
+ },
+ {
+  "es": "5. Entrenar con un coach (Modo Coach)",
+  "en": "5. Training with a coach (Coach mode)",
+  "pt": "5. Treinar com um coach (Modo Coach)"
+ },
+ {
+  "es": "Esta sección vale para el coach y para sus alumnos. Lo que sigue se guarda en nuestro servidor (Cloudflare), porque tiene que estar disponible para los dos. <strong>Solo lo ven el alumno, desde su link, y el coach que creó la rutina.</strong> No lo usamos para nada más, no lo compartimos con terceros y no se envía a la inteligencia artificial de la app.",
+  "en": "This section applies to the coach and to their clients. What follows is stored on our server (Cloudflare), because it has to be available to both. <strong>Only the client, from their link, and the coach who created the routine can see it.</strong> We don’t use it for anything else, we don’t share it with third parties and it is not sent to the app’s artificial intelligence.",
+  "pt": "Esta seção vale para o coach e para os alunos dele. O que vem a seguir fica guardado no nosso servidor (Cloudflare), porque tem que estar disponível para os dois. <strong>Só o aluno, pelo link dele, e o coach que criou a rotina podem ver.</strong> Não usamos para mais nada, não compartilhamos com terceiros e não é enviado à inteligência artificial do app."
+ },
+ {
+  "es": "<strong>El link del alumno es su llave.</strong> No hay cuenta ni contraseña: quien tenga el link puede ver la rutina y lo que el alumno cargó (su ficha, sus entrenamientos, sus controles, sus evaluaciones, el balance del programa y sus links de video). No lo compartas ni lo publiques. Si creés que alguien más lo tiene, pedile a tu coach que te cambie el link: el viejo deja de funcionar en el momento y no perdés nada de lo que ya cargaste. Por seguridad, los avisos se apagan y los activás de nuevo desde el link nuevo.",
+  "en": "<strong>The client’s link is their key.</strong> There is no account or password: anyone who has the link can see the routine and what the client added (their profile, workouts, check-ins, reviews, the program summary and their video links). Don’t share it or post it. If you think someone else has it, ask your coach to change your link: the old one stops working right away and you don’t lose anything you already added. For safety, notifications are turned off and you turn them on again from the new link.",
+  "pt": "<strong>O link do aluno é a chave dele.</strong> Não há conta nem senha: quem tiver o link pode ver a rotina e o que o aluno enviou (a ficha, os treinos, os check-ins, as avaliações, o balanço do programa e os links de vídeo). Não compartilhe nem publique. Se você acha que outra pessoa tem o link, peça ao seu coach para trocá-lo: o antigo deixa de funcionar na hora e você não perde nada do que já enviou. Por segurança, os avisos são desativados e você os ativa de novo pelo link novo."
+ },
+ {
+  "es": "Lo que carga el coach",
+  "en": "What the coach adds",
+  "pt": "O que o coach envia"
+ },
+ {
+  "es": "<strong>La rutina</strong>: ejercicios, series, cargas, descansos, notas y, si quiere, el link a un video propio por ejercicio. Incluye el nombre del alumno y, si lo carga, su email.",
+  "en": "<strong>The routine</strong>: exercises, sets, loads, rest times, notes and, if they want, a link to their own video for each exercise. It includes the client’s name and, if they add it, their email.",
+  "pt": "<strong>A rotina</strong>: exercícios, séries, cargas, descansos, notas e, se quiser, o link para um vídeo próprio por exercício. Inclui o nome do aluno e, se ele cadastrar, o e-mail."
+ },
+ {
+  "es": "<strong>Los datos del programa</strong>: modalidad, fecha de inicio, estado (activo, pausado o finalizado), el objetivo actual con los anteriores (hasta 20) y notas privadas. Las notas privadas no se muestran en el link del alumno.",
+  "en": "<strong>Program details</strong>: format, start date, status (active, paused or finished), the current goal with previous ones (up to 20) and private notes. Private notes are not shown in the client’s link.",
+  "pt": "<strong>Os dados do programa</strong>: modalidade, data de início, status (ativo, pausado ou finalizado), o objetivo atual com os anteriores (até 20) e notas privadas. As notas privadas não aparecem no link do aluno."
+ },
+ {
+  "es": "<strong>Hasta 3 preguntas propias</strong>, que se suman a la ficha inicial de sus alumnos.",
+  "en": "<strong>Up to 3 questions of their own</strong>, added to their clients’ initial profile.",
+  "pt": "<strong>Até 3 perguntas próprias</strong>, que são somadas à ficha inicial dos alunos."
+ },
+ {
+  "es": "<strong>Evaluaciones de cada ciclo de 4 semanas</strong>: un resumen que arma la app con datos que ya están guardados (cumplimiento, progresión de los ejercicios, peso, ánimo, recuperación y dificultades reportadas) más la devolución que escribe el coach. El alumno la ve. Guardamos hasta 24 por alumno.",
+  "en": "<strong>Reviews for each 4-week cycle</strong>: a summary the app builds from data already stored (adherence, exercise progression, weight, mood, recovery and reported difficulties) plus the feedback the coach writes. The client sees it. We keep up to 24 per client.",
+  "pt": "<strong>Avaliações de cada ciclo de 4 semanas</strong>: um resumo que o app monta com dados já guardados (cumprimento, progressão dos exercícios, peso, ânimo, recuperação e dificuldades relatadas) mais o retorno que o coach escreve. O aluno vê. Guardamos até 24 por aluno."
+ },
+ {
+  "es": "<strong>Balance del programa</strong>: desde las 4 semanas de programa, un resumen de todo el período armado con datos que ya están guardados (entrenamientos, cumplimiento por ciclo, volumen total, la mejor serie de cada ejercicio al empezar y al final, peso y objetivos) más lo que escribe el coach (resultados, técnica, pendientes, nuevas metas y próximos pasos). El alumno lo ve y puede descargarlo como imagen para compartir si quiere; esa imagen se arma en su teléfono y no se sube a ningún lado. Guardamos uno por alumno.",
+  "en": "<strong>Program summary</strong>: from 4 weeks into the program, a summary of the whole period built from data already stored (workouts, adherence per cycle, total volume, the best set of each exercise at the start and at the end, weight and goals) plus what the coach writes (results, technique, pending items, new goals and next steps). The client sees it and can download it as an image to share if they want; that image is put together on their phone and is not uploaded anywhere. We keep one per client.",
+  "pt": "<strong>Balanço do programa</strong>: a partir de 4 semanas de programa, um resumo de todo o período montado com dados já guardados (treinos, cumprimento por ciclo, volume total, a melhor série de cada exercício no início e no fim, peso e objetivos) mais o que o coach escreve (resultados, técnica, pendências, novas metas e próximos passos). O aluno vê e pode baixá-lo como imagem para compartilhar se quiser; essa imagem é montada no celular dele e não é enviada a lugar nenhum. Guardamos um por aluno."
+ },
+ {
+  "es": "<strong>Respuestas a los videos de técnica y al control semanal</strong> del alumno. El alumno las ve en su link y en la app.",
+  "en": "<strong>Replies to the client’s technique videos and weekly check-in</strong>. The client sees them in their link and in the app.",
+  "pt": "<strong>Respostas aos vídeos de técnica e ao check-in semanal</strong> do aluno. O aluno as vê no link dele e no app."
+ },
+ {
+  "es": "<strong>Avisos a todos sus alumnos</strong>: un texto corto (por ejemplo, un feriado) que sus alumnos ven en su link y en la app durante 14 días. Guardamos solo el último.",
+  "en": "<strong>Messages to all their clients</strong>: a short text (for example, a holiday) that their clients see in their link and in the app for 14 days. We keep only the latest one.",
+  "pt": "<strong>Avisos para todos os alunos</strong>: um texto curto (por exemplo, um feriado) que os alunos veem no link e no app durante 14 dias. Guardamos só o último."
+ },
+ {
+  "es": "<strong>Anotador de cobros</strong>: si el coach lo usa, cuánto le cobra a cada alumno, cada cuánto, la fecha de vencimiento, una nota y los pagos que marca como recibidos (los últimos 12). La app no cobra ni mueve dinero: es un recordatorio para el coach. Solo lo ve el coach; no se muestra en el link del alumno.",
+  "en": "<strong>Payment notes</strong>: if the coach uses it, how much they charge each client, how often, the due date, a note and the payments they mark as received (the last 12). The app doesn’t charge or move money: it is a reminder for the coach. Only the coach sees it; it is not shown in the client’s link.",
+  "pt": "<strong>Anotador de cobranças</strong>: se o coach usar, quanto ele cobra de cada aluno, com que frequência, a data de vencimento, uma nota e os pagamentos que ele marca como recebidos (os últimos 12). O app não cobra nem movimenta dinheiro: é um lembrete para o coach. Só o coach vê; não aparece no link do aluno."
+ },
+ {
+  "es": "<strong>Metas de comida</strong>: las calorías y la proteína por día que el coach le pone a un alumno, con una nota. El alumno las ve en su link y, si usa la app, su registro de comidas las toma en lugar de las calculadas.",
+  "en": "<strong>Nutrition targets</strong>: the daily calories and protein the coach sets for a client, with a note. The client sees them in their link and, if they use the app, their food log uses them instead of the calculated ones.",
+  "pt": "<strong>Metas de alimentação</strong>: as calorias e a proteína por dia que o coach define para um aluno, com uma nota. O aluno as vê no link e, se usar o app, o registro de refeições usa essas metas no lugar das calculadas."
+ },
+ {
+  "es": "<strong>Carpeta de fotos de progreso</strong>: el link a una carpeta del coach (por ejemplo, en Google Drive) donde el alumno sube sus fotos. Guardamos solo el link: las fotos quedan en ese servicio, bajo las condiciones del coach y de ese servicio.",
+  "en": "<strong>Progress photo folder</strong>: the link to a folder of the coach’s (for example, in Google Drive) where the client uploads their photos. We store only the link: the photos stay in that service, under the coach’s and that service’s terms.",
+  "pt": "<strong>Pasta de fotos de progresso</strong>: o link para uma pasta do coach (por exemplo, no Google Drive) onde o aluno envia as fotos. Guardamos só o link: as fotos ficam nesse serviço, sob as condições do coach e desse serviço."
+ },
+ {
+  "es": "<strong>Marca del coach</strong>: un nombre, un color y un logo que ven sus alumnos arriba en su link. El logo se achica en el teléfono del coach antes de guardarse.",
+  "en": "<strong>Coach branding</strong>: a name, a color and a logo that their clients see at the top of their link. The logo is shrunk on the coach’s phone before it is saved.",
+  "pt": "<strong>Marca do coach</strong>: um nome, uma cor e um logo que os alunos veem no topo do link. O logo é reduzido no celular do coach antes de ser guardado."
+ },
+ {
+  "es": "<strong>Huésped y fin del acceso</strong>: el coach puede marcar a un alumno como huésped de hotel y poner el último día de acceso. Ese día a la medianoche el link se cierra solo: ya no se puede cargar nada y muestra un resumen de lo que entrenó (días, entrenamientos, series y mejores marcas). Los datos no se borran solos al cerrarse: quedan hasta que el coach lo dé de baja o el propio alumno toque \"Dejar a este coach y borrar mis datos\", que sigue disponible en el link cerrado.",
+  "en": "<strong>Guest and end of access</strong>: the coach can mark a client as a hotel guest and set the last day of access. That day at midnight the link closes by itself: nothing more can be added and it shows a summary of what they trained (days, workouts, sets and best marks). The data is not deleted by itself when it closes: it stays until the coach removes the client or the client taps “Leave this coach and delete my data”, which is still available in the closed link.",
+  "pt": "<strong>Hóspede e fim do acesso</strong>: o coach pode marcar um aluno como hóspede de hotel e definir o último dia de acesso. Nesse dia, à meia-noite, o link se fecha sozinho: não é mais possível enviar nada e ele mostra um resumo do que o aluno treinou (dias, treinos, séries e melhores marcas). Os dados não são apagados sozinhos ao fechar: ficam até o coach desligar o aluno ou o próprio aluno tocar em “Deixar este coach e apagar meus dados”, que continua disponível no link fechado."
+ },
+ {
+  "es": "<strong>Invitación para huéspedes</strong>: un texto y, si quiere, su WhatsApp o un link, que ven sus huéspedes al terminar la estadía.",
+  "en": "<strong>Invitation for guests</strong>: a text and, if they want, their WhatsApp or a link, which their guests see when their stay ends.",
+  "pt": "<strong>Convite para hóspedes</strong>: um texto e, se quiser, o WhatsApp ou um link, que os hóspedes veem ao terminar a estadia."
+ },
+ {
+  "es": "Lo que carga el alumno (todo es opcional)",
+  "en": "What the client adds (all optional)",
+  "pt": "O que o aluno envia (tudo é opcional)"
+ },
+ {
+  "es": "<strong>\"Quiero seguir entrenando\"</strong>: si el huésped lo toca al terminar su estadía, le avisamos al coach con la fecha y, si lo deja, un contacto (WhatsApp o email) y un mensaje. Solo lo ve su coach. El hotel no accede a ningún dato del huésped.",
+  "en": "<strong>“I want to keep training”</strong>: if the guest taps it when their stay ends, we let the coach know with the date and, if they leave one, a contact (WhatsApp or email) and a message. Only their coach sees it. The hotel has no access to any guest data.",
+  "pt": "<strong>“Quero continuar treinando”</strong>: se o hóspede tocar nisso ao terminar a estadia, avisamos o coach com a data e, se ele deixar, um contato (WhatsApp ou e-mail) e uma mensagem. Só o coach dele vê. O hotel não acessa nenhum dado do hóspede."
+ },
+ {
+  "es": "<strong>Ediciones y entrenamientos</strong>: los cambios que propone a la rutina y los días que marca como entrenados (las últimas 50 ediciones y 120 sesiones). Si lo completa, cada sesión guarda también lo que hizo (kilos, repeticiones y series de cada ejercicio, o minutos y kilómetros de cardio), qué tan duro le resultó y una nota para el coach; el detalle se conserva en las 40 sesiones más recientes.",
+  "en": "<strong>Edits and workouts</strong>: the changes they suggest to the routine and the days they mark as trained (the last 50 edits and 120 sessions). If they fill it in, each session also stores what they did (kilos, reps and sets for each exercise, or minutes and kilometers of cardio), how hard it felt and a note for the coach; the detail is kept for the 40 most recent sessions.",
+  "pt": "<strong>Edições e treinos</strong>: as mudanças que ele propõe à rotina e os dias que marca como treinados (as últimas 50 edições e 120 sessões). Se ele preencher, cada sessão guarda também o que ele fez (quilos, repetições e séries de cada exercício, ou minutos e quilômetros de cardio), o quanto achou difícil e uma nota para o coach; o detalhe é mantido nas 40 sessões mais recentes."
+ },
+ {
+  "es": "<strong>Si entrenás la rutina de tu coach dentro de la app</strong> (Premium): cada sesión que terminás con esa rutina se envía también a tu coach, igual que desde el link. Lo demás que registrás en la app (otras rutinas, comidas, medidas, fotos, registro del período) no se le envía.",
+  "en": "<strong>If you train your coach’s routine inside the app</strong> (Premium): each session you finish with that routine is also sent to your coach, just like from the link. Everything else you log in the app (other routines, meals, measurements, photos, period tracking) is not sent to them.",
+  "pt": "<strong>Se você treina a rotina do seu coach dentro do app</strong> (Premium): cada sessão que você termina com essa rotina também é enviada ao seu coach, igual pelo link. O resto que você registra no app (outras rotinas, refeições, medidas, fotos, registro da menstruação) não é enviado a ele."
+ },
+ {
+  "es": "<strong>Ficha inicial</strong>: tus objetivos, tu experiencia, los días y horarios que tenés, dónde entrenás, un contacto (WhatsApp o email) y las respuestas a las preguntas de tu coach.",
+  "en": "<strong>Initial profile</strong>: your goals, your experience, the days and times you have available, where you train, a contact (WhatsApp or email) and your answers to your coach’s questions.",
+  "pt": "<strong>Ficha inicial</strong>: seus objetivos, sua experiência, os dias e horários que você tem, onde você treina, um contato (WhatsApp ou e-mail) e as respostas às perguntas do seu coach."
+ },
+ {
+  "es": "<strong>Antecedentes de salud o limitaciones</strong> (lesiones, dolores, cirugías, condiciones médicas o medicación): son datos sensibles. Solo se guardan si marcás la casilla de consentimiento, y guardamos la fecha en que lo diste. Se usan únicamente para que tu coach adapte tu entrenamiento. Podés retirar ese consentimiento cuando quieras (sección 6).",
+  "en": "<strong>Health history or limitations</strong> (injuries, pain, surgeries, medical conditions or medication): this is sensitive data. It is stored only if you tick the consent box, and we store the date you gave it. It is used only so your coach can adapt your training. You can withdraw that consent whenever you want (section 6).",
+  "pt": "<strong>Histórico de saúde ou limitações</strong> (lesões, dores, cirurgias, condições médicas ou medicação): são dados sensíveis. Só são guardados se você marcar a caixa de consentimento, e guardamos a data em que você o deu. São usados apenas para que seu coach adapte seu treino. Você pode retirar esse consentimento quando quiser (seção 6)."
+ },
+ {
+  "es": "<strong>Control semanal</strong>: cuántos entrenamientos hiciste, cómo te sentiste (1 a 5), si tuviste dificultades con algún ejercicio, tus horas de sueño y tu recuperación, si mantuviste tus comidas y tu hidratación, si querés cambiar algo del plan, si subiste fotos nuevas a la carpeta de tu coach (solo ese sí o no, no las fotos), tu peso y un mensaje. Es uno por semana y guardamos los últimos 26 (unos seis meses). En la app, el control viene con tus entrenamientos de la semana y tu último peso ya cargados: se envían recién cuando mandás el control.",
+  "en": "<strong>Weekly check-in</strong>: how many workouts you did, how you felt (1 to 5), whether you had trouble with any exercise, your hours of sleep and your recovery, whether you kept up with your meals and hydration, whether you want to change something in the plan, whether you uploaded new photos to your coach’s folder (only that yes or no, not the photos), your weight and a message. It is one per week and we keep the last 26 (about six months). In the app, the check-in comes with your workouts for the week and your latest weight already filled in: they are sent only when you send the check-in.",
+  "pt": "<strong>Check-in semanal</strong>: quantos treinos você fez, como se sentiu (1 a 5), se teve dificuldade com algum exercício, suas horas de sono e sua recuperação, se manteve suas refeições e sua hidratação, se quer mudar algo do plano, se enviou fotos novas para a pasta do seu coach (só esse sim ou não, não as fotos), seu peso e uma mensagem. É um por semana e guardamos os últimos 26 (uns seis meses). No app, o check-in já vem com seus treinos da semana e seu último peso preenchidos: eles só são enviados quando você envia o check-in."
+ },
+ {
+  "es": "<strong>Videos de técnica</strong>: guardamos <em>el link</em> que pegás, el ejercicio y tu nota; nunca el archivo. El video queda en el servicio donde lo subiste (Google Drive, YouTube u otro), bajo sus condiciones y con los permisos que vos le pongas. Podés quitar el link cuando quieras. Guardamos hasta 30 por alumno.",
+  "en": "<strong>Technique videos</strong>: we store <em>the link</em> you paste, the exercise and your note; never the file. The video stays in the service where you uploaded it (Google Drive, YouTube or another), under its terms and with the permissions you set. You can remove the link whenever you want. We keep up to 30 per client.",
+  "pt": "<strong>Vídeos de técnica</strong>: guardamos <em>o link</em> que você cola, o exercício e sua nota; nunca o arquivo. O vídeo fica no serviço onde você o enviou (Google Drive, YouTube ou outro), sob as condições dele e com as permissões que você definir. Você pode remover o link quando quiser. Guardamos até 30 por aluno."
+ },
+ {
+  "es": "Avisos y copia para el coach",
+  "en": "Alerts and a copy for the coach",
+  "pt": "Alertas e cópia para o coach"
+ },
+ {
+  "es": "Con esos mismos datos la app le marca al coach a qué alumnos conviene mirar (por ejemplo, si hace una semana que no entrena o si reportó la misma dificultad dos veces). No se recopila nada más para eso.",
+  "en": "With that same data, the app points out to the coach which clients they should look at (for example, if someone hasn’t trained for a week or reported the same difficulty twice). Nothing else is collected for that.",
+  "pt": "Com esses mesmos dados, o app indica ao coach quais alunos convém olhar (por exemplo, se faz uma semana que não treina ou se relatou a mesma dificuldade duas vezes). Nada mais é coletado para isso."
+ },
+ {
+  "es": "El coach puede descargar a su dispositivo una copia de los datos de sus alumnos (planillas o un archivo). Esa copia, y el uso que el coach haga de lo que ve, quedan bajo su responsabilidad.",
+  "en": "The coach can download to their device a copy of their clients’ data (spreadsheets or a file). That copy, and how the coach uses what they see, are their responsibility.",
+  "pt": "O coach pode baixar no dispositivo dele uma cópia dos dados dos alunos (planilhas ou um arquivo). Essa cópia, e o uso que o coach fizer do que vê, ficam sob a responsabilidade dele."
+ },
+ {
+  "es": "Términos de uso y reportes",
+  "en": "Terms of use and reports",
+  "pt": "Termos de uso e denúncias"
+ },
+ {
+  "es": "Antes de cargar contenido, coach y alumno aceptan los <a href=\"terms.html\">Términos de uso</a>. Guardamos qué versión aceptó cada uno y la fecha.",
+  "en": "Before adding content, coach and client accept the <a href=\"terms.html\">Terms of use</a>. We store which version each one accepted and the date.",
+  "pt": "Antes de enviar conteúdo, coach e aluno aceitam os <a href=\"terms.html\">Termos de uso</a>. Guardamos qual versão cada um aceitou e a data."
+ },
+ {
+  "es": "Si uno reporta al otro desde la app, guardamos quién reportó (alumno o coach), el motivo, el detalle que escriba y los nombres del alumno y del coach, para poder revisarlo. Los reportes los vemos solo nosotros: no se le muestran a la otra persona. Conservamos los últimos 200, aunque después el alumno sea dado de baja.",
+  "en": "If one reports the other from the app, we store who reported (client or coach), the reason, the details they write and the names of the client and the coach, so we can review it. Only we see reports: they are not shown to the other person. We keep the last 200, even if the client is later removed.",
+  "pt": "Se um denunciar o outro pelo app, guardamos quem denunciou (aluno ou coach), o motivo, o detalhe que escrever e os nomes do aluno e do coach, para poder revisar. Só nós vemos as denúncias: elas não são mostradas à outra pessoa. Guardamos as últimas 200, mesmo que depois o aluno seja desligado."
+ },
+ {
+  "es": "Avisos con la app cerrada",
+  "en": "Notifications while the app is closed",
+  "pt": "Avisos com o app fechado"
+ },
+ {
+  "es": "Si el alumno activa los avisos de su coach, guardamos junto a su rutina la dirección de notificaciones de hasta 3 teléfonos (con las claves que genera el navegador para que solo ese teléfono pueda leer el aviso), su idioma y su zona horaria. Se usan para avisarle del control semanal (el día y la hora que elige el coach, o el domingo a las 18 h), de una evaluación o un balance nuevo, de una respuesta a su video, de un cambio en su rutina o de un recordatorio que le manda el coach. El texto del aviso viaja cifrado. El coach solo ve si el alumno tiene los avisos activados, no la dirección ni las claves. El alumno los apaga desde su link o su app. Si el coach le cambia el link, se borran (cada aviso lleva el link adentro) y el alumno los vuelve a activar desde el link nuevo.",
+  "en": "If the client turns on notifications from their coach, we store with their routine the notification address of up to 3 phones (with the keys the browser generates so only that phone can read the notification), their language and their time zone. They are used to remind them of the weekly check-in (on the day and time the coach chooses, or Sunday at 6 p.m.), of a new review or program summary, of a reply to their video, of a change in their routine or of a reminder the coach sends them. The notification text travels encrypted. The coach only sees whether the client has notifications on, not the address or the keys. The client turns them off from their link or their app. If the coach changes their link, they are deleted (each notification carries the link inside) and the client turns them on again from the new link.",
+  "pt": "Se o aluno ativar os avisos do coach, guardamos junto à rotina dele o endereço de notificações de até 3 celulares (com as chaves que o navegador gera para que só esse celular possa ler o aviso), o idioma e o fuso horário. São usados para avisá-lo do check-in semanal (no dia e hora que o coach escolher, ou no domingo às 18h), de uma avaliação ou de um balanço novo, de uma resposta ao vídeo dele, de uma mudança na rotina ou de um lembrete que o coach enviar. O texto do aviso viaja criptografado. O coach só vê se o aluno tem os avisos ativados, não o endereço nem as chaves. O aluno os desativa pelo link ou pelo app. Se o coach trocar o link dele, eles são apagados (cada aviso leva o link dentro) e o aluno os ativa de novo pelo link novo."
+ },
+ {
+  "es": "Si el coach activa el resumen diario, guardamos la dirección de notificaciones de su teléfono, la hora que eligió, su idioma y su zona horaria, para mandarle una vez por día los nombres de los alumnos que conviene revisar. Lo apaga desde su panel.",
+  "en": "If the coach turns on the daily summary, we store their phone’s notification address, the time they chose, their language and their time zone, to send them once a day the names of the clients they should review. They turn it off from their panel.",
+  "pt": "Se o coach ativar o resumo diário, guardamos o endereço de notificações do celular dele, o horário que escolheu, o idioma e o fuso horário, para enviar uma vez por dia os nomes dos alunos que convém revisar. Ele desativa pelo painel."
+ },
+ {
+  "es": "Cuánto tiempo se guarda",
+  "en": "How long it is kept",
+  "pt": "Por quanto tempo fica guardado"
+ },
+ {
+  "es": "Mientras el coach mantenga al alumno en su panel y el alumno no decida irse. Cuando el coach toca \"Dar de baja\", o el alumno toca \"Dejar a este coach y borrar mis datos\", se borra todo del servidor: la rutina con la ficha y los datos del programa, las ediciones, los entrenamientos, los controles semanales, las evaluaciones, el balance del programa y los links de video. El link deja de funcionar y el recordatorio programado se apaga. Si el alumno tenía un Premium que le dio ese coach, se desactiva; un Premium que compró el alumno no se toca. Si es el alumno el que se va, al coach le queda solo un aviso con el nombre del alumno (el que cargó el coach) y la fecha, que se borra solo a los 30 días. Si el coach le cambia el link, el link viejo queda marcado como \"cambiado\" hasta 120 días, sin ningún dato del alumno, para que al abrirlo avise que hay uno nuevo; la baja borra también esa marca.",
+  "en": "As long as the coach keeps the client in their panel and the client doesn’t decide to leave. When the coach taps “Remove client”, or the client taps “Leave this coach and delete my data”, everything is deleted from the server: the routine with the profile and the program details, the edits, the workouts, the weekly check-ins, the reviews, the program summary and the video links. The link stops working and the scheduled reminder is turned off. If the client had Premium given by that coach, it is turned off; Premium the client bought is not touched. If it is the client who leaves, the coach is left with only a notice with the client’s name (the one the coach entered) and the date, which deletes itself after 30 days. If the coach changes the link, the old link stays marked as “changed” for up to 120 days, with no client data, so that opening it says there is a new one; removing the client also deletes that mark.",
+  "pt": "Enquanto o coach mantiver o aluno no painel e o aluno não decidir sair. Quando o coach toca em “Desligar aluno”, ou o aluno toca em “Deixar este coach e apagar meus dados”, tudo é apagado do servidor: a rotina com a ficha e os dados do programa, as edições, os treinos, os check-ins semanais, as avaliações, o balanço do programa e os links de vídeo. O link deixa de funcionar e o lembrete programado é desativado. Se o aluno tinha um Premium dado por esse coach, ele é desativado; um Premium que o aluno comprou não é afetado. Se é o aluno que sai, o coach fica só com um aviso com o nome do aluno (o que o coach cadastrou) e a data, que se apaga sozinho após 30 dias. Se o coach trocar o link, o link antigo fica marcado como “trocado” por até 120 dias, sem nenhum dado do aluno, para que ao abri-lo avise que existe um novo; o desligamento apaga também essa marca."
+ },
+ {
+  "es": "6. Tus derechos sobre tus datos (y cómo pedir que los borremos)",
+  "en": "6. Your rights over your data (and how to ask us to delete it)",
+  "pt": "6. Seus direitos sobre seus dados (e como pedir que os apaguemos)"
+ },
+ {
+  "es": "<strong>Acceder</strong>: usá el botón \"Exportar Datos\" en tu perfil para descargar un backup JSON con todo lo que la app guardó.",
+  "en": "<strong>Access</strong>: use the “Export Data” button in your profile to download a JSON backup with everything the app stored.",
+  "pt": "<strong>Acessar</strong>: use o botão “Exportar Dados” no seu perfil para baixar um backup JSON com tudo o que o app guardou."
+ },
+ {
+  "es": "<strong>Eliminar (en tu dispositivo)</strong>: el botón \"Reset\" en tu perfil borra todo el <code>localStorage</code> del navegador. Acción irreversible y no requiere pedírnoslo: es inmediata y la hacés vos.",
+  "en": "<strong>Delete (on your device)</strong>: the “Reset App” button in your profile clears all of the browser’s <code>localStorage</code>. This can’t be undone and you don’t need to ask us: it is immediate and you do it yourself.",
+  "pt": "<strong>Apagar (no seu dispositivo)</strong>: o botão “Zerar App” no seu perfil apaga todo o <code>localStorage</code> do navegador. É irreversível e não precisa nos pedir: é imediato e você mesmo faz."
+ },
+ {
+  "es": "<strong>Eliminar (copia en tu Google Drive)</strong>: en Google Drive entrá a Configuración → Administrar apps → BERSERKERMOD → \"Borrar datos ocultos de la app\". Para quitarle el permiso a la app: <a href=\"https://myaccount.google.com/connections\" rel=\"noopener\">myaccount.google.com/connections</a>.",
+  "en": "<strong>Delete (copy in your Google Drive)</strong>: in Google Drive go to Settings → Manage apps → BERSERKERMOD → “Delete hidden app data”. To remove the app’s permission: <a href=\"https://myaccount.google.com/connections\" rel=\"noopener\">myaccount.google.com/connections</a>.",
+  "pt": "<strong>Apagar (cópia no seu Google Drive)</strong>: no Google Drive entre em Configurações → Gerenciar apps → BERSERKERMOD → “Excluir dados ocultos do app”. Para tirar a permissão do app: <a href=\"https://myaccount.google.com/connections\" rel=\"noopener\">myaccount.google.com/connections</a>."
+ },
+ {
+  "es": "<strong>Acceder (lo que compartís con tu coach)</strong>: tu ficha, tus entrenamientos, tus controles, tus evaluaciones, el balance del programa y tus links de video los ves en tu link. Lo único que no se muestra ahí son las notas privadas de tu coach; si querés saber qué hay guardado sobre vos, escribinos al email de abajo.",
+  "en": "<strong>Access (what you share with your coach)</strong>: you can see your profile, your workouts, your check-ins, your reviews, the program summary and your video links in your link. The only thing not shown there is your coach’s private notes; if you want to know what is stored about you, write to us at the email below.",
+  "pt": "<strong>Acessar (o que você compartilha com seu coach)</strong>: sua ficha, seus treinos, seus check-ins, suas avaliações, o balanço do programa e seus links de vídeo você vê no seu link. A única coisa que não aparece ali são as notas privadas do seu coach; se quiser saber o que está guardado sobre você, escreva para o e-mail abaixo."
+ },
+ {
+  "es": "<strong>Corregir o quitar (lo que compartís con tu coach)</strong>: desde tu link o desde la app podés editar tu ficha, reenviar el control de la semana y quitar cualquier link de video.",
+  "en": "<strong>Correct or remove (what you share with your coach)</strong>: from your link or from the app you can edit your profile, resend the week’s check-in and remove any video link.",
+  "pt": "<strong>Corrigir ou remover (o que você compartilha com seu coach)</strong>: pelo seu link ou pelo app você pode editar sua ficha, reenviar o check-in da semana e remover qualquer link de vídeo."
+ },
+ {
+  "es": "<strong>Retirar el consentimiento de tus datos de salud</strong>: entrá a \"Editar mi ficha\", dejá vacío el campo de antecedentes o limitaciones y enviala de nuevo: se borran del servidor en ese momento. Si no podés entrar a tu link, pedíselo a tu coach o escribinos.",
+  "en": "<strong>Withdraw consent for your health data</strong>: go to “Edit my profile”, leave the health history or limitations field empty and send it again: it is deleted from the server at that moment. If you can’t get into your link, ask your coach or write to us.",
+  "pt": "<strong>Retirar o consentimento dos seus dados de saúde</strong>: entre em “Editar minha ficha”, deixe vazio o campo de histórico ou limitações e envie de novo: eles são apagados do servidor nesse momento. Se você não conseguir entrar no seu link, peça ao seu coach ou escreva para nós."
+ },
+ {
+  "es": "<strong>Eliminar (datos en nuestro servidor)</strong>: si entrenás con un coach, tocá \"Dejar a este coach y borrar mis datos\" en tu link o en la tarjeta de tu coach dentro de la app, o pedile que te dé de baja desde su panel (\"Dar de baja\"). Cualquiera de las dos borra la rutina, tu ficha, las ediciones, los entrenamientos, los controles semanales, las evaluaciones, el balance del programa y los links de video. También podés escribirnos a <a href=\"mailto:berserkermod3@gmail.com?subject=Solicitud%20de%20borrado%20de%20datos\">berserkermod3@gmail.com</a> indicando el link o token de tu rutina, y lo borramos dentro de los 30 días. Si sos coach, dar de baja a un alumno borra todo lo suyo; para borrar además tus preguntas propias y la asociación de tu código con el panel, escribinos.",
+  "en": "<strong>Delete (data on our server)</strong>: if you train with a coach, tap “Leave this coach and delete my data” in your link or on your coach’s card inside the app, or ask them to remove you from their panel (“Remove client”). Either one deletes the routine, your profile, the edits, the workouts, the weekly check-ins, the reviews, the program summary and the video links. You can also write to us at <a href=\"mailto:berserkermod3@gmail.com?subject=Solicitud%20de%20borrado%20de%20datos\">berserkermod3@gmail.com</a> with the link or token of your routine, and we delete it within 30 days. If you are a coach, removing a client deletes everything about them; to also delete your own questions and the link between your code and the panel, write to us.",
+  "pt": "<strong>Apagar (dados no nosso servidor)</strong>: se você treina com um coach, toque em “Deixar este coach e apagar meus dados” no seu link ou no cartão do seu coach dentro do app, ou peça a ele que desligue você pelo painel (“Desligar aluno”). Qualquer uma das duas opções apaga a rotina, sua ficha, as edições, os treinos, os check-ins semanais, as avaliações, o balanço do programa e os links de vídeo. Você também pode escrever para <a href=\"mailto:berserkermod3@gmail.com?subject=Solicitud%20de%20borrado%20de%20datos\">berserkermod3@gmail.com</a> informando o link ou token da sua rotina, e nós a apagamos em até 30 dias. Se você é coach, desligar um aluno apaga tudo dele; para apagar também suas perguntas próprias e a associação do seu código com o painel, escreva para nós."
+ },
+ {
+  "es": "<strong>Portabilidad</strong>: el archivo JSON exportado contiene toda tu información en formato legible.",
+  "en": "<strong>Portability</strong>: the exported JSON file contains all your information in a readable format.",
+  "pt": "<strong>Portabilidade</strong>: o arquivo JSON exportado contém todas as suas informações em formato legível."
+ },
+ {
+  "es": "<strong>Rectificación</strong>: podés editar cualquier dato directamente en la app.",
+  "en": "<strong>Rectification</strong>: you can edit any data directly in the app.",
+  "pt": "<strong>Retificação</strong>: você pode editar qualquer dado diretamente no app."
+ },
+ {
+  "es": "<strong>Oposición y revocación</strong>: si activaste el recordatorio diario, podés desactivarlo desde Perfil y borramos tu suscripción de notificaciones.",
+  "en": "<strong>Objection and withdrawal</strong>: if you turned on the daily reminder, you can turn it off from Profile and we delete your notification subscription.",
+  "pt": "<strong>Oposição e revogação</strong>: se você ativou o lembrete diário, pode desativá-lo pelo Perfil e apagamos sua inscrição de notificações."
+ },
+ {
+  "es": "7. Menores de edad",
+  "en": "7. Minors",
+  "pt": "7. Menores de idade"
+ },
+ {
+  "es": "La app está pensada para personas de 18 años en adelante. Si sos menor, usala solo bajo supervisión de un adulto o de un entrenador. No recopilamos a sabiendas datos de menores de 13 años.",
+  "en": "The app is meant for people aged 18 and over. If you are a minor, use it only under the supervision of an adult or a trainer. We do not knowingly collect data from children under 13.",
+  "pt": "O app é pensado para pessoas a partir de 18 anos. Se você for menor de idade, use-o apenas com a supervisão de um adulto ou de um treinador. Não coletamos intencionalmente dados de menores de 13 anos."
+ },
+ {
+  "es": "8. Seguridad",
+  "en": "8. Security",
+  "pt": "8. Segurança"
+ },
+ {
+  "es": "Los datos viven en el <code>localStorage</code> del navegador del dispositivo, lo que significa que solo son accesibles desde el mismo navegador donde se generaron. Si compartís tu dispositivo, otra persona podría ver tu información si abre la app sin cerrar tu sesión.",
+  "en": "The data lives in the <code>localStorage</code> of the device’s browser, which means it can only be accessed from the same browser where it was created. If you share your device, someone else could see your information if they open the app without signing you out.",
+  "pt": "Os dados ficam no <code>localStorage</code> do navegador do dispositivo, o que significa que só podem ser acessados pelo mesmo navegador onde foram gerados. Se você compartilha seu dispositivo, outra pessoa poderia ver suas informações se abrir o app sem encerrar sua sessão."
+ },
+ {
+  "es": "Todas las comunicaciones con nuestro servidor van por HTTPS. Las licencias se firman criptográficamente, y no guardamos contraseñas porque no hay cuentas.",
+  "en": "All communication with our server goes over HTTPS. Licenses are cryptographically signed, and we don’t store passwords because there are no accounts.",
+  "pt": "Todas as comunicações com nosso servidor passam por HTTPS. As licenças são assinadas criptograficamente, e não guardamos senhas porque não há contas."
+ },
+ {
+  "es": "Si entrenás con un coach, el link de tu rutina funciona como llave: cuidalo como una contraseña (sección 5). Los links de video que se muestran en la app solo se aceptan si empiezan con <code>https://</code>.",
+  "en": "If you train with a coach, your routine link works as a key: guard it like a password (section 5). Video links shown in the app are only accepted if they start with <code>https://</code>.",
+  "pt": "Se você treina com um coach, o link da sua rotina funciona como chave: cuide dele como de uma senha (seção 5). Os links de vídeo que aparecem no app só são aceitos se começarem com <code>https://</code>."
+ },
+ {
+  "es": "9. Cambios en esta política",
+  "en": "9. Changes to this policy",
+  "pt": "9. Mudanças nesta política"
+ },
+ {
+  "es": "La fecha de \"Última actualización\" de arriba siempre refleja la versión vigente. Si un cambio afecta cómo usamos tus datos, lo resumimos al principio de esta página.",
+  "en": "The “Last updated” date above always shows the current version. If a change affects how we use your data, we summarize it at the top of this page.",
+  "pt": "A data de “Última atualização” acima sempre mostra a versão vigente. Se uma mudança afetar como usamos seus dados, nós a resumimos no início desta página."
+ },
+ {
+  "es": "10. Contacto",
+  "en": "10. Contact",
+  "pt": "10. Contato"
+ },
+ {
+  "es": "Para consultas sobre esta política, ejercer tus derechos sobre tus datos, o reportar un incidente de seguridad:",
+  "en": "For questions about this policy, to exercise your rights over your data, or to report a security incident:",
+  "pt": "Para dúvidas sobre esta política, para exercer seus direitos sobre seus dados ou para relatar um incidente de segurança:"
+ },
+ {
+  "es": "Email: <a href=\"mailto:berserkermod3@gmail.com?subject=Privacidad%20BERSERKERMOD\">berserkermod3@gmail.com</a>",
+  "en": "Email: <a href=\"mailto:berserkermod3@gmail.com?subject=Privacidad%20BERSERKERMOD\">berserkermod3@gmail.com</a>",
+  "pt": "E-mail: <a href=\"mailto:berserkermod3@gmail.com?subject=Privacidad%20BERSERKERMOD\">berserkermod3@gmail.com</a>"
+ },
+ {
+  "es": "Repositorio público: link al repo en el footer",
+  "en": "Public repository: link to the repo in the footer",
+  "pt": "Repositório público: link para o repositório no rodapé"
+ },
+ {
+  "es": "<strong>Filosofía:</strong> Si la app es buena, no hace falta vender tus datos para sostenerla. Premium es opcional, pago único, sin suscripción. Eso paga el desarrollo. Tus datos no son producto.",
+  "en": "<strong>Philosophy:</strong> If the app is good, there is no need to sell your data to keep it going. Premium is optional, a one-time payment, no subscription. That pays for development. Your data is not the product.",
+  "pt": "<strong>Filosofia:</strong> Se o app é bom, não é preciso vender seus dados para mantê-lo. O Premium é opcional, pagamento único, sem assinatura. Isso paga o desenvolvimento. Seus dados não são produto."
+ },
+ {
+  "es": "Inicio",
+  "en": "Home",
+  "pt": "Início"
+ },
+ {
+  "es": "Abrir app",
+  "en": "Open the app",
+  "pt": "Abrir o app"
+ },
+ {
+  "es": "Términos",
+  "en": "Terms",
+  "pt": "Termos"
+ },
+ {
+  "es": "© 2026 BERSERKERMOD",
+  "en": "© 2026 BERSERKERMOD",
+  "pt": "© 2026 BERSERKERMOD"
+ }
+]

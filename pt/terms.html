@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <!-- Generado por tools/legal-langs.mjs a partir de terms.html: no editar a mano -->
+    <meta name="theme-color" content="#0A0A0B">
+    <title>Termos de uso — BERSERKERMOD</title>
+    <meta name="description" content="Termos de uso do BERSERKERMOD: regras para usar o app e para o que coach e aluno escrevem um para o outro, como denunciar e o que acontece se não forem cumpridas.">
+    <meta property="og:title" content="Termos de uso — BERSERKERMOD">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://berserkermod.github.io/og-image.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png">
+    <link rel="canonical" href="https://berserkermod.github.io/pt/terms.html">
+    <link rel="alternate" hreflang="es" href="https://berserkermod.github.io/terms.html">
+    <link rel="alternate" hreflang="en" href="https://berserkermod.github.io/en/terms.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://berserkermod.github.io/pt/terms.html">
+    <link rel="alternate" hreflang="x-default" href="https://berserkermod.github.io/terms.html">
+    <link rel="manifest" href="../manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png">
+    <link rel="apple-touch-icon" href="../icon-192.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap">
+
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0A0A0B; --sf1: #141416; --sf2: #1C1C1E; --sf3: #2C2C2E;
+            --accent: #00D4AA; --orange: #FDCB6E; --red: #FF6B6B;
+            --text: #F5F5F7; --text2: #A1A1A6; --text3: #636366; --border: #2C2C2E;
+        }
+        html { scroll-behavior: smooth; scroll-padding-top: 80px; -webkit-text-size-adjust: 100%; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg); color: var(--text);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+        a { color: var(--accent); text-decoration: none; }
+        a:hover { text-decoration: underline; }
+
+        .bg-glow {
+            position: fixed; inset: 0; z-index: -1; pointer-events: none;
+            background:
+                radial-gradient(800px circle at 15% 5%, rgba(0,212,170,.05), transparent 50%),
+                radial-gradient(600px circle at 85% 90%, rgba(162,155,254,.04), transparent 50%);
+        }
+
+        .header {
+            position: sticky; top: 0; z-index: 100;
+            padding: 18px 24px;
+            background: rgba(10, 10, 11, 0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+        }
+        .header-inner {
+            max-width: 800px; margin: 0 auto;
+            display: flex; align-items: center; justify-content: space-between; gap: 24px;
+        }
+        .brand {
+            font-size: 16px; font-weight: 900; letter-spacing: 0.1em;
+            display: flex; align-items: center; gap: 8px;
+            color: var(--text);
+        }
+        .brand-emoji { font-size: 20px; filter: drop-shadow(0 0 12px #00D4AA66); }
+        .brand .accent { color: var(--accent); }
+        .back-link {
+            font-size: 13px; font-weight: 700; color: var(--text2);
+        }
+        .back-link:hover { color: var(--accent); text-decoration: none; }
+
+        main {
+            max-width: 800px; margin: 0 auto;
+            padding: 60px 24px 80px;
+        }
+        .kicker {
+            font-size: 11px; font-weight: 700; letter-spacing: 0.2em;
+            text-transform: uppercase; color: var(--accent);
+            margin-bottom: 14px;
+        }
+        h1 {
+            font-size: 42px; font-weight: 900; line-height: 1.1;
+            letter-spacing: -0.02em;
+            margin-bottom: 14px;
+        }
+        .updated {
+            font-size: 13px; color: var(--text3);
+            margin-bottom: 50px;
+        }
+        h2 {
+            font-size: 24px; font-weight: 900;
+            letter-spacing: -0.01em;
+            margin: 48px 0 16px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+        }
+        h2:first-of-type { border-top: none; padding-top: 0; }
+        h3 {
+            font-size: 17px; font-weight: 800;
+            margin: 24px 0 10px;
+            color: var(--text);
+        }
+        p, li {
+            font-size: 15px; color: var(--text2);
+            line-height: 1.65;
+        }
+        p { margin-bottom: 14px; }
+        ul, ol {
+            margin: 10px 0 18px 22px;
+            color: var(--text2);
+        }
+        li { margin-bottom: 8px; }
+        strong { color: var(--text); font-weight: 700; }
+        code {
+            background: var(--sf2);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 13px;
+            color: var(--accent);
+        }
+        .callout {
+            background: linear-gradient(135deg, rgba(0,212,170,.06), var(--sf1));
+            border: 1px solid rgba(0,212,170,.2);
+            border-radius: 12px;
+            padding: 18px 20px;
+            margin: 18px 0;
+            font-size: 14px;
+            color: var(--text);
+        }
+        .callout strong { color: var(--accent); }
+
+        footer {
+            border-top: 1px solid var(--border);
+            padding: 32px 24px 40px;
+            text-align: center;
+            font-size: 13px; color: var(--text3);
+        }
+        footer a { margin: 0 10px; }
+
+        @media (max-width: 640px) {
+            main { padding: 40px 18px 60px; }
+            h1 { font-size: 32px; }
+            h2 { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-glow"></div>
+
+    <header class="header">
+        <div class="header-inner">
+            <a href="index.html" class="brand">
+                <span class="brand-emoji" aria-hidden="true">💪</span>
+                BERSERKER<span class="accent">MOD</span>
+            </a>
+            <a href="index.html" class="back-link">← Voltar</a>
+        </div>
+    </header>
+
+    <main>
+        <p class="kicker">Termos</p>
+        <h1>Termos de uso</h1>
+        <p class="updated">Última atualização: 15 de novembro de 2026<br>Esta é uma tradução. Se houver diferença com o <a href="../terms.html">original em espanhol</a>, vale a versão em espanhol.</p>
+
+        <div class="callout"><strong>Resumo rápido:</strong> o BERSERKERMOD é um app para treinar. Use-o para isso. Se você treina com um coach, ou se você é coach, trate bem a outra pessoa e não use o app para causar dano. Se algo que escreverem para você estiver fora de lugar, você pode denunciar e cortar o vínculo pelo próprio app.</div>
+
+        <h2>1. O que são estes termos</h2>
+        <p>São as regras para usar o BERSERKERMOD (o app e o site). Ao usá-lo, você as aceita. Se você usa as funções para treinar com um coach, como coach ou como aluno, o app pede que você as aceite antes de começar a enviar conteúdo, e guardamos a data em que você fez isso.</p>
+
+        <h2>2. Quem pode usar</h2>
+        <p>O app é pensado para pessoas a partir de 18 anos. Se você for menor de idade, use-o apenas com a supervisão de um adulto ou de um treinador.</p>
+
+        <h2>3. Não é orientação médica</h2>
+        <p>As rotinas, os cálculos e as sugestões do app, e o que um coach indicar a você por meio dele, são orientações gerais sobre treino e hábitos. Não substituem um médico, um fisioterapeuta nem um nutricionista. Se você tem uma lesão, uma condição de saúde ou dúvidas, consulte um profissional antes de treinar. Cada pessoa treina sob sua própria responsabilidade.</p>
+
+        <h2>4. O que coach e aluno escrevem um para o outro</h2>
+        <p>Quando um coach e um aluno treinam juntos com o app, eles compartilham conteúdo: rotinas, notas, a ficha, os check-ins semanais, as avaliações, as respostas e os links de vídeo. Cada um é responsável pelo que escreve e pelos links que compartilha.</p>
+        <p><strong>Não é permitido usar esse espaço para:</strong></p>
+        <ul>
+            <li>Assediar, ameaçar, insultar, discriminar ou humilhar a outra pessoa.</li>
+            <li>Enviar conteúdo sexual, ou pedir fotos ou vídeos que não tenham a ver com o treino.</li>
+            <li>Qualquer conteúdo que sexualize ou coloque menores em risco. Não é tolerado em nenhuma hipótese e podemos denunciá-lo às autoridades.</li>
+            <li>Promover violência, automutilação, transtornos alimentares ou práticas perigosas, como dietas extremas ou o uso de substâncias proibidas ou de venda sob prescrição.</li>
+            <li>Enviar publicidade não solicitada, golpes, vendas enganosas ou links para sites maliciosos.</li>
+            <li>Compartilhar dados pessoais de outras pessoas sem a permissão delas, ou se passar por outra pessoa.</li>
+            <li>Qualquer coisa ilegal.</li>
+        </ul>
+        <p><strong>Se você é coach, além disso:</strong></p>
+        <ul>
+            <li>Use os dados dos seus alunos só para treiná-los. O histórico de saúde que eles contam a você é um dado sensível.</li>
+            <li>Não compartilhe o link nem os dados de um aluno com outras pessoas. Se você baixar uma cópia, guarde-a em um lugar seguro.</li>
+            <li>Se um aluno pedir para ser desligado, faça isso: isso apaga os dados dele do servidor.</li>
+        </ul>
+
+        <h2>5. Como denunciar e como cortar o vínculo</h2>
+        <ul>
+            <li><strong>Denunciar</strong>: se a outra pessoa escrever ou enviar algo que não deveria, toque em “Denunciar”. Se você é aluno, está no seu link e no cartão da rotina do seu coach dentro do app. Se você é coach, está no detalhe de cada aluno. Você escolhe o motivo e, se quiser, conta o que aconteceu. A denúncia chega para nós, não para a outra pessoa, e nós a revisamos.</li>
+            <li><strong>Cortar o vínculo</strong>: se você é aluno, toque em “Deixar este coach e apagar meus dados” no seu link ou no cartão da rotina do seu coach dentro do app: tudo o que você compartilhou com seu coach é apagado, seu link deixa de funcionar e seu coach não pode mais ver você nem enviar nada pelo app. Você também pode tocar em “Desvincular” no app (você deixa de enviar seus dados para ele, mas o que já compartilhou fica até seu coach desligar você) ou pedir ao seu coach que desligue você. Se você é coach, pode tocar em “Desligar aluno” no detalhe do aluno.</li>
+            <li>Você também pode escrever para <a href="mailto:berserkermod3@gmail.com?subject=Reporte%20BERSERKERMOD">berserkermod3@gmail.com</a>.</li>
+        </ul>
+
+        <h2>6. O que fazemos se alguém não cumprir</h2>
+        <p>Podemos apagar o conteúdo, desativar o link ou a rotina e suspender ou cancelar o acesso de quem não cumprir estas regras. Se a lei exigir, colaboramos com as autoridades.</p>
+
+        <h2>7. Planos pagos</h2>
+        <p>O app pode ser usado de graça. Os planos pagos (Premium e Coach) seguem o que é informado no momento da compra e as condições do Mercado Pago ou do Google Play, conforme onde você comprar.</p>
+
+        <h2>8. Seus dados</h2>
+        <p>Quais dados são guardados, onde, quem os vê e como apagá-los está na <a href="privacy.html">Política de privacidade</a>.</p>
+
+        <h2>9. Como o app funciona</h2>
+        <p>Trabalhamos para que o app funcione bem, mas não podemos garantir que ele esteja sempre disponível nem livre de erros. Seus treinos ficam no seu celular: faça backups pelo seu perfil para não perdê-los.</p>
+
+        <h2>10. Mudanças nestes termos</h2>
+        <p>A data de “Última atualização” acima sempre mostra a versão vigente. Se os mudarmos de forma importante, o app vai pedir que você os aceite de novo antes de continuar usando as funções com coach.</p>
+
+        <h2>11. Contato</h2>
+        <p>Para dúvidas ou denúncias: <a href="mailto:berserkermod3@gmail.com?subject=T%C3%A9rminos%20BERSERKERMOD">berserkermod3@gmail.com</a>.</p>
+    </main>
+
+    <footer>
+        <a href="index.html">Início</a> ·
+        <a href="../BERSERKERMOD.html">Abrir o app</a> ·
+        <a href="privacy.html">Privacidade</a> ·
+        <a href="terms.html">Termos</a>
+        <p style="margin-top: 14px;">© 2026 BERSERKERMOD</p>
+    </footer>
+</body>
+</html>

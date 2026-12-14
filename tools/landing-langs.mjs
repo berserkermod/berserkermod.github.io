@@ -69,10 +69,10 @@ function translateAttr(html, marker, name, tr) {
 }
 
 // Links relativos (manifest.json, BERSERKERMOD.html, img/…) → ../ desde /en/ y /pt/.
-// testers.html no: cada idioma tiene la suya al lado (la arma tools/testers-langs.mjs).
+// testers, privacidad y términos no: cada idioma tiene la suya al lado (tools/testers-langs.mjs y tools/legal-langs.mjs).
 function prefixLinks(html) {
     return html.replace(/(\s(?:href|src)=")([^"]*)(")/g, (all, a, v, b) =>
-        /^(#|\/|\?|\.\.\/|[a-z][a-z0-9+.-]*:)/i.test(v) || v === '' || /^testers\.html(\?|#|$)/.test(v) ? all : a + '../' + v + b);
+        /^(#|\/|\?|\.\.\/|[a-z][a-z0-9+.-]*:)/i.test(v) || v === '' || /^(testers|privacy|terms)\.html(\?|#|$)/.test(v) ? all : a + '../' + v + b);
 }
 
 function setMeta(html, re, value, label) {

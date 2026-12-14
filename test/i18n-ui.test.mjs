@@ -85,5 +85,23 @@ ok("números y fechas sin 'es-AR' fijo (usar appLocale)", fixedLocale.length ===
 // Los tres idiomas son gratis (decisión del 14-dic-2026): ningún idioma lleva candado ni cartel de Premium.
 const langLock = L.map((l, i) => [l, i]).filter(([l]) => /canUseLang|showUpgradeModal\('pt'\)|upgrade_locked_lang/.test(l)).map(([l, i]) => `${i + 1}: ${l.trim().slice(0, 100)}`);
 ok('ningún idioma es Premium', langLock.length === 0, langLock);
+// Decimales con coma en castellano y portugués (14-dic-2026): solo número o rango pegado a una
+// unidad, con 1 o 2 decimales. El punto de miles ("7.168 kg" = siete mil) no se toca.
+const decLine = L.find((l) => /const DEC_UNIT = /.test(l)) || '';
+const decSrc = decLine.slice(decLine.indexOf('/'), decLine.lastIndexOf('/g') + 2);
+let decOk = false, decOut = [];
+try {
+    const DEC = Function('return ' + decSrc)();
+    const conv = (s) => s.replace(DEC, (m, pre, num) => pre + num.replace(/\./g, ','));
+    const cases = [['subí 2.5kg', 'subí 2,5kg'], ['1.25-2.5kg/semana', '1,25-2,5kg/semana'], ['61.25 kg', '61,25 kg'], ['1.5min', '1,5min'],
+        ['7.168 kg', '7.168 kg'], ['12.500 kg', '12.500 kg'], ['Versión 1.2.3', 'Versión 1.2.3'], ['12-16 semanas', '12-16 semanas'], ['2.5 kcal', '2.5 kcal']];
+    decOut = cases.map(([a, b]) => [a, conv(a), b]).filter(([, got, want]) => got !== want);
+    decOk = decOut.length === 0;
+} catch (e) { decOut = [String(e)]; }
+ok('decimales con coma: solo junto a la unidad, sin tocar el punto de miles', decOk, decOut);
+// Los iPhone con iOS anterior a 16.4 no entienden "lookbehind" en las expresiones regulares: si
+// aparece en el código, el script entero no carga y la app queda en blanco.
+const lookbehind = L.map((l, i) => [l, i]).filter(([l]) => /\(\?<[=!]/.test(l)).map(([l, i]) => `${i + 1}: ${l.trim().slice(0, 100)}`);
+ok('sin "lookbehind" en las expresiones regulares (iOS viejo)', lookbehind.length === 0, lookbehind);
 console.log('\n=== ' + pass + ' passed, ' + fail + ' failed ===\n');
 process.exit(fail === 0 ? 0 : 1);

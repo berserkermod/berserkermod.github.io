@@ -968,6 +968,21 @@ const oracleBody = (token) => ({ token, lang: 'es', goal: 'muscle', findings: [{
     const meal = await call('POST', '/api/food-vision', { token, kind: 'meal', image: IMG });
     ok('plato → items saneados (sin nombre o sin gramos afuera, máx 10)', meal.status === 200 && meal.body.kind === 'meal' && meal.body.items.length === 8 && meal.body.items[0].name === 'Milanesa de carne' && meal.body.items[1].grams === 200, meal.body);
     ok('el plato usa el pedido de estimación', /nutricionista/.test(lastReq.opts.messages[0].content[0].text));
+    ok('sin idioma (o en castellano) no pide "label"', !/"label"/.test(lastReq.opts.messages[0].content[0].text));
+    // 14-dic-2026: en inglés y portugués la IA agrega "label" (nombre para mostrar); "name" sigue en castellano para la base
+    reply = JSON.stringify({ items: [
+        { name: 'Milanesa de carne', label: 'Breaded beef cutlet', grams: 180, kcal: 430, protein: 38, carbs: 18, fat: 22 },
+        { name: 'Ceviche de corvina', label: '  Corvina ceviche  ', grams: 100, kcal: 200, protein: 9, carbs: 30, fat: 4 },
+        { name: 'Arroz blanco', label: 12, grams: 100, kcal: 130, protein: 2, carbs: 28, fat: 0 }
+    ] });
+    const mEn = await call('POST', '/api/food-vision', { token, kind: 'meal', image: IMG, lang: 'en' });
+    const enTxt = lastReq.opts.messages[0].content[0].text;
+    ok('en inglés el pedido suma "label" en inglés', /"label"/.test(enTxt) && /al inglés/.test(enTxt), enTxt.slice(-300));
+    ok('label limpio y aparte; la base se sigue buscando con el nombre en castellano', mEn.status === 200 && mEn.body.items[0].food === 'milanesa_carne' && mEn.body.items[0].label === 'Breaded beef cutlet' && mEn.body.items[1].label === 'Corvina ceviche' && !('label' in mEn.body.items[2]), mEn.body.items);
+    const mPt = await call('POST', '/api/food-vision', { token, kind: 'meal', image: IMG, lang: 'pt' });
+    ok('en portugués el pedido suma "label" en portugués de Brasil', /portugués de Brasil/.test(lastReq.opts.messages[0].content[0].text));
+    const mOdd = await call('POST', '/api/food-vision', { token, kind: 'meal', image: IMG, lang: '__proto__' });
+    ok('un idioma raro no cambia el pedido', !/"label"/.test(lastReq.opts.messages[0].content[0].text));
     ok('el plato va a Mistral Small (más rápido, mismo error en el banco); la tabla sigue con Scout', /mistral-small/.test(lastReq.model), lastReq.model);
     // Mejora 2026-11: los macros salen de la base del USDA cuando el alimento está ahí
     const mil = meal.body.items[0];
@@ -1076,7 +1091,7 @@ const oracleBody = (token) => ({ token, lang: 'es', goal: 'muscle', findings: [{
 
     // Cuota diaria: 15 por licencia. Solo cuentan las respuestas útiles de arriba: las que
     // dieron 422 (la foto no servía) no se descuentan (auditoría L-5); los 400 tampoco.
-    const usedBefore = [lab, kj, crazy, none, meal, g2, g3, g4, g5, g6, g7, empty].filter((x) => x.status === 200).length;
+    const usedBefore = [lab, kj, crazy, none, meal, mEn, mPt, mOdd, g2, g3, g4, g5, g6, g7, empty].filter((x) => x.status === 200).length;
     ok('L-5: arriba hubo fotos que no sirvieron (422) y no se descontaron', [none, empty].every((x) => x.status === 422), usedBefore);
     reply = '{"items":[{"name":"Banana","grams":120,"kcal":105,"protein":1,"carbs":27,"fat":0}]}';
     const codes = [];

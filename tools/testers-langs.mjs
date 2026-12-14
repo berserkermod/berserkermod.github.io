@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { relink } from './legal-langs.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://berserkermod.github.io/';
@@ -89,7 +90,7 @@ const TR = [
     ['Los mismos que cualquier usuario: ninguno. Tu historial vive en tu teléfono. Google Play nos muestra solamente un número total de testers, sin nombres ni emails. Más detalle en la',
         'The same as any user: none. Your history lives on your phone. Google Play only shows us a total number of testers, with no names or emails. More detail in the',
         'Os mesmos de qualquer usuário: nenhum. Seu histórico fica no seu celular. O Google Play só mostra para nós o número total de testers, sem nomes nem e-mails. Mais detalhes na'],
-    ['<a href="privacy.html">política de privacidad</a>.', '<a href="privacy.html">privacy policy</a> (in Spanish).', '<a href="privacy.html">política de privacidade</a> (em espanhol).'],
+    ['<a href="privacy.html">política de privacidad</a>.', '<a href="privacy.html">privacy policy</a>.', '<a href="privacy.html">política de privacidade</a>.'],
     ['¿Qué pasa cuando termine la prueba?', 'What happens when the test ends?', 'O que acontece quando o teste acabar?'],
     ['Nada malo: tu Premium vitalicio queda activo para siempre, tus datos quedan donde están, y la app se actualiza sola a la versión pública desde Play.',
         'Nothing bad: your lifetime Premium stays active forever, your data stays where it is, and the app updates itself to the public version from Play.',
@@ -108,14 +109,6 @@ const TR = [
 ];
 
 function fail(msg) { console.error('✗ ' + msg); process.exit(1); }
-
-// Links relativos → desde /en/ y /pt/: "./" queda (la landing del mismo idioma); el resto sube un nivel.
-function relink(html) {
-    return html.replace(/(\s(?:href|src)=")([^"]*)(")/g, (all, a, v, b) => {
-        if (v === './' || v === '' || /^(#|\/|\?|\.\.\/|[a-z][a-z0-9+.-]*:)/i.test(v)) return all;
-        return a + '../' + v.replace(/^\.\//, '') + b;
-    });
-}
 
 export function build(src, lang) {
     const L = LANGS[lang];
