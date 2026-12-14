@@ -112,7 +112,7 @@
         'Artes Marciales': ['Martial Arts', 'Artes Marciais'], 'Pádel': ['Padel', 'Padel'], 'Elíptica': ['Elliptical', 'Elíptico'],
         'Escaladora': ['Stair Climber', 'Escada'], 'Funcional': ['Functional Training', 'Funcional'], 'Baile': ['Dance', 'Dança'],
         'Senderismo': ['Hiking', 'Trilha'], 'Vóley': ['Volleyball', 'Vôlei'], 'Patín': ['Skating', 'Patinação'],
-        'Escalada': ['Climbing', 'Escalada']
+        'Escalada': ['Climbing', 'Escalada'], 'Running': ['Running', 'Corrida']
     };
 
     // Frases de Inicio
@@ -131,7 +131,7 @@
         'Entrená como si tu futuro dependiera de eso. Porque depende.': ['Train like your future depends on it. Because it does.', 'Treine como se o seu futuro dependesse disso. Porque depende.'],
         'Los límites solo existen en tu mente.': ['Limits only exist in your mind.', 'Os limites só existem na sua mente.'],
         'Cada día que entrenás estás invirtiendo en vos.': ['Every day you train, you invest in yourself.', 'Cada dia que você treina é um investimento em você.'],
-        'No se trata de ser el mejor. Se trata de ser mejor que ayer.': ["It's not about being the best. It's about being better than yesterday.", 'Não se trata de ser o melhor. Se trata de ser melhor que ontem.']
+        'No se trata de ser el mejor. Se trata de ser mejor que ayer.': ["It's not about being the best. It's about being better than yesterday.", 'Não se trata de ser o melhor. Trata-se de ser melhor que ontem.']
     };
 
     // Generador de rutinas: nombres de los días, focos y notas de cada ejercicio
@@ -139,7 +139,7 @@
         'FULL BODY A': ['FULL BODY A', 'CORPO INTEIRO A'], 'FULL BODY B': ['FULL BODY B', 'CORPO INTEIRO B'], 'FULL BODY C': ['FULL BODY C', 'CORPO INTEIRO C'],
         'UPPER A — Push': ['UPPER A — Push', 'SUPERIOR A — Empurrar'], 'UPPER B — Pull': ['UPPER B — Pull', 'SUPERIOR B — Puxar'],
         'LOWER A — Cuádriceps': ['LOWER A — Quads', 'INFERIOR A — Quadríceps'], 'LOWER B — Posterior': ['LOWER B — Posterior', 'INFERIOR B — Posterior'],
-        'UPPER A': ['UPPER A', 'SUPERIOR A'], 'UPPER B': ['UPPER B', 'SUPERIOR B'],
+        'UPPER A': ['UPPER A', 'SUPERIOR A'], 'UPPER B': ['UPPER B', 'SUPERIOR B'], 'LOWER A': ['LOWER A', 'INFERIOR A'], 'LOWER B': ['LOWER B', 'INFERIOR B'],
         // Métodos de la versión anterior del generador: siguen guardados en rutinas existentes
         'Hipertrofia · Tempo controlado 2-0-1': ['Hypertrophy · Controlled tempo 2-0-1', 'Hipertrofia · Tempo controlado 2-0-1'],
         'Definición · Descansos cortos 30-45s': ['Cutting · Short rest 30-45s', 'Definição · Descanso curto 30-45s'],
@@ -629,11 +629,29 @@
         'Intervalos de alta intensidad': ['High-intensity intervals', 'Intervalos de alta intensidade']
     };
 
-    var TR = Object.assign({}, LABELS, EXERCISES, SPORTS, QUOTES, ROUTINE, LIBRARY);
+    // Países del perfil (primer ingreso y Perfil). Se guarda el nombre en español
+    // (lo usa la búsqueda de alimentos); se traduce solo al mostrarlo.
+    var COUNTRIES = {
+        'América del Norte': ['North America', 'América do Norte'], 'América Central': ['Central America', 'América Central'],
+        'América del Sur': ['South America', 'América do Sul'], 'Caribe': ['Caribbean', 'Caribe'], 'Europa': ['Europe', 'Europa'],
+        'Otros': ['Other', 'Outros'],
+        'Canadá': ['Canada', 'Canadá'], 'Estados Unidos': ['United States', 'Estados Unidos'], 'México': ['Mexico', 'México'],
+        'Belice': ['Belize', 'Belize'], 'Panamá': ['Panama', 'Panamá'], 'Bolivia': ['Bolivia', 'Bolívia'], 'Brasil': ['Brazil', 'Brasil'],
+        'Colombia': ['Colombia', 'Colômbia'], 'Ecuador': ['Ecuador', 'Equador'], 'Guyana': ['Guyana', 'Guiana'],
+        'Paraguay': ['Paraguay', 'Paraguai'], 'Perú': ['Peru', 'Peru'], 'Uruguay': ['Uruguay', 'Uruguai'],
+        'Puerto Rico': ['Puerto Rico', 'Porto Rico'], 'República Dominicana': ['Dominican Republic', 'República Dominicana'],
+        'Alemania': ['Germany', 'Alemanha'], 'España': ['Spain', 'Espanha'], 'Francia': ['France', 'França'], 'Italia': ['Italy', 'Itália'],
+        'Reino Unido': ['United Kingdom', 'Reino Unido'], 'Otro país': ['Other country', 'Outro país']
+    };
+
+    var TR = Object.assign({}, LABELS, EXERCISES, SPORTS, QUOTES, ROUTINE, LIBRARY, COUNTRIES);
+    // La marca no se traduce nunca (ni aunque un texto del diccionario la use como valor).
+    var KEEP = { 'BERSERKER': 1, 'BERSERKERMOD': 1, 'MOD': 1 };
     var IDX = { en: 0, pt: 1 };
     var SEPARATORS = [' · ', '/', ' — ', ' + '];
 
     function lookup(s, i) {
+        if (KEEP[s]) return s;
         var hit = TR[s];
         if (hit) return hit[i] || s;
         for (var p = 0; p < PATTERNS.length; p++) if (PATTERNS[p][0].test(s)) return s.replace(PATTERNS[p][0], PATTERNS[p][1][i]);
@@ -641,6 +659,10 @@
         if (s.length > 2 && s === s.toUpperCase() && s !== s.toLowerCase()) {
             var cap = s.charAt(0) + s.slice(1).toLowerCase();
             if (TR[cap]) return (TR[cap][i] || cap).toUpperCase();
+        }
+        // "Upper A" / "Full Body B" (días de Inicio) → la entrada en mayúsculas, en "Título"
+        if (/^[A-ZÁÉÍÓÚ][a-záéíóúñ]+( [A-ZÁÉÍÓÚ][a-záéíóúñ]*)*$/.test(s) && TR[s.toUpperCase()]) {
+            return (TR[s.toUpperCase()][i] || s).toLowerCase().replace(/(^|\s)(\S)/g, function (m, a, b) { return a + b.toUpperCase(); });
         }
         return null;
     }
@@ -682,7 +704,7 @@
     // la rutina generada) y tienen que poder traducirse igual. No pisa lo que ya está.
     function addDataTr(map) {
         for (var k in map) {
-            if (Object.prototype.hasOwnProperty.call(map, k) && !TR[k] && map[k] && map[k][0] && map[k][1]) TR[k] = map[k];
+            if (Object.prototype.hasOwnProperty.call(map, k) && !TR[k] && !KEEP[k] && map[k] && map[k][0] && map[k][1]) TR[k] = map[k];
         }
     }
 

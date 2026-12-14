@@ -1,8 +1,8 @@
 {
-  "version": "2-50",
+  "version": "2-51",
   "files": {
     "core/calc.js": "18be02091e1aeb0a",
-    "core/i18n-data.js": "9b7d63922730cf6f",
+    "core/i18n-data.js": "788e8b89af314c9d",
     "fonts/inter-latin-ext.woff2": "34b9c504cab7a73e",
     "fonts/inter-latin.woff2": "3100e775e8616cd2",
     "icon-192.png": "6e0aa9d4379e4bf8",

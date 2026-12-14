@@ -41,7 +41,7 @@ const ALLOW = [
 ];
 const UI_CALL = /\bh\(|flash\(|textContent\s*=|innerHTML\s*=|confirm\(|alert\(|fillText\(|doc\.text\(|placeholder\s*=|new Error\(/;
 const STR = /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g;
-const SPANISH = /[áéíóúñ¿¡]|\b(de|del|la|las|los|el|tu|tus|para|con|sin|por|que|hoy|días?|entrenamiento|rutina|ejercicios?|guardar|agregar|cargando|nuevo|nueva|volver|cerrar|crear|elegir|alumno|siguiente|anterior|listo|error)\b/i;
+const SPANISH = /[áéíóúñ¿¡]|\b(de|del|la|las|los|el|tu|tus|para|con|sin|por|que|hoy|días?|entrenamiento|rutina|ejercicios?|guardar|agregar|cargando|nuevo|nueva|volver|cerrar|crear|elegir|alumno|siguiente|anterior|listo|error|ajuste|semana|peso|meta|objetivo|comida|descanso|minutos|segundos|nombre|edad|altura|nivel|todos|ahora|antes|editar|borrar|eliminar|compartir|copiar|abrir|cancelar|aceptar|seguir|empezar|terminar|cargar|subir|bajar|ver)\b/i;
 
 const found = [];
 let inScript = false;
@@ -62,7 +62,25 @@ for (let i = 0; i < L.length; i++) {
     }
 }
 
+// El foco del día ("Pecho/Espalda/Hombros") se traduce ANTES de pegarle otro texto:
+// si no, h() solo traduce las partes que quedan sueltas ("Focus: Pecho/Back/Shoulders").
+const focusRaw = [];
+// Números y fechas con el formato del idioma elegido (appLocale), nunca 'es-AR' fijo.
+const fixedLocale = [];
+inScript = false;
+for (let i = 0; i < L.length; i++) {
+    const st = L[i].trim();
+    if (st.startsWith('<script') && !st.includes('src=')) inScript = true;
+    if (st.startsWith('</script>')) inScript = false;
+    if (!inScript || /^\s*(\/\/|\*)/.test(L[i])) continue;
+    const code = L[i].split(' // ')[0];
+    if (/\+\s*(day|today|d)\.focus\b(?!\s*\()|\b(day|today|d)\.focus\s*\+/.test(code)) focusRaw.push(`${i + 1}: ${st.slice(0, 110)}`);
+    if (/toLocale(Date|Time)?String\(\s*'es-AR'/.test(code)) fixedLocale.push(`${i + 1}: ${st.slice(0, 110)}`);
+}
+
 console.log('\n=== i18n de interfaz ===\n');
 ok('sin textos de interfaz en español fuera de t()', found.length === 0, found);
+ok('el foco del día se traduce con trD antes de concatenarlo', focusRaw.length === 0, focusRaw);
+ok("números y fechas sin 'es-AR' fijo (usar appLocale)", fixedLocale.length === 0, fixedLocale);
 console.log('\n=== ' + pass + ' passed, ' + fail + ' failed ===\n');
 process.exit(fail === 0 ? 0 : 1);
