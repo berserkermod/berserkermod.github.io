@@ -68,10 +68,11 @@ function translateAttr(html, marker, name, tr) {
         tag.replace(new RegExp('(\\s' + name + '=")([^"]*)(")'), (_, a, v, b) => a + attr(tr(decode(v))) + b));
 }
 
-// Links relativos (manifest.json, BERSERKERMOD.html, img/…) → ../ desde /en/ y /pt/
+// Links relativos (manifest.json, BERSERKERMOD.html, img/…) → ../ desde /en/ y /pt/.
+// testers.html no: cada idioma tiene la suya al lado (la arma tools/testers-langs.mjs).
 function prefixLinks(html) {
     return html.replace(/(\s(?:href|src)=")([^"]*)(")/g, (all, a, v, b) =>
-        /^(#|\/|\?|\.\.\/|[a-z][a-z0-9+.-]*:)/i.test(v) || v === '' ? all : a + '../' + v + b);
+        /^(#|\/|\?|\.\.\/|[a-z][a-z0-9+.-]*:)/i.test(v) || v === '' || /^testers\.html(\?|#|$)/.test(v) ? all : a + '../' + v + b);
 }
 
 function setMeta(html, re, value, label) {

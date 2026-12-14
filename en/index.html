@@ -40,9 +40,8 @@
                 l.href = (window.__bmBase || '') + 'img/landing/' + (lang === 'es' ? '' : lang + '/') + 'inicio-v2.webp';
                 document.head.appendChild(l);
             }
-            // Quien llega en inglés abre la app en inglés si todavía no eligió idioma.
-            // Portugués no: en la app es Premium.
-            if (lang === 'en') try { if (!localStorage.getItem('bm-lang')) localStorage.setItem('bm-lang', 'en'); } catch (e) { }
+            // Quien llega en inglés o en portugués abre la app en ese idioma si todavía no eligió uno.
+            if (lang === 'en' || lang === 'pt') try { if (!localStorage.getItem('bm-lang')) localStorage.setItem('bm-lang', lang); } catch (e) { }
         })();
     </script>
     <meta name="theme-color" content="#0A0A0B">
@@ -1468,7 +1467,7 @@
          HEADER
          ============================================ -->
     <header class="header" id="header">
-        <a class="top-strip" href="../testers.html" data-cta="testers_strip" data-i18n>🎁 Android testers wanted: lifetime Premium for the first 25 →</a>
+        <a class="top-strip" href="testers.html" data-cta="testers_strip" data-i18n>🎁 Android testers wanted: lifetime Premium for the first 25 →</a>
         <div class="header-inner">
             <a href="#hero" class="brand" aria-label="BERSERKERMOD home" data-i18n-aria>
                 <img class="brand-logo" src="../icon-192.png" alt="" width="26" height="26">
@@ -1603,7 +1602,7 @@
                 <article class="feat-card reveal reveal-delay-2">
                     <div class="feat-icon icon-tile"><svg class="i"><use href="#i-bell"/></svg></div>
                     <h3 class="feat-title" data-i18n>Reminds you to train</h3>
-                    <p class="feat-desc" data-i18n>One reminder at 6 p.m. your local time, wherever you are. If you've already trained that day, it leaves you alone. Light or dark theme, in Spanish or English. Portuguese&nbsp;<span class="tag-pro">Premium</span></p>
+                    <p class="feat-desc" data-i18n>One reminder at 6 p.m. your local time, wherever you are. If you've already trained that day, it leaves you alone. Light or dark theme, in Spanish, English or Portuguese.</p>
                 </article>
             </div>
         </section>
@@ -1901,7 +1900,7 @@
                     <div class="install-title" data-i18n>Google Play</div>
                     <div class="install-status live" data-i18n>● In testing</div>
                     <p class="install-desc" data-i18n>The Android app is already on Google Play, in testing. Join as a tester in 2 minutes (the steps page is in Spanish) and get it from the store: the first 25 testers get lifetime Premium. If you already use the web version, bring your history over with the Drive backup or the backup file.</p>
-                    <a href="../testers.html" class="install-cta install-cta-primary" data-i18n>Join as a tester →</a>
+                    <a href="testers.html" class="install-cta install-cta-primary" data-i18n>Join as a tester →</a>
                 </div>
                 <div class="install-card reveal reveal-delay-2">
                     <div class="install-icon icon-tile"><svg class="i"><use href="#i-phone"/></svg></div>
@@ -1952,7 +1951,7 @@
                 </details>
                 <details class="faq-item reveal reveal-delay-1">
                     <summary class="faq-summary" data-i18n>Do I need the Play Store or the App Store?</summary>
-                    <div class="faq-body" data-i18n>No. BERSERKERMOD is a PWA (Progressive Web App). Open it in your browser, tap <b>Install app</b> and it works like any other app — with its icon on your home screen, full screen, no browser bar. It works the same on iPhone (Safari) and Android (Chrome). The Google Play version is in testing: if you have Android, you can <a href="../testers.html">join as a tester</a> (page in Spanish) and get it from the store.</div>
+                    <div class="faq-body" data-i18n>No. BERSERKERMOD is a PWA (Progressive Web App). Open it in your browser, tap <b>Install app</b> and it works like any other app — with its icon on your home screen, full screen, no browser bar. It works the same on iPhone (Safari) and Android (Chrome). The Google Play version is in testing: if you have Android, you can <a href="testers.html">join as a tester</a> (page in Spanish) and get it from the store.</div>
                 </details>
                 <details class="faq-item reveal reveal-delay-2">
                     <summary class="faq-summary" data-i18n>Does it work offline?</summary>
@@ -2027,7 +2026,7 @@
     <div class="install-help" id="install-help" hidden role="dialog" aria-modal="true" aria-labelledby="install-help-title">
         <div class="install-help-sheet">
             <h3 class="install-help-title" id="install-help-title" data-i18n>Install BERSERKERMOD</h3>
-            <p data-plat="android" data-i18n>In <b>Chrome</b>, tap the <b>⋮</b> menu (top right) and choose <b>Install app</b> or <b>Add to Home screen</b>. In <b>Samsung Internet</b>: <b>☰</b> menu → <b>Add page to</b> → <b>Home screen</b>. Prefer Google Play? It is in testing: <a href="../testers.html">join as a tester</a> (page in Spanish).</p>
+            <p data-plat="android" data-i18n>In <b>Chrome</b>, tap the <b>⋮</b> menu (top right) and choose <b>Install app</b> or <b>Add to Home screen</b>. In <b>Samsung Internet</b>: <b>☰</b> menu → <b>Add page to</b> → <b>Home screen</b>. Prefer Google Play? It is in testing: <a href="testers.html">join as a tester</a> (page in Spanish).</p>
             <p data-plat="ios" data-i18n>Open it in <b>Safari</b>, tap <b>Share</b> (the square with the up arrow) and choose <b>Add to Home Screen</b>. Note: on iPhone the installed app does not share data with Safari; if you already logged workouts, move them with <b>Profile → Export Data</b> or the Drive backup.</p>
             <p data-plat="desktop" data-i18n>In <b>Chrome</b> or <b>Edge</b>, click the install icon on the right of the address bar, or the menu → <b>Install BERSERKERMOD</b>.</p>
             <p class="install-help-note" data-i18n>If you already installed it, look for it on your home screen.</p>
@@ -2076,7 +2075,7 @@
   "Tu historial, a salvo": ["Your history, safe", "Seu histórico, seguro"],
   "Sin cuenta ni contraseña: guardás una copia en tu propio Google Drive o en un archivo, y la restaurás en otro teléfono en un toque.": ["No account, no password: save a backup to your own Google Drive or to a file, and restore it on another phone in one tap.", "Sem conta nem senha: você salva um backup no seu próprio Google Drive ou em um arquivo e restaura em outro celular com um toque."],
   "Te recuerda entrenar": ["Reminds you to train", "Lembra você de treinar"],
-  "Un aviso a las 18 h de tu hora, en el país que estés. Si ese día ya entrenaste, no te molesta. Tema claro u oscuro, en español o inglés. Portugués&nbsp;<span class=\"tag-pro\">Premium<\/span>": ["One reminder at 6 p.m. your local time, wherever you are. If you've already trained that day, it leaves you alone. Light or dark theme, in Spanish or English. Portuguese&nbsp;<span class=\"tag-pro\">Premium<\/span>", "Um aviso às 18h no seu horário, em qualquer país. Se você já treinou naquele dia, ele não incomoda. Tema claro ou escuro, em espanhol ou inglês. Português&nbsp;<span class=\"tag-pro\">Premium<\/span>"],
+  "Un aviso a las 18 h de tu hora, en el país que estés. Si ese día ya entrenaste, no te molesta. Tema claro u oscuro, en español, inglés o portugués.": ["One reminder at 6 p.m. your local time, wherever you are. If you've already trained that day, it leaves you alone. Light or dark theme, in Spanish, English or Portuguese.", "Um aviso às 18h no seu horário, em qualquer país. Se você já treinou naquele dia, ele não incomoda. Tema claro ou escuro, em espanhol, inglês ou português."],
   "Por dentro": ["Inside", "Por dentro"],
   "Así se ve por dentro": ["Here's what it looks like", "Veja como é por dentro"],
   "Capturas de la app real. Sin maquetas.": ["Screenshots of the real app. No mockups.", "Capturas de tela do app real. Sem maquetes."],

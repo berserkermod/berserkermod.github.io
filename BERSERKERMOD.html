@@ -2351,7 +2351,6 @@
             <div id="upgrade-features">
                 <div class="upgrade-feature"><div class="upgrade-feature-icon">📋</div><div class="upgrade-feature-text"><b data-i18n="upgrade_feat_routines">Rutinas ilimitadas</b><span data-i18n="upgrade_feat_routines_d">Creá tantas rutinas personalizadas como quieras</span></div></div>
                 <div class="upgrade-feature"><div class="upgrade-feature-icon">📊</div><div class="upgrade-feature-text"><b data-i18n="upgrade_feat_stats">Estadísticas completas</b><span data-i18n="upgrade_feat_stats_d">Mensual, trimestral y anual</span></div></div>
-                <div class="upgrade-feature"><div class="upgrade-feature-icon">🌎</div><div class="upgrade-feature-text"><b data-i18n="upgrade_feat_lang">Todos los idiomas</b><span data-i18n="upgrade_feat_lang_d">Español, English y Português</span></div></div>
                 <div class="upgrade-feature"><div class="upgrade-feature-icon">📈</div><div class="upgrade-feature-text"><b data-i18n="upgrade_feat_perf">Ajuste por rendimiento</b><span data-i18n="upgrade_feat_perf_d">Semana de descarga y volumen según tu progreso</span></div></div>
                 <div class="upgrade-feature"><div class="upgrade-feature-icon">📷</div><div class="upgrade-feature-text"><b data-i18n="upgrade_feat_scanner">Escáner de alimentos</b><span data-i18n="upgrade_feat_scanner_d">Código de barras o foto de la etiqueta o del plato, con IA</span></div></div>
             </div>
@@ -2376,8 +2375,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-51"></script>
-    <script src="core/i18n-data.js?v=2-51"></script>
+    <script src="core/calc.js?v=2-52"></script>
+    <script src="core/i18n-data.js?v=2-52"></script>
     <script>
         // DEBUG_APP — true on localhost / LAN IPs / file://. False in production
         // (TWA, Cloudflare Pages, custom domain). Used to gate informational
@@ -2458,7 +2457,7 @@
                 onb_lang_title: "Idioma", onb_lang_sub: "Selecciona tu idioma / Select your language / Selecione seu idioma",
                 onb_welcome_title: "Te damos la bienvenida a ", onb_welcome_sub: "Tu entrenador personal inteligente. Configuremos tu perfil para crear la rutina perfecta para vos.",
                 onb_name_title: "Tus ", onb_name_title_span: "datos", onb_personal_sub: "Necesitamos esta info para calcular tu plan personalizado.",
-                onb_name_ph: "Tu nombre", onb_age_ph: "Edad", onb_weight_ph: "Peso (kg)", onb_height_ph: "Altura (cm)",
+                onb_name_ph: "Tu nombre", onb_age_ph: "Edad", onb_weight_ph: "Peso (kg)", onb_height_ph: "Altura (cm)", onb_weight_ph_lb: "Peso (lb)", onb_height_ft_ph: "Altura (pies)", onb_height_in_ph: "(pulgadas)",
                 onb_level_title: "Tu ", onb_level_title_span: "nivel", onb_level_sub: "¿Cuánta experiencia tenés entrenando?",
                 onb_goal_title: "Tu ", onb_goal_title_span: "objetivo", onb_goal_sub: "¿Qué querés lograr con Berserkermod?",
                 onb_days_title: "Días de ", onb_days_title_span: "entrenamiento", onb_days_sub: "¿Cuántos días a la semana podés ir al gimnasio?",
@@ -2483,7 +2482,7 @@
                 dr_title: "COPIA EN GOOGLE DRIVE", dr_save: "Guardar copia en Drive", dr_restore: "Restaurar desde Drive", dr_last: "Última copia en Drive: {when}", dr_never: "Todavía no guardaste una copia en Drive.", dr_note: "Se guarda en una carpeta privada de tu Google Drive (no aparece entre tus archivos). Nuestro servidor no la ve. No incluye las fotos de progreso.", dr_busy_save: "Guardando en Drive…", dr_busy_read: "Buscando tu copia en Drive…", dr_saved: "✓ Copia guardada en Drive", dr_none: "Todavía no hay ninguna copia en tu Drive.", dr_err_closed: "Se cerró la ventana de Google sin dar permiso.", dr_err_blocked: "El navegador bloqueó la ventana de Google. Probá de nuevo.", dr_err: "No se pudo conectar con Google Drive. Revisá la conexión y probá de nuevo.", dr_more_title: "Tu copia en Drive tiene más entrenamientos", dr_more_msg: "La copia del {date} tiene {r} entrenamientos y este teléfono tiene {l}. Si guardás ahora, la reemplazás (la anterior queda guardada aparte).", dr_more_restore: "Restaurar la copia de Drive", dr_more_save: "Guardar igual",
                 theme_dark: "Oscuro", theme_light: "Claro", theme_auto: "Automático",
                 bm_title: "MAPA DEL CUERPO", bm_this_week: "SERIES EN LOS ÚLTIMOS 7 DÍAS", bm_per_week: "SERIES POR SEMANA (PROMEDIO)", bm_tap: "Tocá un músculo para ver sus series", bm_sets: "series", bm_lvl0: "Sin trabajar", bm_lvl1: "Poco (1-4)", bm_lvl2: "Medio (5-9)", bm_lvl3: "Ideal para crecer (10-20)", bm_lvl4: "Alto (+20)", bm_front: "FRENTE", bm_back: "ESPALDA", bm_unknown: "{n} series de ejercicios que no reconocemos no entran en el mapa.", mus_chest: "Pecho", mus_shoulders: "Hombros", mus_biceps: "Bíceps", mus_forearms: "Antebrazos", mus_abs: "Abdomen", mus_quads: "Cuádriceps", mus_traps: "Trapecio", mus_lats: "Dorsales", mus_triceps: "Tríceps", mus_lowback: "Lumbares", mus_glutes: "Glúteos", mus_hamstrings: "Isquios", mus_calves: "Gemelos", cal_title: "CONSTANCIA · ÚLTIMOS 6 MESES", cal_gym: "Pesas", cal_cardio: "Cardio", cal_both: "Ambos", cal_summary: "{n} días entrenados · {w} por semana en promedio", pg_title: "FOTOS DE PROGRESO", pg_teaser: "Compará tu cuerpo mes a mes con fotos y medidas. Todo queda solo en tu teléfono.", pg_add: "+ Agregar foto", pg_private: "Las fotos quedan solo en este teléfono: no se suben a ningún lado y no entran en el backup.", pg_unavailable: "No se pudieron guardar las fotos en este navegador.", pg_empty: "Sacate una foto hoy (misma luz y misma pose cada vez) y en unas semanas vas a ver el cambio.", pg_compare: "Comparar antes y después", pg_saved: "✓ Foto guardada", pg_before: "Antes", pg_after: "Después", pg_delete: "Borrar \"Después\"", pg_del_confirm: "¿Borrar esta foto? No se puede deshacer.", pg_close: "Cerrar", ms_title: "MEDIDAS (CM)", ms_waist: "Cintura", ms_hips: "Cadera", ms_chest: "Pecho", ms_arm: "Brazo", ms_thigh: "Muslo", ms_since: "Cambio desde el {date}.", ms_save: "Guardar medidas", ms_saved: "✓ Medidas guardadas",
-                fv_code: "Código", fv_label: "Tabla", fv_meal: "Foto del plato", fv_busy_label: "Leyendo la tabla nutricional…", fv_busy_meal: "Analizando el plato…", fv_label_default: "Producto escaneado", fv_label_source: "Tabla nutricional (IA)", fv_not_found: "Este producto no está en la base. Sacale una foto a la tabla nutricional y lo cargamos igual.", fv_not_found_btn: "🏷️ Escanear la tabla nutricional", fv_meal_title: "Estimación del plato", fv_meal_note: "Revisá los gramos y tocá un alimento para cambiarlo. Si lleva aceite o aderezo, sumalo abajo: es lo que más se escapa en una foto.", fv_add: "✓ Agregar", fv_cancel: "Cancelar", fv_meal_added: "{n} alimentos agregados", fv_note_title: "¿Qué hay en el plato?", fv_note_ph: "Ej: milanesa de pollo frita, puré y ensalada", fv_note_hint: "Opcional, pero si lo contás la estimación es mucho más precisa.", fv_analyze: "Analizar", fv_ai_tag: "≈ IA", fv_ai_tip: "Valor estimado por la IA: este alimento no está en la base", fv_change: "Cambiar alimento", fv_add_food: "+ Agregar alimento", fv_extras: "¿LLEVA ALGO MÁS?", fv_x_oil: "Aceite (1 cda)", fv_x_butter: "Manteca", fv_x_mayo: "Mayonesa", fv_x_cheese: "Queso rallado", fv_x_dressing: "Aderezo", fv_pick_title: "Elegí el alimento", fv_pick_ph: "Buscar (ej: pollo, arroz, papa)", fv_pick_empty: "No lo encontré en la base.", fv_per100: "{k} kcal/100 g", food_sec_common: "Alimentos comunes", food_sec_off: "Productos envasados", food_n_results: "{n} resultados", food_off_fail_short: "No se pudieron buscar productos envasados (¿sin conexión?).", pu_grams: "Gramos", pu_ml: "Mililitros", pu_u: "unidad|unidades", pu_us: "unidad chica|unidades chicas", pu_um: "unidad mediana|unidades medianas", pu_ul: "unidad grande|unidades grandes", pu_porc: "porción|porciones", pu_plato: "plato|platos", pu_taza: "taza|tazas", pu_cda: "cucharada|cucharadas", pu_cdita: "cucharadita|cucharaditas", pu_reb: "rebanada|rebanadas", pu_feta: "feta|fetas", pu_vaso: "vaso|vasos", pu_lata: "lata|latas", pu_bot: "botella|botellas", pu_copa: "copa|copas", pu_pote: "pote|potes", pu_punado: "puñado|puñados", pu_bocha: "bocha|bochas", pu_pz: "pieza|piezas", pu_scoop: "medida|medidas", bw_title: "PESO CORPORAL", bw_save: "Guardar", bw_update: "Actualizar", bw_saved: "✓ Peso guardado", bw_trend: "Tendencia", bw_week: "{d} kg en 7 días", bw_hint: "Pesate en ayunas, 3 o 4 veces por semana: la tendencia filtra los cambios de agua y sal.", bw_hint_adaptive: "Con tus pesadas y lo que registrás, cada semana te proponemos ajustar las calorías a tu gasto real.", ci_title: "Ajuste semanal de calorías", ci_text: "Con tu peso y lo que registraste, tu gasto real ronda las {tdee} kcal (hasta ahora usábamos {cur}).", ci_detail: "Comiste en promedio {avg} kcal por día y tu peso de tendencia cambió {chg} kg en {days} días.", ci_target: "Tu objetivo pasa de {old} a {new} kcal/día.", ci_apply: "Aplicar", ci_skip: "Ahora no", ci_applied: "✓ Calorías ajustadas a tu gasto real", ci_from_data: "ajustado con tus datos", ci_reset: "Volver a la fórmula",
+                fv_code: "Código", fv_label: "Tabla", fv_meal: "Foto del plato", fv_busy_label: "Leyendo la tabla nutricional…", fv_busy_meal: "Analizando el plato…", fv_label_default: "Producto escaneado", fv_label_source: "Tabla nutricional (IA)", fv_not_found: "Este producto no está en la base. Sacale una foto a la tabla nutricional y lo cargamos igual.", fv_not_found_btn: "🏷️ Escanear la tabla nutricional", fv_meal_title: "Estimación del plato", fv_meal_note: "Revisá los gramos y tocá un alimento para cambiarlo. Si lleva aceite o aderezo, sumalo abajo: es lo que más se escapa en una foto.", fv_add: "✓ Agregar", fv_cancel: "Cancelar", fv_meal_added: "{n} alimentos agregados", fv_note_title: "¿Qué hay en el plato?", fv_note_ph: "Ej: milanesa de pollo frita, puré y ensalada", fv_note_hint: "Opcional, pero si lo contás la estimación es mucho más precisa.", fv_analyze: "Analizar", fv_ai_tag: "≈ IA", fv_ai_tip: "Valor estimado por la IA: este alimento no está en la base", fv_change: "Cambiar alimento", fv_add_food: "+ Agregar alimento", fv_extras: "¿LLEVA ALGO MÁS?", fv_x_oil: "Aceite (1 cda)", fv_x_butter: "Manteca", fv_x_mayo: "Mayonesa", fv_x_cheese: "Queso rallado", fv_x_dressing: "Aderezo", fv_pick_title: "Elegí el alimento", fv_pick_ph: "Buscar (ej: pollo, arroz, papa)", fv_pick_empty: "No lo encontré en la base.", fv_per100: "{k} kcal/100 g", food_sec_common: "Alimentos comunes", food_sec_off: "Productos envasados", food_n_results: "{n} resultados", food_off_fail_short: "No se pudieron buscar productos envasados (¿sin conexión?).", pu_grams: "Gramos", pu_ml: "Mililitros", pu_u: "unidad|unidades", pu_us: "unidad chica|unidades chicas", pu_um: "unidad mediana|unidades medianas", pu_ul: "unidad grande|unidades grandes", pu_porc: "porción|porciones", pu_plato: "plato|platos", pu_taza: "taza|tazas", pu_cda: "cucharada|cucharadas", pu_cdita: "cucharadita|cucharaditas", pu_reb: "rebanada|rebanadas", pu_feta: "feta|fetas", pu_vaso: "vaso|vasos", pu_lata: "lata|latas", pu_bot: "botella|botellas", pu_copa: "copa|copas", pu_pote: "pote|potes", pu_punado: "puñado|puñados", pu_bocha: "bocha|bochas", pu_pz: "pieza|piezas", pu_scoop: "medida|medidas", bw_title: "PESO CORPORAL", bw_save: "Guardar", bw_update: "Actualizar", bw_saved: "✓ Peso guardado", bw_trend: "Tendencia", bw_week: "{d} {u} en 7 días", bw_hint: "Pesate en ayunas, 3 o 4 veces por semana: la tendencia filtra los cambios de agua y sal.", bw_hint_adaptive: "Con tus pesadas y lo que registrás, cada semana te proponemos ajustar las calorías a tu gasto real.", ci_title: "Ajuste semanal de calorías", ci_text: "Con tu peso y lo que registraste, tu gasto real ronda las {tdee} kcal (hasta ahora usábamos {cur}).", ci_detail: "Comiste en promedio {avg} kcal por día y tu peso de tendencia cambió {chg} kg en {days} días.", ci_target: "Tu objetivo pasa de {old} a {new} kcal/día.", ci_apply: "Aplicar", ci_skip: "Ahora no", ci_applied: "✓ Calorías ajustadas a tu gasto real", ci_from_data: "ajustado con tus datos", ci_reset: "Volver a la fórmula",
                 rest_go: "¡A la serie! 💪", set_done: "Serie hecha", rt_need_values: "Anotá kg y reps (0 kg si es con tu peso)", rt_draft_old: "Te quedó un entreno sin terminar del {date}", ss_badge: "SUPERSERIE", ss_link: "🔗 Unir en superserie", ss_linked: "🔗 Superserie · tocá para separar", ss_next: "Superserie → {ex}", wu_btn: "🔥 Calentamiento y discos", wu_bar_only: "Barra sola", wu_per_side: "por lado", wu_work: "Trabajo", wu_note: "No se anotan como series.", wu_note_bar: "No se anotan como series. Discos por lado con barra de {bar}.",
                 session_merge_title: "Ya entrenaste hoy", session_merge_msg: "Detectamos otra sesión registrada hoy. ¿Querés sumar estos ejercicios a la sesión anterior, o guardarla como una sesión aparte?", session_merge_yes: "➕ Sumar a la anterior", session_merge_no: "Guardar aparte", session_merged: "✓ Sumado a la sesión de hoy",
                 draft_title: "Sesión sin guardar", draft_msg: "Quedó una sesión de entrenamiento libre sin guardar ({ex} ejercicios · {sets} series). ¿Qué querés hacer?", draft_save: "💾 Guardar sesión", draft_continue: "▶ Seguir entrenando", draft_discard: "🗑 Eliminar", draft_discarded: "Sesión descartada",
@@ -2495,7 +2494,7 @@
                 hist_summary: "{e} ej. · {s} series",
                 stats_hist: "HISTORIAL DE ENTRENAMIENTO", stats_edit: "✏️ Editar", stats_edit_sess: "Editar Sesión", stats_del_sess: "¿Eliminar esta sesión permanentemente?", stats_sess_upd: "✅ Sesión actualizada", stats_sess_del: "🗑️ Sesión eliminada",
                 prof_nutri_plan: "TU PLAN NUTRICIONAL", prof_tdee: "Gasto calórico diario (Mantenimiento)", prof_target: "Objetivo Diario", prof_macros: "MACRONUTRIENTES", prof_protein: "Proteína", prof_carbs: "Carbohidratos", prof_fats: "Grasas",
-                prof_settings: "CONFIGURACIÓN", prof_theme: "Tema de la App", prof_unit: "Unidad de Peso", unit_hint: "Para lo que levantás. Al cambiarla se convierte todo lo que ya anotaste (tu peso corporal sigue en kg).", unit_now_kg: "Listo: tus pesos ahora están en kg", unit_now_lbs: "Listo: tus pesos ahora están en libras", prof_lang: "Idioma", prof_reset: "Resetear App", prof_reset_msg: "¿Borrar todos los datos? Esta acción no se puede deshacer.",
+                prof_settings: "CONFIGURACIÓN", prof_theme: "Tema de la App", prof_unit: "Unidad de Peso", unit_hint: "Para lo que levantás y tu peso corporal. Al cambiarla se convierte todo lo que ya anotaste.", unit_now_kg: "Listo: tus pesos ahora están en kg", unit_now_lbs: "Listo: tus pesos ahora están en libras", prof_lang: "Idioma", prof_reset: "Resetear App", prof_reset_msg: "¿Borrar todos los datos? Esta acción no se puede deshacer.",
                 mg_pecho: "PECHO", mg_espalda: "ESPALDA", mg_piernas: "PIERNAS", mg_brazos: "BRAZOS", prof_devices: "DISPOSITIVOS",
                 home_greet_am: "Buenos días", home_greet_pm: "Buenas tardes", home_greet_eve: "Buenas noches",
                 home_streak_label: "RACHA DE ENTRENAMIENTO", home_streak_msg: "días consecutivos", home_streak_start: "¡Empezá tu racha hoy!",
@@ -2548,11 +2547,9 @@
                 upgrade_cancel: "Ahora no", upgrade_coach_sub_app: "El modo Coach es parte del plan Coach. Si ya tenés tu código de Coach, activalo acá.", buy_plans_title: "Elegí tu plan", buy_per_month: "{price}/mes", buy_mp_btn: "Pagar con Mercado Pago", buy_mp_note: "Pago único por el período elegido, sin renovación automática. Tus datos nunca se borran.", buy_leave_title: "Vas a salir de la app", buy_leave_body: "Te llevamos a Mercado Pago para pagar {plan} ({price}). Cuando termines, volvés a BERSERKERMOD y se activa solo.", buy_leave_go: "Ir a Mercado Pago", buy_back: "Volver", buy_opening: "Abriendo Mercado Pago…", buy_err: "No se pudo abrir el pago. Probá de nuevo.", buy_prices_err: "No pudimos cargar los precios. Revisá tu conexión.", buy_have_code: "Tengo un código", buy_pending: "Tu pago está en proceso. Cuando se acredite, se activa solo al abrir la app.", buy_failed: "El pago no se completó. Podés intentarlo de nuevo cuando quieras.", buy_done_coach: "¡Modo Coach activado!", buy_ready_title: "Tu compra está lista", buy_code_keep: "Este es tu código de compra. Guardalo: te sirve si cambiás de teléfono.", buy_code_manual: "Activala con este código en Perfil → Activar código:", buy_back_app: "¿Pagaste desde la app instalada? Volvé a abrirla: se activa sola.", buy_copy: "Copiar código", buy_copied: "Código copiado", upd_ready: "Hay una versión nueva de la app.", upd_btn: "Actualizar", upgrade_coach_sub: "El modo Coach es parte del plan Coach: elegí tu plan o activá tu código de Coach.",
                 upgrade_feat_routines: "Rutinas ilimitadas", upgrade_feat_routines_d: "Creá tantas rutinas personalizadas como quieras",
                 upgrade_feat_stats: "Estadísticas completas", upgrade_feat_stats_d: "Mensual, trimestral y anual",
-                upgrade_feat_lang: "Todos los idiomas", upgrade_feat_lang_d: "Español, English y Português",
                 upgrade_feat_scanner: "Escáner de alimentos", upgrade_feat_scanner_d: "Código de barras o foto de la etiqueta o del plato, con IA", upgrade_feat_perf: "Ajuste por rendimiento", upgrade_feat_perf_d: "Semana de descarga y volumen según tu progreso", perf_btn_pro: "👑 Ver Premium", perf_pro_fat: "Con Premium, la descarga se aplica sola a tu rutina con un toque y, si la fatiga se repite, te ajusta el volumen.", perf_pro_up: "Con Premium, las series se suman solas a tu rutina.", perf_upgrade_sub: "Ajuste por rendimiento: la app detecta la fatiga en tu registro, te arma la semana de descarga y suma o saca series según cómo progresás.",
                 upgrade_locked_routine: "Para crear rutinas personalizadas necesitás Premium.",
                 upgrade_locked_stats: "Las estadísticas {period} son una función Premium.",
-                upgrade_locked_lang: "Português está disponible en Premium.",
                 period_weekly: "Semanal", period_monthly: "Mensual", period_quarterly: "Trimestral", period_yearly: "Anual",
                 prof_upgrade: "⚡ Actualizar a Premium", prof_tier_label: "PLAN ACTUAL",
                 prof_scanner: "📷 Escáner de Ejercicios", prof_scanner_sub: "Identificá ejercicios con la cámara",
@@ -2900,7 +2897,7 @@
                 onb_lang_title: "Language", onb_lang_sub: "Select your language",
                 onb_welcome_title: "Welcome to ", onb_welcome_sub: "Your smart personal trainer. Let's set up your profile to create the perfect routine for you.",
                 onb_name_title: "Your ", onb_name_title_span: "data", onb_personal_sub: "We need this info to calculate your personalized plan.",
-                onb_name_ph: "Your name", onb_age_ph: "Age", onb_weight_ph: "Weight (kg)", onb_height_ph: "Height (cm)",
+                onb_name_ph: "Your name", onb_age_ph: "Age", onb_weight_ph: "Weight (kg)", onb_height_ph: "Height (cm)", onb_weight_ph_lb: "Weight (lb)", onb_height_ft_ph: "Height (ft)", onb_height_in_ph: "(in)",
                 onb_level_title: "Your ", onb_level_title_span: "level", onb_level_sub: "How much training experience do you have?",
                 onb_goal_title: "Your ", onb_goal_title_span: "goal", onb_goal_sub: "What do you want to achieve?",
                 onb_days_title: "Training ", onb_days_title_span: "days", onb_days_sub: "How many days a week can you train?",
@@ -2925,7 +2922,7 @@
                 dr_title: "GOOGLE DRIVE BACKUP", dr_save: "Back up to Drive", dr_restore: "Restore from Drive", dr_last: "Last Drive backup: {when}", dr_never: "You have not backed up to Drive yet.", dr_note: "Saved in a private folder in your Google Drive (it does not show among your files). Our server never sees it. Progress photos are not included.", dr_busy_save: "Saving to Drive…", dr_busy_read: "Looking for your Drive backup…", dr_saved: "✓ Backup saved to Drive", dr_none: "There is no backup in your Drive yet.", dr_err_closed: "The Google window was closed without granting access.", dr_err_blocked: "The browser blocked the Google window. Try again.", dr_err: "Could not connect to Google Drive. Check your connection and try again.", dr_more_title: "Your Drive backup has more workouts", dr_more_msg: "The backup from {date} has {r} workouts and this phone has {l}. Saving now replaces it (the previous one is kept separately).", dr_more_restore: "Restore the Drive backup", dr_more_save: "Save anyway",
                 theme_dark: "Dark", theme_light: "Light", theme_auto: "Automatic",
                 bm_title: "BODY MAP", bm_this_week: "SETS IN THE LAST 7 DAYS", bm_per_week: "SETS PER WEEK (AVERAGE)", bm_tap: "Tap a muscle to see its sets", bm_sets: "sets", bm_lvl0: "Not trained", bm_lvl1: "Low (1-4)", bm_lvl2: "Medium (5-9)", bm_lvl3: "Ideal for growth (10-20)", bm_lvl4: "High (20+)", bm_front: "FRONT", bm_back: "BACK", bm_unknown: "{n} sets of exercises we do not recognize are not on the map.", mus_chest: "Chest", mus_shoulders: "Shoulders", mus_biceps: "Biceps", mus_forearms: "Forearms", mus_abs: "Abs", mus_quads: "Quads", mus_traps: "Traps", mus_lats: "Lats", mus_triceps: "Triceps", mus_lowback: "Lower back", mus_glutes: "Glutes", mus_hamstrings: "Hamstrings", mus_calves: "Calves", cal_title: "CONSISTENCY · LAST 6 MONTHS", cal_gym: "Weights", cal_cardio: "Cardio", cal_both: "Both", cal_summary: "{n} training days · {w} per week on average", pg_title: "PROGRESS PHOTOS", pg_teaser: "Compare your body month by month with photos and measurements. Everything stays on your phone.", pg_add: "+ Add photo", pg_private: "Photos stay only on this phone: they are not uploaded anywhere and are not included in the backup.", pg_unavailable: "Photos could not be saved in this browser.", pg_empty: "Take a photo today (same light and same pose every time) and in a few weeks you will see the change.", pg_compare: "Compare before and after", pg_saved: "✓ Photo saved", pg_before: "Before", pg_after: "After", pg_delete: "Delete \"After\"", pg_del_confirm: "Delete this photo? This cannot be undone.", pg_close: "Close", ms_title: "MEASUREMENTS (CM)", ms_waist: "Waist", ms_hips: "Hips", ms_chest: "Chest", ms_arm: "Arm", ms_thigh: "Thigh", ms_since: "Change since {date}.", ms_save: "Save measurements", ms_saved: "✓ Measurements saved",
-                fv_code: "Barcode", fv_label: "Label", fv_meal: "Meal photo", fv_busy_label: "Reading the nutrition label…", fv_busy_meal: "Analyzing the meal…", fv_label_default: "Scanned product", fv_label_source: "Nutrition label (AI)", fv_not_found: "This product is not in the database. Take a photo of the nutrition label and we will add it anyway.", fv_not_found_btn: "🏷️ Scan the nutrition label", fv_meal_title: "Meal estimate", fv_meal_note: "Check the grams and tap a food to change it. If it has oil or dressing, add it below: that is what photos miss the most.", fv_add: "✓ Add", fv_cancel: "Cancel", fv_meal_added: "{n} foods added", fv_note_title: "What's on the plate?", fv_note_ph: "E.g. fried breaded chicken, mashed potatoes and salad", fv_note_hint: "Optional, but telling us makes the estimate much more accurate.", fv_analyze: "Analyze", fv_ai_tag: "≈ AI", fv_ai_tip: "Estimated by the AI: this food is not in the database", fv_change: "Change food", fv_add_food: "+ Add food", fv_extras: "ANYTHING ELSE ON IT?", fv_x_oil: "Oil (1 tbsp)", fv_x_butter: "Butter", fv_x_mayo: "Mayo", fv_x_cheese: "Grated cheese", fv_x_dressing: "Dressing", fv_pick_title: "Pick the food", fv_pick_ph: "Search (e.g. chicken, rice, potato)", fv_pick_empty: "Not in the database.", fv_per100: "{k} kcal/100 g", food_sec_common: "Common foods", food_sec_off: "Packaged products", food_n_results: "{n} results", food_off_fail_short: "Couldn’t search packaged products (offline?).", pu_grams: "Grams", pu_ml: "Milliliters", pu_u: "piece|pieces", pu_us: "small piece|small pieces", pu_um: "medium piece|medium pieces", pu_ul: "large piece|large pieces", pu_porc: "serving|servings", pu_plato: "plate|plates", pu_taza: "cup|cups", pu_cda: "tablespoon|tablespoons", pu_cdita: "teaspoon|teaspoons", pu_reb: "slice|slices", pu_feta: "slice|slices", pu_vaso: "glass|glasses", pu_lata: "can|cans", pu_bot: "bottle|bottles", pu_copa: "wine glass|wine glasses", pu_pote: "tub|tubs", pu_punado: "handful|handfuls", pu_bocha: "scoop|scoops", pu_pz: "piece|pieces", pu_scoop: "scoop|scoops", bw_title: "BODY WEIGHT", bw_save: "Save", bw_update: "Update", bw_saved: "✓ Weight saved", bw_trend: "Trend", bw_week: "{d} kg in 7 days", bw_hint: "Weigh yourself fasted, 3 or 4 times a week: the trend filters out water and salt swings.", bw_hint_adaptive: "With your weigh-ins and what you log, every week we suggest adjusting your calories to your real expenditure.", ci_title: "Weekly calorie check-in", ci_text: "Based on your weight and what you logged, your real expenditure is about {tdee} kcal (we were using {cur}).", ci_detail: "You ate {avg} kcal per day on average and your trend weight changed {chg} kg in {days} days.", ci_target: "Your target goes from {old} to {new} kcal/day.", ci_apply: "Apply", ci_skip: "Not now", ci_applied: "✓ Calories adjusted to your real expenditure", ci_from_data: "adjusted with your data", ci_reset: "Back to the formula",
+                fv_code: "Barcode", fv_label: "Label", fv_meal: "Meal photo", fv_busy_label: "Reading the nutrition label…", fv_busy_meal: "Analyzing the meal…", fv_label_default: "Scanned product", fv_label_source: "Nutrition label (AI)", fv_not_found: "This product is not in the database. Take a photo of the nutrition label and we will add it anyway.", fv_not_found_btn: "🏷️ Scan the nutrition label", fv_meal_title: "Meal estimate", fv_meal_note: "Check the grams and tap a food to change it. If it has oil or dressing, add it below: that is what photos miss the most.", fv_add: "✓ Add", fv_cancel: "Cancel", fv_meal_added: "{n} foods added", fv_note_title: "What's on the plate?", fv_note_ph: "E.g. fried breaded chicken, mashed potatoes and salad", fv_note_hint: "Optional, but telling us makes the estimate much more accurate.", fv_analyze: "Analyze", fv_ai_tag: "≈ AI", fv_ai_tip: "Estimated by the AI: this food is not in the database", fv_change: "Change food", fv_add_food: "+ Add food", fv_extras: "ANYTHING ELSE ON IT?", fv_x_oil: "Oil (1 tbsp)", fv_x_butter: "Butter", fv_x_mayo: "Mayo", fv_x_cheese: "Grated cheese", fv_x_dressing: "Dressing", fv_pick_title: "Pick the food", fv_pick_ph: "Search (e.g. chicken, rice, potato)", fv_pick_empty: "Not in the database.", fv_per100: "{k} kcal/100 g", food_sec_common: "Common foods", food_sec_off: "Packaged products", food_n_results: "{n} results", food_off_fail_short: "Couldn’t search packaged products (offline?).", pu_grams: "Grams", pu_ml: "Milliliters", pu_u: "piece|pieces", pu_us: "small piece|small pieces", pu_um: "medium piece|medium pieces", pu_ul: "large piece|large pieces", pu_porc: "serving|servings", pu_plato: "plate|plates", pu_taza: "cup|cups", pu_cda: "tablespoon|tablespoons", pu_cdita: "teaspoon|teaspoons", pu_reb: "slice|slices", pu_feta: "slice|slices", pu_vaso: "glass|glasses", pu_lata: "can|cans", pu_bot: "bottle|bottles", pu_copa: "wine glass|wine glasses", pu_pote: "tub|tubs", pu_punado: "handful|handfuls", pu_bocha: "scoop|scoops", pu_pz: "piece|pieces", pu_scoop: "scoop|scoops", bw_title: "BODY WEIGHT", bw_save: "Save", bw_update: "Update", bw_saved: "✓ Weight saved", bw_trend: "Trend", bw_week: "{d} {u} in 7 days", bw_hint: "Weigh yourself fasted, 3 or 4 times a week: the trend filters out water and salt swings.", bw_hint_adaptive: "With your weigh-ins and what you log, every week we suggest adjusting your calories to your real expenditure.", ci_title: "Weekly calorie check-in", ci_text: "Based on your weight and what you logged, your real expenditure is about {tdee} kcal (we were using {cur}).", ci_detail: "You ate {avg} kcal per day on average and your trend weight changed {chg} kg in {days} days.", ci_target: "Your target goes from {old} to {new} kcal/day.", ci_apply: "Apply", ci_skip: "Not now", ci_applied: "✓ Calories adjusted to your real expenditure", ci_from_data: "adjusted with your data", ci_reset: "Back to the formula",
                 rest_go: "Next set! 💪", set_done: "Set done", rt_need_values: "Enter kg and reps (0 kg for bodyweight)", rt_draft_old: "You have an unfinished workout from {date}", ss_badge: "SUPERSET", ss_link: "🔗 Make superset", ss_linked: "🔗 Superset · tap to split", ss_next: "Superset → {ex}", wu_btn: "🔥 Warm-up & plates", wu_bar_only: "Empty bar", wu_per_side: "per side", wu_work: "Working", wu_note: "Not logged as sets.", wu_note_bar: "Not logged as sets. Plates per side on a {bar} bar.",
                 session_merge_title: "You already trained today", session_merge_msg: "We detected another session logged today. Do you want to add these exercises to the previous session, or save it as a separate one?", session_merge_yes: "➕ Add to previous", session_merge_no: "Save separately", draft_title: "Unsaved session", draft_msg: "You have an unsaved free workout ({ex} exercises · {sets} sets). What do you want to do?", draft_save: "💾 Save session", draft_continue: "▶ Keep training", draft_discard: "🗑 Discard", draft_discarded: "Session discarded", session_merged: "✓ Added to today's session",
                 cardio_sel_sport: "SELECT SPORT", cardio_intensity: "INTENSITY", cardio_cals_burned: "kcal burned",
@@ -2936,7 +2933,7 @@
                 hist_summary: "{e} ex. · {s} sets",
                 stats_hist: "TRAINING HISTORY", stats_edit: "✏️ Edit", stats_edit_sess: "Edit Session", stats_del_sess: "Delete this session permanently?", stats_sess_upd: "✅ Session updated", stats_sess_del: "🗑️ Session deleted",
                 prof_nutri_plan: "YOUR NUTRITION PLAN", prof_tdee: "Daily Energy Expenditure", prof_target: "Daily Target", prof_macros: "MACRONUTRIENTS", prof_protein: "Protein", prof_carbs: "Carbs", prof_fats: "Fats",
-                prof_settings: "SETTINGS", prof_theme: "App Theme", prof_unit: "Weight Unit", unit_hint: "For what you lift. Switching converts everything you already logged (your body weight stays in kg).", unit_now_kg: "Done: your weights are now in kg", unit_now_lbs: "Done: your weights are now in pounds", prof_lang: "Language", prof_reset: "Reset App", prof_reset_msg: "Are you sure you want to delete all data? This action cannot be undone.",
+                prof_settings: "SETTINGS", prof_theme: "App Theme", prof_unit: "Weight Unit", unit_hint: "For what you lift and your body weight. Switching converts everything you already logged.", unit_now_kg: "Done: your weights are now in kg", unit_now_lbs: "Done: your weights are now in pounds", prof_lang: "Language", prof_reset: "Reset App", prof_reset_msg: "Are you sure you want to delete all data? This action cannot be undone.",
                 mg_pecho: "CHEST", mg_espalda: "BACK", mg_piernas: "LEGS", mg_brazos: "ARMS", prof_devices: "DEVICES",
                 home_greet_am: "Good morning", home_greet_pm: "Good afternoon", home_greet_eve: "Good evening",
                 home_streak_label: "TRAINING STREAK", home_streak_msg: "days in a row", home_streak_start: "Start your streak today!",
@@ -2989,11 +2986,9 @@
                 upgrade_cancel: "Not now", upgrade_coach_sub_app: "Coach mode is part of the Coach plan. If you already have your Coach code, activate it here.", buy_plans_title: "Choose your plan", buy_per_month: "{price}/mo", buy_mp_btn: "Pay with Mercado Pago", buy_mp_note: "One-time payment for the chosen period, no auto-renewal. Your data is never deleted.", buy_leave_title: "You're leaving the app", buy_leave_body: "We'll take you to Mercado Pago to pay for {plan} ({price}). When you're done, come back to BERSERKERMOD and it activates on its own.", buy_leave_go: "Go to Mercado Pago", buy_back: "Back", buy_opening: "Opening Mercado Pago…", buy_err: "Couldn't open the payment. Try again.", buy_prices_err: "We couldn't load the prices. Check your connection.", buy_have_code: "I have a code", buy_pending: "Your payment is being processed. Once it clears, it activates on its own when you open the app.", buy_failed: "The payment wasn't completed. You can try again anytime.", buy_done_coach: "Coach mode activated!", buy_ready_title: "Your purchase is ready", buy_code_keep: "This is your purchase code. Keep it: you'll need it if you change phones.", buy_code_manual: "Activate it with this code in Profile → Activate code:", buy_back_app: "Paid from the installed app? Open it again: it activates on its own.", buy_copy: "Copy code", buy_copied: "Code copied", upd_ready: "A new version of the app is available.", upd_btn: "Update", upgrade_coach_sub: "Coach mode is part of the Coach plan: choose your plan or activate your Coach code.",
                 upgrade_feat_routines: "Unlimited routines", upgrade_feat_routines_d: "Create as many custom routines as you want",
                 upgrade_feat_stats: "Full statistics", upgrade_feat_stats_d: "Monthly, quarterly and yearly",
-                upgrade_feat_lang: "All languages", upgrade_feat_lang_d: "Español, English & Português",
                 upgrade_feat_scanner: "Food scanner", upgrade_feat_scanner_d: "Barcode or a photo of the label or plate, with AI", upgrade_feat_perf: "Performance adjustment", upgrade_feat_perf_d: "Deload week and volume based on your progress", perf_btn_pro: "👑 See Premium", perf_pro_fat: "With Premium, the deload is applied to your routine in one tap and, if the fatigue comes back, your volume is adjusted.", perf_pro_up: "With Premium, the sets are added to your routine automatically.", perf_upgrade_sub: "Performance adjustment: the app spots fatigue in your log, sets up your deload week and adds or removes sets based on how you progress.",
                 upgrade_locked_routine: "Creating custom routines requires Premium.",
                 upgrade_locked_stats: "{period} statistics is a Premium feature.",
-                upgrade_locked_lang: "Português is available in Premium.",
                 period_weekly: "Weekly", period_monthly: "Monthly", period_quarterly: "Quarterly", period_yearly: "Yearly",
                 prof_upgrade: "⚡ Upgrade to Premium", prof_tier_label: "CURRENT PLAN",
                 prof_scanner: "📷 Exercise Scanner", prof_scanner_sub: "Identify exercises with your camera",
@@ -3341,7 +3336,7 @@
                 onb_lang_title: "Idioma", onb_lang_sub: "Selecione seu idioma",
                 onb_welcome_title: "Boas-vindas ao ", onb_welcome_sub: "Seu treinador pessoal inteligente. Vamos configurar seu perfil para criar a rotina perfeita para você.",
                 onb_name_title: "Seus ", onb_name_title_span: "dados", onb_personal_sub: "Precisamos dessa info para calcular seu plano personalizado.",
-                onb_name_ph: "Seu nome", onb_age_ph: "Idade", onb_weight_ph: "Peso (kg)", onb_height_ph: "Altura (cm)",
+                onb_name_ph: "Seu nome", onb_age_ph: "Idade", onb_weight_ph: "Peso (kg)", onb_height_ph: "Altura (cm)", onb_weight_ph_lb: "Peso (lb)", onb_height_ft_ph: "Altura (pés)", onb_height_in_ph: "(polegadas)",
                 onb_level_title: "Seu ", onb_level_title_span: "nível", onb_level_sub: "Quanta experiência você tem treinando?",
                 onb_goal_title: "Seu ", onb_goal_title_span: "objetivo", onb_goal_sub: "O que você quer alcançar?",
                 onb_days_title: "Dias de ", onb_days_title_span: "treino", onb_days_sub: "Quantos dias por semana você treina?",
@@ -3366,7 +3361,7 @@
                 dr_title: "BACKUP NO GOOGLE DRIVE", dr_save: "Salvar backup no Drive", dr_restore: "Restaurar do Drive", dr_last: "Último backup no Drive: {when}", dr_never: "Você ainda não salvou um backup no Drive.", dr_note: "Fica numa pasta privada do seu Google Drive (não aparece entre seus arquivos). Nosso servidor não vê. Não inclui as fotos de progresso.", dr_busy_save: "Salvando no Drive…", dr_busy_read: "Procurando seu backup no Drive…", dr_saved: "✓ Backup salvo no Drive", dr_none: "Ainda não há nenhum backup no seu Drive.", dr_err_closed: "A janela do Google foi fechada sem dar permissão.", dr_err_blocked: "O navegador bloqueou a janela do Google. Tente de novo.", dr_err: "Não foi possível conectar ao Google Drive. Verifique a conexão e tente de novo.", dr_more_title: "Seu backup no Drive tem mais treinos", dr_more_msg: "O backup de {date} tem {r} treinos e este celular tem {l}. Se salvar agora, ele é substituído (o anterior fica guardado à parte).", dr_more_restore: "Restaurar o backup do Drive", dr_more_save: "Salvar mesmo assim",
                 theme_dark: "Escuro", theme_light: "Claro", theme_auto: "Automático",
                 bm_title: "MAPA DO CORPO", bm_this_week: "SÉRIES NOS ÚLTIMOS 7 DIAS", bm_per_week: "SÉRIES POR SEMANA (MÉDIA)", bm_tap: "Toque um músculo para ver as séries", bm_sets: "séries", bm_lvl0: "Sem treino", bm_lvl1: "Pouco (1-4)", bm_lvl2: "Médio (5-9)", bm_lvl3: "Ideal para crescer (10-20)", bm_lvl4: "Alto (+20)", bm_front: "FRENTE", bm_back: "COSTAS", bm_unknown: "{n} séries de exercícios que não reconhecemos não entram no mapa.", mus_chest: "Peito", mus_shoulders: "Ombros", mus_biceps: "Bíceps", mus_forearms: "Antebraços", mus_abs: "Abdômen", mus_quads: "Quadríceps", mus_traps: "Trapézio", mus_lats: "Dorsais", mus_triceps: "Tríceps", mus_lowback: "Lombar", mus_glutes: "Glúteos", mus_hamstrings: "Posteriores", mus_calves: "Panturrilhas", cal_title: "CONSTÂNCIA · ÚLTIMOS 6 MESES", cal_gym: "Musculação", cal_cardio: "Cardio", cal_both: "Ambos", cal_summary: "{n} dias de treino · {w} por semana em média", pg_title: "FOTOS DE PROGRESSO", pg_teaser: "Compare seu corpo mês a mês com fotos e medidas. Tudo fica só no seu celular.", pg_add: "+ Adicionar foto", pg_private: "As fotos ficam só neste celular: não são enviadas a lugar nenhum e não entram no backup.", pg_unavailable: "Não foi possível salvar as fotos neste navegador.", pg_empty: "Tire uma foto hoje (mesma luz e mesma pose sempre) e em algumas semanas você vai ver a mudança.", pg_compare: "Comparar antes e depois", pg_saved: "✓ Foto salva", pg_before: "Antes", pg_after: "Depois", pg_delete: "Apagar \"Depois\"", pg_del_confirm: "Apagar esta foto? Não dá para desfazer.", pg_close: "Fechar", ms_title: "MEDIDAS (CM)", ms_waist: "Cintura", ms_hips: "Quadril", ms_chest: "Peito", ms_arm: "Braço", ms_thigh: "Coxa", ms_since: "Mudança desde {date}.", ms_save: "Salvar medidas", ms_saved: "✓ Medidas salvas",
-                fv_code: "Código", fv_label: "Tabela", fv_meal: "Foto do prato", fv_busy_label: "Lendo a tabela nutricional…", fv_busy_meal: "Analisando o prato…", fv_label_default: "Produto escaneado", fv_label_source: "Tabela nutricional (IA)", fv_not_found: "Este produto não está na base. Tire uma foto da tabela nutricional e adicionamos mesmo assim.", fv_not_found_btn: "🏷️ Escanear a tabela nutricional", fv_meal_title: "Estimativa do prato", fv_meal_note: "Confira os gramas e toque em um alimento para trocá-lo. Se tiver óleo ou molho, adicione abaixo: é o que mais escapa numa foto.", fv_add: "✓ Adicionar", fv_cancel: "Cancelar", fv_meal_added: "{n} alimentos adicionados", fv_note_title: "O que tem no prato?", fv_note_ph: "Ex.: frango empanado frito, purê e salada", fv_note_hint: "Opcional, mas contando a estimativa fica muito mais precisa.", fv_analyze: "Analisar", fv_ai_tag: "≈ IA", fv_ai_tip: "Valor estimado pela IA: este alimento não está na base", fv_change: "Trocar alimento", fv_add_food: "+ Adicionar alimento", fv_extras: "TEM MAIS ALGUMA COISA?", fv_x_oil: "Óleo (1 colher)", fv_x_butter: "Manteiga", fv_x_mayo: "Maionese", fv_x_cheese: "Queijo ralado", fv_x_dressing: "Molho de salada", fv_pick_title: "Escolha o alimento", fv_pick_ph: "Buscar (ex.: frango, arroz, batata)", fv_pick_empty: "Não encontrei na base.", fv_per100: "{k} kcal/100 g", food_sec_common: "Alimentos comuns", food_sec_off: "Produtos embalados", food_n_results: "{n} resultados", food_off_fail_short: "Não foi possível buscar produtos embalados (sem conexão?).", pu_grams: "Gramas", pu_ml: "Mililitros", pu_u: "unidade|unidades", pu_us: "unidade pequena|unidades pequenas", pu_um: "unidade média|unidades médias", pu_ul: "unidade grande|unidades grandes", pu_porc: "porção|porções", pu_plato: "prato|pratos", pu_taza: "xícara|xícaras", pu_cda: "colher de sopa|colheres de sopa", pu_cdita: "colher de chá|colheres de chá", pu_reb: "fatia|fatias", pu_feta: "fatia|fatias", pu_vaso: "copo|copos", pu_lata: "lata|latas", pu_bot: "garrafa|garrafas", pu_copa: "taça|taças", pu_pote: "pote|potes", pu_punado: "punhado|punhados", pu_bocha: "bola|bolas", pu_pz: "peça|peças", pu_scoop: "scoop|scoops", bw_title: "PESO CORPORAL", bw_save: "Salvar", bw_update: "Atualizar", bw_saved: "✓ Peso salvo", bw_trend: "Tendência", bw_week: "{d} kg em 7 dias", bw_hint: "Pese-se em jejum, 3 ou 4 vezes por semana: a tendência filtra as variações de água e sal.", bw_hint_adaptive: "Com suas pesagens e o que você registra, toda semana sugerimos ajustar as calorias ao seu gasto real.", ci_title: "Ajuste semanal de calorias", ci_text: "Com seu peso e o que você registrou, seu gasto real fica em torno de {tdee} kcal (até agora usávamos {cur}).", ci_detail: "Você comeu em média {avg} kcal por dia e seu peso de tendência mudou {chg} kg em {days} dias.", ci_target: "Sua meta passa de {old} para {new} kcal/dia.", ci_apply: "Aplicar", ci_skip: "Agora não", ci_applied: "✓ Calorias ajustadas ao seu gasto real", ci_from_data: "ajustado com seus dados", ci_reset: "Voltar à fórmula",
+                fv_code: "Código", fv_label: "Tabela", fv_meal: "Foto do prato", fv_busy_label: "Lendo a tabela nutricional…", fv_busy_meal: "Analisando o prato…", fv_label_default: "Produto escaneado", fv_label_source: "Tabela nutricional (IA)", fv_not_found: "Este produto não está na base. Tire uma foto da tabela nutricional e adicionamos mesmo assim.", fv_not_found_btn: "🏷️ Escanear a tabela nutricional", fv_meal_title: "Estimativa do prato", fv_meal_note: "Confira os gramas e toque em um alimento para trocá-lo. Se tiver óleo ou molho, adicione abaixo: é o que mais escapa numa foto.", fv_add: "✓ Adicionar", fv_cancel: "Cancelar", fv_meal_added: "{n} alimentos adicionados", fv_note_title: "O que tem no prato?", fv_note_ph: "Ex.: frango empanado frito, purê e salada", fv_note_hint: "Opcional, mas contando a estimativa fica muito mais precisa.", fv_analyze: "Analisar", fv_ai_tag: "≈ IA", fv_ai_tip: "Valor estimado pela IA: este alimento não está na base", fv_change: "Trocar alimento", fv_add_food: "+ Adicionar alimento", fv_extras: "TEM MAIS ALGUMA COISA?", fv_x_oil: "Óleo (1 colher)", fv_x_butter: "Manteiga", fv_x_mayo: "Maionese", fv_x_cheese: "Queijo ralado", fv_x_dressing: "Molho de salada", fv_pick_title: "Escolha o alimento", fv_pick_ph: "Buscar (ex.: frango, arroz, batata)", fv_pick_empty: "Não encontrei na base.", fv_per100: "{k} kcal/100 g", food_sec_common: "Alimentos comuns", food_sec_off: "Produtos embalados", food_n_results: "{n} resultados", food_off_fail_short: "Não foi possível buscar produtos embalados (sem conexão?).", pu_grams: "Gramas", pu_ml: "Mililitros", pu_u: "unidade|unidades", pu_us: "unidade pequena|unidades pequenas", pu_um: "unidade média|unidades médias", pu_ul: "unidade grande|unidades grandes", pu_porc: "porção|porções", pu_plato: "prato|pratos", pu_taza: "xícara|xícaras", pu_cda: "colher de sopa|colheres de sopa", pu_cdita: "colher de chá|colheres de chá", pu_reb: "fatia|fatias", pu_feta: "fatia|fatias", pu_vaso: "copo|copos", pu_lata: "lata|latas", pu_bot: "garrafa|garrafas", pu_copa: "taça|taças", pu_pote: "pote|potes", pu_punado: "punhado|punhados", pu_bocha: "bola|bolas", pu_pz: "peça|peças", pu_scoop: "scoop|scoops", bw_title: "PESO CORPORAL", bw_save: "Salvar", bw_update: "Atualizar", bw_saved: "✓ Peso salvo", bw_trend: "Tendência", bw_week: "{d} {u} em 7 dias", bw_hint: "Pese-se em jejum, 3 ou 4 vezes por semana: a tendência filtra as variações de água e sal.", bw_hint_adaptive: "Com suas pesagens e o que você registra, toda semana sugerimos ajustar as calorias ao seu gasto real.", ci_title: "Ajuste semanal de calorias", ci_text: "Com seu peso e o que você registrou, seu gasto real fica em torno de {tdee} kcal (até agora usávamos {cur}).", ci_detail: "Você comeu em média {avg} kcal por dia e seu peso de tendência mudou {chg} kg em {days} dias.", ci_target: "Sua meta passa de {old} para {new} kcal/dia.", ci_apply: "Aplicar", ci_skip: "Agora não", ci_applied: "✓ Calorias ajustadas ao seu gasto real", ci_from_data: "ajustado com seus dados", ci_reset: "Voltar à fórmula",
                 rest_go: "Próxima série! 💪", set_done: "Série feita", rt_need_values: "Anote kg e reps (0 kg se for com o peso do corpo)", rt_draft_old: "Você tem um treino não finalizado de {date}", ss_badge: "SUPERSET", ss_link: "🔗 Juntar em superset", ss_linked: "🔗 Superset · toque para separar", ss_next: "Superset → {ex}", wu_btn: "🔥 Aquecimento e anilhas", wu_bar_only: "Barra vazia", wu_per_side: "por lado", wu_work: "Trabalho", wu_note: "Não contam como séries.", wu_note_bar: "Não contam como séries. Anilhas por lado com barra de {bar}.",
                 session_merge_title: "Você já treinou hoje", session_merge_msg: "Detectamos outra sessão registrada hoje. Quer somar estes exercícios à sessão anterior, ou salvar como uma sessão separada?", session_merge_yes: "➕ Somar à anterior", session_merge_no: "Salvar separado", session_merged: "✓ Somado à sessão de hoje",
                 draft_title: "Sessão não salva", draft_msg: "Ficou um treino livre não salvo ({ex} exercícios · {sets} séries). O que deseja fazer?", draft_save: "💾 Salvar sessão", draft_continue: "▶ Continuar treinando", draft_discard: "🗑 Descartar", draft_discarded: "Sessão descartada",
@@ -3378,7 +3373,7 @@
                 hist_summary: "{e} ex. · {s} séries",
                 stats_hist: "HISTÓRICO DE TREINO", stats_edit: "✏️ Editar", stats_edit_sess: "Editar Sessão", stats_del_sess: "Excluir esta sessão permanentemente?", stats_sess_upd: "✅ Sessão atualizada", stats_sess_del: "🗑️ Sessão excluída",
                 prof_nutri_plan: "SEU PLANO NUTRICIONAL", prof_tdee: "Gasto Calórico Diário", prof_target: "Meta Diária", prof_macros: "MACRONUTRIENTES", prof_protein: "Proteína", prof_carbs: "Carboidratos", prof_fats: "Gorduras",
-                prof_settings: "CONFIGURAÇÕES", prof_theme: "Tema do App", prof_unit: "Unidade de Peso", unit_hint: "Para o que você levanta. Ao trocar, tudo o que você já anotou é convertido (seu peso corporal continua em kg).", unit_now_kg: "Pronto: seus pesos agora estão em kg", unit_now_lbs: "Pronto: seus pesos agora estão em libras", prof_lang: "Idioma", prof_reset: "Zerar App", prof_reset_msg: "Tem certeza de que deseja excluir todos os dados?",
+                prof_settings: "CONFIGURAÇÕES", prof_theme: "Tema do App", prof_unit: "Unidade de Peso", unit_hint: "Para o que você levanta e seu peso corporal. Ao trocar, tudo o que você já anotou é convertido.", unit_now_kg: "Pronto: seus pesos agora estão em kg", unit_now_lbs: "Pronto: seus pesos agora estão em libras", prof_lang: "Idioma", prof_reset: "Zerar App", prof_reset_msg: "Tem certeza de que deseja excluir todos os dados?",
                 mg_pecho: "PEITO", mg_espalda: "COSTAS", mg_piernas: "PERNAS", mg_brazos: "BRAÇOS", prof_devices: "DISPOSITIVOS",
                 home_greet_am: "Bom dia", home_greet_pm: "Boa tarde", home_greet_eve: "Boa noite",
                 home_streak_label: "SEQUÊNCIA DE TREINO", home_streak_msg: "dias seguidos", home_streak_start: "Comece sua sequência hoje!",
@@ -3431,11 +3426,9 @@
                 upgrade_cancel: "Agora não", upgrade_coach_sub_app: "O modo Coach faz parte do plano Coach. Se você já tem seu código de Coach, ative aqui.", buy_plans_title: "Escolha seu plano", buy_per_month: "{price}/mês", buy_mp_btn: "Pagar com Mercado Pago", buy_mp_note: "Pagamento único pelo período escolhido, sem renovação automática. Seus dados nunca são apagados.", buy_leave_title: "Você vai sair do app", buy_leave_body: "Vamos te levar ao Mercado Pago para pagar {plan} ({price}). Quando terminar, volte ao BERSERKERMOD e ele é ativado sozinho.", buy_leave_go: "Ir ao Mercado Pago", buy_back: "Voltar", buy_opening: "Abrindo o Mercado Pago…", buy_err: "Não foi possível abrir o pagamento. Tente de novo.", buy_prices_err: "Não conseguimos carregar os preços. Verifique sua conexão.", buy_have_code: "Tenho um código", buy_pending: "Seu pagamento está em processamento. Quando for creditado, é ativado sozinho ao abrir o app.", buy_failed: "O pagamento não foi concluído. Você pode tentar de novo quando quiser.", buy_done_coach: "Modo Coach ativado!", buy_ready_title: "Sua compra está pronta", buy_code_keep: "Este é o seu código de compra. Guarde: serve se você trocar de celular.", buy_code_manual: "Ative com este código em Perfil → Ativar código:", buy_back_app: "Pagou pelo app instalado? Abra de novo: ele é ativado sozinho.", buy_copy: "Copiar código", buy_copied: "Código copiado", upd_ready: "Há uma versão nova do app.", upd_btn: "Atualizar", upgrade_coach_sub: "O modo Coach faz parte do plano Coach: escolha seu plano ou ative seu código de Coach.",
                 upgrade_feat_routines: "Rotinas ilimitadas", upgrade_feat_routines_d: "Crie quantas rotinas personalizadas quiser",
                 upgrade_feat_stats: "Estatísticas completas", upgrade_feat_stats_d: "Mensal, trimestral e anual",
-                upgrade_feat_lang: "Todos os idiomas", upgrade_feat_lang_d: "Español, English e Português",
                 upgrade_feat_scanner: "Scanner de alimentos", upgrade_feat_scanner_d: "Código de barras ou foto do rótulo ou do prato, com IA", upgrade_feat_perf: "Ajuste por desempenho", upgrade_feat_perf_d: "Semana de descarga e volume conforme seu progresso", perf_btn_pro: "👑 Ver Premium", perf_pro_fat: "Com o Premium, a semana de descarga é aplicada à sua rotina com um toque e, se a fadiga se repetir, o volume é ajustado.", perf_pro_up: "Com o Premium, as séries são somadas à sua rotina automaticamente.", perf_upgrade_sub: "Ajuste por desempenho: o app detecta a fadiga no seu registro, monta sua semana de descarga e soma ou tira séries conforme você progride.",
                 upgrade_locked_routine: "Para criar rotinas personalizadas você precisa do Premium.",
                 upgrade_locked_stats: "As estatísticas {period} são uma função Premium.",
-                upgrade_locked_lang: "Português está disponível no Premium.",
                 period_weekly: "Semanal", period_monthly: "Mensal", period_quarterly: "Trimestral", period_yearly: "Anual",
                 prof_upgrade: "⚡ Atualizar para Premium", prof_tier_label: "PLANO ATUAL",
                 prof_scanner: "📷 Scanner de Exercícios", prof_scanner_sub: "Identifique exercícios com a câmera",
@@ -4384,8 +4377,22 @@
             6: { name: "PPL x2", days: ["Push A", "Pull A", "Legs A", "Push B", "Pull B", "Legs B"] }
         };
 
+        // Idioma la primera vez: el del teléfono (español, portugués; el resto, inglés), como la landing.
+        // Quien ya usaba la app (o el link del alumno) sin haber elegido idioma sigue en castellano,
+        // como siempre: no se le cambia el idioma de golpe.
+        function initialLang() {
+            try {
+                const saved = localStorage.getItem('bm-lang');
+                if (saved === 'es' || saved === 'en' || saved === 'pt') return saved;
+                const used = Object.keys(localStorage).some(k => k.startsWith('bm-') && !/^bm-(landing-lang|schema-version|device-id|errors|twa|flash-once|install-snooze)$/.test(k));
+                if (used) return 'es';
+                const nav = String((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2).toLowerCase();
+                return nav === 'es' ? 'es' : nav === 'pt' ? 'pt' : 'en';
+            } catch { return 'es'; }
+        }
+
         let state = {
-            lang: (localStorage.getItem('bm-lang') || 'es'),
+            lang: initialLang(),
             tier: (localStorage.getItem('bm-tier') || 'free'),
             user: null, sessions: [], cardioSessions: [], customEx: [], customRoutines: [],
             foodLog: [], waterLog: [], progHistory: [], customFoods: [], foodSearchCache: {},
@@ -4553,6 +4560,17 @@
             try { localStorage.setItem('bm-unit', to); } catch { }
             saveSessions(); saveTrainDraft(); if (rs && rs.date) saveRoutineDraft();
             flash(t(to === 'lbs' ? 'unit_now_lbs' : 'unit_now_kg'));
+        }
+        // Peso del cuerpo y altura en la unidad de Perfil (kg/cm o lb/pies). Se guardan siempre en
+        // kg y cm: cambia solo lo que se muestra y lo que se escribe.
+        const KG_PER_LB = 0.45359237;
+        function bwUnitLabel() { return state.unit === 'lbs' ? 'lb' : 'kg'; }
+        function bwToShow(kg) { const v = state.unit === 'lbs' ? Number(kg) / KG_PER_LB : Number(kg); return Math.round(v * 10) / 10; }
+        function bwFromShown(v) { const n = parseFloat(String(v).replace(',', '.')); return state.unit === 'lbs' ? n * KG_PER_LB : n; }
+        function heightToShow(cm) {
+            if (state.unit !== 'lbs') return cm + ' cm';
+            const inch = Math.round(Number(cm) / 2.54);
+            return Math.floor(inch / 12) + ' ft ' + (inch % 12) + ' in';
         }
         function saveCardio() { try { localStorage.setItem('bm-cardio', JSON.stringify(state.cardioSessions)); } catch { } }
         // Cronómetro de cardio en curso: se guarda en el teléfono para que no se pierda si el sistema
@@ -5388,7 +5406,6 @@
         function canAddRoutine() { return isPremium(); }
         function canUseScanner() { return isPremium(); }
         function canViewStatsPeriod(period) { return period === 'weekly' || isPremium(); }
-        function canUseLang(lang) { return lang !== 'pt' || isPremium(); }
         // Modo Coach (gestión de alumnos) = exclusivo del producto Coach.
         // Premium desbloquea todo lo demás PERO no el panel de alumnos.
         // Plan: Coach = Premium + alumnos; Premium = todo menos alumnos.
@@ -5411,7 +5428,6 @@
                 custom_gif: t('lib_gif_locked_sub'),
                 routine: t('upgrade_locked_routine'),
                 scanner: t('upgrade_feat_scanner_d'),
-                pt: t('upgrade_locked_lang'),
                 // En la app de Google Play no se nombra la compra por fuera (política de Play)
                 coach: isTWA() ? t('upgrade_coach_sub_app') : t('upgrade_coach_sub'),
                 progress: t('pg_teaser'),
@@ -6901,7 +6917,6 @@
 
             langs.forEach(({ k, flag, name, native, color }) => {
                 const isSelected = state.lang === k;
-                const isLocked = !canUseLang(k);
                 const card = h('button', {
                     id: 'lang-card-' + k,
                     style: {
@@ -6914,11 +6929,9 @@
                         width: '100%', textAlign: 'left',
                         transition: 'all .25s cubic-bezier(.4,0,.2,1)',
                         transform: isSelected ? 'scale(1.02)' : 'scale(1)',
-                        cursor: 'pointer',
-                        opacity: isLocked ? '0.6' : '1'
+                        cursor: 'pointer'
                     },
                     onclick: () => {
-                        if (isLocked) { showUpgradeModal('pt'); return; }
                         // Deselect all visually first
                         langs.forEach(l => {
                             const c = document.getElementById('lang-card-' + l.k);
@@ -6951,13 +6964,9 @@
                 txt.appendChild(h('div', { style: { fontSize: '11px', color: 'var(--text3)', lineHeight: 1.4 } }, native));
                 card.appendChild(txt);
 
-                // Checkmark or lock
-                if (isLocked) {
-                    card.appendChild(h('span', { className: 'lock-badge' }, ico('lock')));
-                } else {
-                    const check = h('div', { style: { width: '24px', height: '24px', borderRadius: '50%', border: isSelected ? 'none' : '1.5px solid var(--border)', background: isSelected ? color : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'all .25s', fontSize: '12px', fontWeight: 900, color: '#0A0A0B' } }, isSelected ? '✓' : '');
-                    card.appendChild(check);
-                }
+                // Checkmark
+                const check = h('div', { style: { width: '24px', height: '24px', borderRadius: '50%', border: isSelected ? 'none' : '1.5px solid var(--border)', background: isSelected ? color : 'transparent', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, transition: 'all .25s', fontSize: '12px', fontWeight: 900, color: '#0A0A0B' } }, isSelected ? '✓' : '');
+                card.appendChild(check);
 
                 grid.appendChild(card);
             });
@@ -6980,7 +6989,7 @@
                     pointerEvents: hasLang ? 'auto' : 'none',
                     marginTop: 'auto'
                 },
-                onclick: () => { onbStep = 1; renderOnboarding(); }
+                onclick: () => { saveLang(); onbStep = 1; renderOnboarding(); }
             }, hasLang ? (btnLabels[state.lang] || 'START 🔥') : 'START 🔥');
             wrap.appendChild(startBtn);
 
@@ -7008,9 +7017,7 @@
 
             const inputs = [
                 { ph: t('onb_name_ph'), key: 'name', type: 'text', im: 'text' },
-                { ph: t('onb_age_ph'), key: 'age', type: 'number', im: 'numeric' },
-                { ph: t('onb_weight_ph'), key: 'weight', type: 'number', im: 'decimal' },
-                { ph: t('onb_height_ph'), key: 'height', type: 'number', im: 'numeric' }
+                { ph: t('onb_age_ph'), key: 'age', type: 'number', im: 'numeric' }
             ];
             inputs.forEach(({ ph, key, type, im }) => {
                 s.appendChild(h('input', {
@@ -7018,6 +7025,37 @@
                     oninput: e => { onbData[key] = e.target.value; checkNext(); }
                 }));
             });
+            // En inglés se puede cargar en libras y pies (EE.UU. arranca así). Se guarda en kg y cm.
+            const showUnits = state.lang === 'en';
+            if (onbData.imperial == null) onbData.imperial = showUnits && /^en-US$/i.test(navigator.language || '');
+            const imp = showUnits && onbData.imperial;
+            if (showUnits) {
+                const ur = h('div', { className: 'focus-pills', style: { marginBottom: '10px' } });
+                [[false, 'kg · cm'], [true, 'lb · ft']].forEach(([val, lbl]) => ur.appendChild(h('button', {
+                    type: 'button', className: 'focus-pill' + (imp === val ? ' sel' : ''),
+                    onclick: () => { onbData.imperial = val; renderOnboarding(); }
+                }, lbl)));
+                s.appendChild(ur);
+            }
+            const num = (v) => parseFloat(String(v).replace(',', '.'));
+            if (!imp) {
+                s.appendChild(h('input', { className: 'onb-input', type: 'number', inputmode: 'decimal', placeholder: t('onb_weight_ph'), value: onbData.weight || '',
+                    oninput: e => { onbData.weight = e.target.value; checkNext(); } }));
+                s.appendChild(h('input', { className: 'onb-input', type: 'number', inputmode: 'numeric', placeholder: t('onb_height_ph'), value: onbData.height || '',
+                    oninput: e => { onbData.height = e.target.value; checkNext(); } }));
+            } else {
+                const lb = onbData.weight ? Math.round(num(onbData.weight) / KG_PER_LB) : '';
+                s.appendChild(h('input', { className: 'onb-input', type: 'number', inputmode: 'decimal', placeholder: t('onb_weight_ph_lb'), value: lb,
+                    oninput: e => { const v = num(e.target.value); onbData.weight = v > 0 ? String(Math.round(v * KG_PER_LB * 100) / 100) : ''; checkNext(); } }));
+                const inch = onbData.height ? Math.round(num(onbData.height) / 2.54) : 0;
+                const hRow = h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' } });
+                const ftIn = h('input', { className: 'onb-input', type: 'number', inputmode: 'numeric', placeholder: t('onb_height_ft_ph'), value: inch ? Math.floor(inch / 12) : '' });
+                const inIn = h('input', { className: 'onb-input', type: 'number', inputmode: 'numeric', placeholder: t('onb_height_in_ph'), value: inch ? inch % 12 : '' });
+                const setH = () => { const f = num(ftIn.value) || 0, i = num(inIn.value) || 0; onbData.height = f > 0 ? String(Math.round((f * 12 + i) * 2.54)) : ''; checkNext(); };
+                ftIn.oninput = setH; inIn.oninput = setH;
+                hRow.appendChild(ftIn); hRow.appendChild(inIn);
+                s.appendChild(hRow);
+            }
 
             const cSel = h('select', { className: 'onb-input', onchange: e => { onbData.country = e.target.value; checkNext(); } });
             cSel.appendChild(h('option', { value: '', disabled: true, selected: !onbData.country }, t('onb_country_ph')));
@@ -7755,6 +7793,8 @@
             // manual edits the first time they open the Rutinas/Home tab.
             state.user.routinePlanHash = routineInputHash(state.user);
             onbEditPlan = null; onbEditPlanKey = null;
+            try { if (!localStorage.getItem('bm-lang')) localStorage.setItem('bm-lang', state.lang); } catch { }
+            if (state.lang === 'en' && onbData.imperial && state.unit !== 'lbs') { state.unit = 'lbs'; try { localStorage.setItem('bm-unit', 'lbs'); } catch { } }
             saveUser(); $('onboarding').style.display = 'none'; $('app').style.display = 'block';
             initApp();
         }
@@ -12212,7 +12252,7 @@
             // User Data
             const dc = h('div', { className: 'card fade-in' });
             dc.appendChild(h('p', { className: 'label' }, t('prof_personal')));
-            [{ l: t('prof_weight'), v: u.weight + 'kg' }, { l: t('prof_height'), v: u.height + 'cm' }, { l: t('prof_age'), v: u.age },
+            [{ l: t('prof_weight'), v: bwToShow(u.weight) + ' ' + bwUnitLabel() }, { l: t('prof_height'), v: heightToShow(u.height) }, { l: t('prof_age'), v: u.age },
             { l: t('prof_country') || 'País', v: u.country || '—' }
             ].forEach(({ l, v: val }) => {
                 dc.appendChild(h('div', { className: 'profile-item' }, h('span', { style: { color: 'var(--text3)', fontSize: '13px' } }, l),
@@ -12267,15 +12307,11 @@
             const lc = h('div', { className: 'card fade-in' });
             lc.appendChild(h('p', { className: 'label' }, 'IDIOMA / LANGUAGE / IDIOMA'));
             const langGrid = h('div', { style: { display: 'flex', gap: '8px', marginTop: '8px' } });
-            [{ k: 'es', label: '🇪🇸 Español' }, { k: 'en', label: '🇺🇸 English' }, { k: 'pt', label: '🇧🇷 PT' }].forEach(({ k, label }) => {
-                const locked = !canUseLang(k);
+            [{ k: 'es', label: '🇪🇸 Español' }, { k: 'en', label: '🇺🇸 English' }, { k: 'pt', label: '🇧🇷 Português' }].forEach(({ k, label }) => {
                 langGrid.appendChild(h('button', {
-                    className: 'btn btn-sm' + (state.lang === k ? ' btn-primary' : ' btn-secondary'), style: { flex: 1, fontSize: '11px', padding: '8px 4px', opacity: locked ? '.55' : '1' },
-                    onclick: () => {
-                        if (locked) { showUpgradeModal('pt'); return; }
-                        state.lang = k; saveLang(); location.reload();
-                    }
-                }, ...(locked ? [ico('lock'), ' ' + label] : [label])));
+                    className: 'btn btn-sm' + (state.lang === k ? ' btn-primary' : ' btn-secondary'), style: { flex: 1, fontSize: '11px', padding: '8px 4px' },
+                    onclick: () => { state.lang = k; saveLang(); location.reload(); }
+                }, label));
             });
             lc.appendChild(langGrid);
             v.appendChild(lc);
@@ -16773,27 +16809,28 @@
             const card = h('div', { className: 'card fade-in' });
             const head = h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '8px' } });
             head.appendChild(h('p', { className: 'label', style: { marginBottom: 0 } }, ico('scale'), t('bw_title')));
-            if (last) head.appendChild(h('span', { style: { fontSize: '18px', fontWeight: 900, color: 'var(--text)' } }, last.trend.toFixed(1) + ' kg'));
+            if (last) head.appendChild(h('span', { style: { fontSize: '18px', fontWeight: 900, color: 'var(--text)' } }, bwToShow(last.trend).toFixed(1) + ' ' + bwUnitLabel()));
             card.appendChild(head);
             if (last) {
                 // Cambio de la tendencia en 7 días (contra el último dato de hace 7 días o más).
                 const ref = [...tr].reverse().find(x => daysSince(x.date) >= 7);
                 if (ref) {
-                    const dlt = Math.round((last.trend - ref.trend) * 10) / 10;
-                    card.appendChild(h('p', { style: { fontSize: '13px', color: 'var(--text2)', marginBottom: '8px' } }, t('bw_trend') + ' · ' + t('bw_week').replace('{d}', (dlt > 0 ? '+' : '') + dlt)));
+                    const dlt = Math.round((bwToShow(last.trend) - bwToShow(ref.trend)) * 10) / 10;
+                    card.appendChild(h('p', { style: { fontSize: '13px', color: 'var(--text2)', marginBottom: '8px' } }, t('bw_trend') + ' · ' + t('bw_week').replace('{d}', (dlt > 0 ? '+' : '') + dlt).replace('{u}', bwUnitLabel())));
                 }
                 const pts = tr.filter(x => daysSince(x.date) <= 60);
                 if (pts.length >= 2) card.appendChild(weightSparkline(pts));
             }
             const row = h('div', { style: { display: 'flex', gap: '8px', alignItems: 'center' } });
             const todayRec = last && last.date === today ? last : null;
-            const inp = h('input', { type: 'number', inputmode: 'decimal', step: '0.1', className: 'input', placeholder: String((last && last.kg) || (u && u.weight) || ''), style: { flex: 1, fontSize: '18px', fontWeight: 800, textAlign: 'center', padding: '12px' } });
-            if (todayRec) inp.value = String(todayRec.kg);
+            const inp = h('input', { type: 'number', inputmode: 'decimal', step: '0.1', className: 'input', placeholder: String((last && bwToShow(last.kg)) || (u && u.weight && bwToShow(u.weight)) || ''), style: { flex: 1, fontSize: '18px', fontWeight: 800, textAlign: 'center', padding: '12px' } });
+            if (todayRec) inp.value = String(bwToShow(todayRec.kg));
             row.appendChild(inp);
             row.appendChild(h('button', { className: 'btn btn-primary', style: { flex: 1, minHeight: '48px' }, onclick: () => {
-                const kg = parseFloat(String(inp.value).replace(',', '.'));
+                const kg = bwFromShown(inp.value);
                 if (!(kg >= 25 && kg <= 350)) { inp.focus(); return; }
-                logBodyweight(Math.round(kg * 10) / 10);
+                // En libras se guarda con 2 decimales en kg: así 176 lb vuelve a verse 176.0 y no 175.9
+                logBodyweight(state.unit === 'lbs' ? Math.round(kg * 100) / 100 : Math.round(kg * 10) / 10);
                 flash(t('bw_saved'));
                 renderHome();
             } }, todayRec ? t('bw_update') : t('bw_save')));
@@ -19026,6 +19063,18 @@
         // cualquiera de los dos puede reportar al otro desde la app.
         const TERMS_VERSION = '2026-11-14';
         function termsAccepted() { try { return localStorage.getItem('bm-terms-ok') === TERMS_VERSION; } catch { return false; } }
+        // Cada idioma con su propio nombre (así lo encuentra quien no entiende el que está puesto).
+        const LANG_NATIVE = { es: 'Español', en: 'English', pt: 'Português' };
+        function langSwitchRow() {
+            const row = h('p', { style: { fontSize: '12px', lineHeight: 1.6, marginBottom: '4px' } });
+            ['es', 'en', 'pt'].forEach((k, i) => {
+                if (i) row.appendChild(document.createTextNode(' · '));
+                row.appendChild(state.lang === k
+                    ? h('b', { style: { color: 'var(--text2)' } }, LANG_NATIVE[k])
+                    : h('a', { href: '#', style: { color: 'var(--accent)', fontWeight: 700 }, onclick: (e) => { e.preventDefault(); state.lang = k; saveLang(); location.reload(); } }, LANG_NATIVE[k]));
+            });
+            return row;
+        }
         function legalLinks(style) {
             const wrap = h('p', { style: Object.assign({ fontSize: '12px', color: 'var(--text3)', lineHeight: 1.6 }, style || {}) });
             const link = (href, key) => h('a', { href, target: '_blank', rel: 'noopener', style: { color: 'var(--accent)', fontWeight: 700 } }, t(key));
@@ -20607,6 +20656,7 @@
                 onclick: flushAlumnoEdits
             }, t('alumno_save_btn') + ' (' + pendingCount + ')'));
             const legal = h('div', { style: { textAlign: 'center', marginTop: '14px' } });
+            legal.appendChild(langSwitchRow());
             legal.appendChild(legalLinks());
             legal.appendChild(reportLink(t('rp_btn_coach'), { about: 'coach', token: state.alumnoToken }));
             legal.appendChild(leaveCoachLink(state.alumnoToken, r.coach_name, () => renderAlumnoLeft()));

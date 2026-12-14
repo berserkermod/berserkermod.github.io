@@ -82,5 +82,8 @@ console.log('\n=== i18n de interfaz ===\n');
 ok('sin textos de interfaz en español fuera de t()', found.length === 0, found);
 ok('el foco del día se traduce con trD antes de concatenarlo', focusRaw.length === 0, focusRaw);
 ok("números y fechas sin 'es-AR' fijo (usar appLocale)", fixedLocale.length === 0, fixedLocale);
+// Los tres idiomas son gratis (decisión del 14-dic-2026): ningún idioma lleva candado ni cartel de Premium.
+const langLock = L.map((l, i) => [l, i]).filter(([l]) => /canUseLang|showUpgradeModal\('pt'\)|upgrade_locked_lang/.test(l)).map(([l, i]) => `${i + 1}: ${l.trim().slice(0, 100)}`);
+ok('ningún idioma es Premium', langLock.length === 0, langLock);
 console.log('\n=== ' + pass + ' passed, ' + fail + ' failed ===\n');
 process.exit(fail === 0 ? 0 : 1);

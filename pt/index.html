@@ -40,9 +40,8 @@
                 l.href = (window.__bmBase || '') + 'img/landing/' + (lang === 'es' ? '' : lang + '/') + 'inicio-v2.webp';
                 document.head.appendChild(l);
             }
-            // Quien llega en inglés abre la app en inglés si todavía no eligió idioma.
-            // Portugués no: en la app es Premium.
-            if (lang === 'en') try { if (!localStorage.getItem('bm-lang')) localStorage.setItem('bm-lang', 'en'); } catch (e) { }
+            // Quien llega en inglés o en portugués abre la app en ese idioma si todavía no eligió uno.
+            if (lang === 'en' || lang === 'pt') try { if (!localStorage.getItem('bm-lang')) localStorage.setItem('bm-lang', lang); } catch (e) { }
         })();
     </script>
     <meta name="theme-color" content="#0A0A0B">
@@ -1468,7 +1467,7 @@
          HEADER
          ============================================ -->
     <header class="header" id="header">
-        <a class="top-strip" href="../testers.html" data-cta="testers_strip" data-i18n>🎁 Testers de Android: Premium vitalício para os primeiros 25 →</a>
+        <a class="top-strip" href="testers.html" data-cta="testers_strip" data-i18n>🎁 Testers de Android: Premium vitalício para os primeiros 25 →</a>
         <div class="header-inner">
             <a href="#hero" class="brand" aria-label="BERSERKERMOD início" data-i18n-aria>
                 <img class="brand-logo" src="../icon-192.png" alt="" width="26" height="26">
@@ -1603,7 +1602,7 @@
                 <article class="feat-card reveal reveal-delay-2">
                     <div class="feat-icon icon-tile"><svg class="i"><use href="#i-bell"/></svg></div>
                     <h3 class="feat-title" data-i18n>Lembra você de treinar</h3>
-                    <p class="feat-desc" data-i18n>Um aviso às 18h no seu horário, em qualquer país. Se você já treinou naquele dia, ele não incomoda. Tema claro ou escuro, em espanhol ou inglês. Português&nbsp;<span class="tag-pro">Premium</span></p>
+                    <p class="feat-desc" data-i18n>Um aviso às 18h no seu horário, em qualquer país. Se você já treinou naquele dia, ele não incomoda. Tema claro ou escuro, em espanhol, inglês ou português.</p>
                 </article>
             </div>
         </section>
@@ -1901,7 +1900,7 @@
                     <div class="install-title" data-i18n>Google Play</div>
                     <div class="install-status live" data-i18n>● Em teste</div>
                     <p class="install-desc" data-i18n>O app de Android já está no Google Play, em teste. Entre como tester em 2 minutos (a página com os passos está em espanhol) e baixe pela loja: os primeiros 25 testers ganham Premium vitalício. Se você já usa a versão web, leva seu histórico com o backup no Drive ou o arquivo de backup.</p>
-                    <a href="../testers.html" class="install-cta install-cta-primary" data-i18n>Quero ser tester →</a>
+                    <a href="testers.html" class="install-cta install-cta-primary" data-i18n>Quero ser tester →</a>
                 </div>
                 <div class="install-card reveal reveal-delay-2">
                     <div class="install-icon icon-tile"><svg class="i"><use href="#i-phone"/></svg></div>
@@ -1952,7 +1951,7 @@
                 </details>
                 <details class="faq-item reveal reveal-delay-1">
                     <summary class="faq-summary" data-i18n>Preciso da Play Store ou da App Store?</summary>
-                    <div class="faq-body" data-i18n>Não. O BERSERKERMOD é um PWA (Progressive Web App). Você abre no navegador, toca em <b>Instalar app</b> e ele fica como qualquer outro app — com ícone na tela inicial, em tela cheia, sem a barra do navegador. Funciona igual no iPhone (Safari) e no Android (Chrome). A versão do Google Play está em teste: se você tem Android, pode <a href="../testers.html">entrar como tester</a> (página em espanhol) e baixar pela loja.</div>
+                    <div class="faq-body" data-i18n>Não. O BERSERKERMOD é um PWA (Progressive Web App). Você abre no navegador, toca em <b>Instalar app</b> e ele fica como qualquer outro app — com ícone na tela inicial, em tela cheia, sem a barra do navegador. Funciona igual no iPhone (Safari) e no Android (Chrome). A versão do Google Play está em teste: se você tem Android, pode <a href="testers.html">entrar como tester</a> (página em espanhol) e baixar pela loja.</div>
                 </details>
                 <details class="faq-item reveal reveal-delay-2">
                     <summary class="faq-summary" data-i18n>Funciona offline?</summary>
@@ -2027,7 +2026,7 @@
     <div class="install-help" id="install-help" hidden role="dialog" aria-modal="true" aria-labelledby="install-help-title">
         <div class="install-help-sheet">
             <h3 class="install-help-title" id="install-help-title" data-i18n>Instale o BERSERKERMOD</h3>
-            <p data-plat="android" data-i18n>No <b>Chrome</b>, toque no menu <b>⋮</b> (no canto superior direito) e escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>. No <b>Samsung Internet</b>: menu <b>☰</b> → <b>Adicionar página a</b> → <b>Tela inicial</b>. Prefere baixar pelo Google Play? Está em teste: <a href="../testers.html">entre como tester</a> (página em espanhol).</p>
+            <p data-plat="android" data-i18n>No <b>Chrome</b>, toque no menu <b>⋮</b> (no canto superior direito) e escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>. No <b>Samsung Internet</b>: menu <b>☰</b> → <b>Adicionar página a</b> → <b>Tela inicial</b>. Prefere baixar pelo Google Play? Está em teste: <a href="testers.html">entre como tester</a> (página em espanhol).</p>
             <p data-plat="ios" data-i18n>Abra no <b>Safari</b>, toque em <b>Compartilhar</b> (o quadrado com a seta para cima) e escolha <b>Adicionar à Tela de Início</b>. Atenção: no iPhone o app instalado não compartilha os dados com o Safari; se você já registrou treinos, passe-os com <b>Perfil → Exportar Dados</b> ou o backup no Drive.</p>
             <p data-plat="desktop" data-i18n>No <b>Chrome</b> ou no <b>Edge</b>, clique no ícone de instalar à direita da barra de endereços, ou no menu → <b>Instalar BERSERKERMOD</b>.</p>
             <p class="install-help-note" data-i18n>Se você já instalou, procure na sua tela inicial.</p>
@@ -2076,7 +2075,7 @@
   "Tu historial, a salvo": ["Your history, safe", "Seu histórico, seguro"],
   "Sin cuenta ni contraseña: guardás una copia en tu propio Google Drive o en un archivo, y la restaurás en otro teléfono en un toque.": ["No account, no password: save a backup to your own Google Drive or to a file, and restore it on another phone in one tap.", "Sem conta nem senha: você salva um backup no seu próprio Google Drive ou em um arquivo e restaura em outro celular com um toque."],
   "Te recuerda entrenar": ["Reminds you to train", "Lembra você de treinar"],
-  "Un aviso a las 18 h de tu hora, en el país que estés. Si ese día ya entrenaste, no te molesta. Tema claro u oscuro, en español o inglés. Portugués&nbsp;<span class=\"tag-pro\">Premium<\/span>": ["One reminder at 6 p.m. your local time, wherever you are. If you've already trained that day, it leaves you alone. Light or dark theme, in Spanish or English. Portuguese&nbsp;<span class=\"tag-pro\">Premium<\/span>", "Um aviso às 18h no seu horário, em qualquer país. Se você já treinou naquele dia, ele não incomoda. Tema claro ou escuro, em espanhol ou inglês. Português&nbsp;<span class=\"tag-pro\">Premium<\/span>"],
+  "Un aviso a las 18 h de tu hora, en el país que estés. Si ese día ya entrenaste, no te molesta. Tema claro u oscuro, en español, inglés o portugués.": ["One reminder at 6 p.m. your local time, wherever you are. If you've already trained that day, it leaves you alone. Light or dark theme, in Spanish, English or Portuguese.", "Um aviso às 18h no seu horário, em qualquer país. Se você já treinou naquele dia, ele não incomoda. Tema claro ou escuro, em espanhol, inglês ou português."],
   "Por dentro": ["Inside", "Por dentro"],
   "Así se ve por dentro": ["Here's what it looks like", "Veja como é por dentro"],
   "Capturas de la app real. Sin maquetas.": ["Screenshots of the real app. No mockups.", "Capturas de tela do app real. Sem maquetes."],

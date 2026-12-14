@@ -54,7 +54,27 @@
   </url>
   <url>
     <loc>https://berserkermod.github.io/testers.html</loc>
-    <lastmod>2026-11-22</lastmod>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://berserkermod.github.io/testers.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://berserkermod.github.io/en/testers.html"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://berserkermod.github.io/pt/testers.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://berserkermod.github.io/testers.html"/>
+  </url>
+  <url>
+    <loc>https://berserkermod.github.io/en/testers.html</loc>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://berserkermod.github.io/testers.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://berserkermod.github.io/en/testers.html"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://berserkermod.github.io/pt/testers.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://berserkermod.github.io/testers.html"/>
+  </url>
+  <url>
+    <loc>https://berserkermod.github.io/pt/testers.html</loc>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://berserkermod.github.io/testers.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://berserkermod.github.io/en/testers.html"/>
+    <xhtml:link rel="alternate" hreflang="pt-BR" href="https://berserkermod.github.io/pt/testers.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://berserkermod.github.io/testers.html"/>
   </url>
   <url>
     <loc>https://berserkermod.github.io/privacy.html</loc>
