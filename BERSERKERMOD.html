@@ -2410,8 +2410,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-56"></script>
-    <script src="core/i18n-data.js?v=2-56"></script>
+    <script src="core/calc.js?v=2-57"></script>
+    <script src="core/i18n-data.js?v=2-57"></script>
     <script>
         // DEBUG_APP — true on localhost / LAN IPs / file://. False in production
         // (TWA, Cloudflare Pages, custom domain). Used to gate informational
@@ -10400,7 +10400,7 @@
                 ctx.font = '600 34px Inter, system-ui, sans-serif'; ctx.fillStyle = '#F5F5F7';
                 ctx.fillText(clip(trD(pr.exercise), bw - 80, '600 34px Inter, system-ui, sans-serif'), W / 2, by + 103);
                 ctx.font = '800 46px Inter, system-ui, sans-serif'; ctx.fillStyle = '#FDCB6E';
-                ctx.fillText(`${pr.prevKg} kg  →  ${pr.newKg} kg`, W / 2, by + 162);
+                ctx.fillText(`${fmtKg(pr.prevKg)} ${state.unit}  →  ${fmtKg(pr.newKg)} ${state.unit}`, W / 2, by + 162);
                 heroBottom = by + bh + 36;
             } else if (mode === 'ROUTINE' && session.day) {
                 ctx.font = '600 28px Inter, system-ui, sans-serif'; ctx.fillStyle = '#3A3A3E'; ctx.textAlign = 'center';
@@ -10514,13 +10514,30 @@
                 });
             } catch { }
         }
+        function restAudioReady() { return !!(_restAudioCtx && _restAudioCtx.state === 'running'); }
+        // El teléfono solo deja sonar el pitido después de un toque. Al reabrir la app (o volver a ella)
+        // con el descanso corriendo, hasta ese toque el aviso del servidor queda como respaldo; con el
+        // primer toque (por ejemplo "Seguir entrenando") se habilita el sonido y ese aviso se cancela.
+        function armRestAudioUnlock() {
+            const evs = ['pointerup', 'touchend', 'click', 'keydown'];
+            const unlock = () => {
+                evs.forEach(ev => document.removeEventListener(ev, unlock, true));
+                if (!state.restInterval || !restSoundOn()) return;
+                const ctx = restAudio();
+                const done = () => { if (restAudioReady()) restPushCancel(); };
+                try { (ctx && ctx.resume ? ctx.resume() : Promise.resolve()).then(done, done); } catch { done(); }
+            };
+            evs.forEach(ev => document.addEventListener(ev, unlock, true));
+        }
         function restAlert() {
             try { if ('vibrate' in navigator) navigator.vibrate([220, 120, 220]); } catch { }
             if (restSoundOn()) restBeep();
-            // Con la app en segundo plano, aviso del sistema (si ya dio permiso de notificaciones).
+            // Con la app en segundo plano, o abierta pero sin poder sonar (iPhone sin un toque desde que
+            // se reabrió), aviso del sistema si ya dio permiso de notificaciones.
             try {
                 // (si el aviso ya lo programó el servidor, no se repite)
-                if (document.hidden && !_restPushAt && 'Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
+                const mute = restSoundOn() && !restAudioReady();
+                if ((document.hidden || mute) && !_restPushAt && 'Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
                     navigator.serviceWorker.ready.then(r => r.showNotification('BERSERKERMOD', { body: t('rest_go'), tag: 'bm-rest', renotify: true, silent: false })).catch(() => { });
                 }
             } catch { }
@@ -10581,7 +10598,10 @@
         }
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) { if (state.restInterval && state.restEnd > Date.now()) restPushSchedule(); }
-            else restPushCancel();
+            // De vuelta en la app: avisa ella si puede sonar; si no (iPhone suspende el audio), el aviso
+            // del servidor sigue programado hasta el primer toque.
+            else if (!restSoundOn() || restAudioReady()) restPushCancel();
+            else if (state.restInterval) armRestAudioUnlock();
         });
         function startRestTimer(seconds) {
             stopRestTimer();
@@ -10631,6 +10651,7 @@
             renderRestTimer();
             state.restInterval = setInterval(renderRestTimer, 250);
             setWorkoutAwake(true);
+            armRestAudioUnlock();
         }
         // Con el descanso abierto (fijo abajo), lo que sigue tiene que quedar arriba del cronómetro.
         function keepAboveRest(el) {
@@ -21394,6 +21415,20 @@
             try { if (!(history.state && history.state.bmTop)) history.pushState(Object.assign({}, history.state, { bmTop: 1 }), ''); } catch { }
         }
         document.addEventListener('click', armBack, true);
+
+        // iPhone: al abrir el teclado el sistema corre la ventana entera para mostrar el campo y, al
+        // cerrarlo, a veces la deja corrida. La pantalla queda "desencuadrada" y los toques caen más
+        // arriba de lo que se ve. Acá lo que se desplaza es la página (body): la ventana va siempre en 0.
+        // Mientras se escribe no se toca (taparía el campo con el teclado).
+        (function keepWindowAtTop() {
+            const editing = () => { const a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); };
+            const reset = () => { if (!editing() && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); };
+            document.addEventListener('focusout', () => setTimeout(reset, 80), true);
+            window.addEventListener('scroll', () => { if (!editing()) reset(); }, { passive: true });
+            if (window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(reset, 80));
+            window.addEventListener('pageshow', reset);
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(reset, 80); });
+        })();
         window.addEventListener('popstate', (e) => {
             if (e.state && e.state.bmTop) return;   // "adelante": nada que hacer
             if (handleBack()) armBack();
