@@ -25,9 +25,9 @@
   "pt": "Política de privacidade"
  },
  {
-  "es": "Última actualización: 21 de noviembre de 2026",
-  "en": "Last updated: November 21, 2026",
-  "pt": "Última atualização: 21 de novembro de 2026"
+  "es": "Última actualización: 14 de diciembre de 2026",
+  "en": "Last updated: December 14, 2026",
+  "pt": "Última atualização: 14 de dezembro de 2026"
  },
  {
   "es": "<strong>Resumen rápido:</strong> BERSERKERMOD guarda tus entrenamientos, comidas y stats en tu propio teléfono (localStorage del navegador). No hay cuentas ni contraseñas. A nuestro servidor solo llega lo necesario para las funciones que usás (licencias, compras, recordatorios, IA) y un conteo anónimo de visitas a la web, sin cookies ni identificadores. Si entrenás con un coach, lo que compartís con él también se guarda en el servidor para que los dos lo vean (sección 5). No usamos Google Analytics, Facebook Pixel ni trackers publicitarios. Vendemos cero datos. Tu información es tuya.",
@@ -545,14 +545,9 @@
   "pt": "E-mail: <a href=\"mailto:berserkermod3@gmail.com?subject=Privacidad%20BERSERKERMOD\">berserkermod3@gmail.com</a>"
  },
  {
-  "es": "Repositorio público: link al repo en el footer",
-  "en": "Public repository: link to the repo in the footer",
-  "pt": "Repositório público: link para o repositório no rodapé"
- },
- {
-  "es": "<strong>Filosofía:</strong> Si la app es buena, no hace falta vender tus datos para sostenerla. Premium es opcional, pago único, sin suscripción. Eso paga el desarrollo. Tus datos no son producto.",
-  "en": "<strong>Philosophy:</strong> If the app is good, there is no need to sell your data to keep it going. Premium is optional, a one-time payment, no subscription. That pays for development. Your data is not the product.",
-  "pt": "<strong>Filosofia:</strong> Se o app é bom, não é preciso vender seus dados para mantê-lo. O Premium é opcional, pagamento único, sem assinatura. Isso paga o desenvolvimento. Seus dados não são produto."
+  "es": "<strong>Filosofía:</strong> Si la app es buena, no hace falta vender tus datos para sostenerla. Premium es opcional: en la web pagás una sola vez por el período que elegís, sin renovación automática; en Google Play es una suscripción que cancelás cuando quieras desde la tienda. Eso paga el desarrollo. Tus datos no son producto.",
+  "en": "<strong>Philosophy:</strong> If the app is good, there is no need to sell your data to keep it going. Premium is optional: on the web you pay once for the period you choose, with no automatic renewal; on Google Play it is a subscription you can cancel anytime from the store. That pays for development. Your data is not the product.",
+  "pt": "<strong>Filosofia:</strong> Se o app é bom, não é preciso vender seus dados para mantê-lo. O Premium é opcional: na web você paga uma única vez pelo período que escolher, sem renovação automática; no Google Play é uma assinatura que você cancela quando quiser pela loja. Isso paga o desenvolvimento. Seus dados não são produto."
  },
  {
   "es": "Inicio",
