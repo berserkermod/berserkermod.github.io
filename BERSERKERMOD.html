@@ -97,6 +97,7 @@
             --orange: #FDCB6E;
             --blue: #74B9FF;
             --purple: #A29BFE;
+            --mint: #55EFC4;
             --text: #F5F5F7;
             --text2: #A1A1A6;
             --text3: #636366;
@@ -119,13 +120,14 @@
             --sf1: #FFFFFF;
             --sf2: #F0F1F4;
             --sf3: #E2E4E9;
-            --accent: #00A383;
-            --accent2: #008F73;
-            --accent-glow: #00A38333;
-            --red: #D9443F;
-            --orange: #B9740B;
-            --blue: #2A74D8;
+            --accent: #007A65;
+            --accent2: #006B58;
+            --accent-glow: #007A6533;
+            --red: #C23A35;
+            --orange: #9A5F00;
+            --blue: #1F63C0;
             --purple: #6352D9;
+            --mint: #0A7C66;
             --text: #15161A;
             --text2: #4A4D55;
             --text3: #7B7F88;
@@ -469,7 +471,7 @@
             align-items: center;
             gap: 3px;
             padding: 6px 0;
-            opacity: .4;
+            color: var(--text2);
             transition: all .2s;
             position: relative
         }
@@ -494,7 +496,7 @@
             font-size: 10px;
             font-weight: 600;
             letter-spacing: .04em;
-            color: var(--text3)
+            color: var(--text2)
         }
 
         .nav-item.active span {
@@ -2139,7 +2141,7 @@
     <div id="app">
         <header class="app-header">
             <div class="app-logo">BERSERKER<span>MOD</span></div>
-            <button class="app-avatar" id="app-avatar" onclick="switchTab('profile')"></button>
+            <button class="app-avatar" id="app-avatar" onclick="switchTab('profile')" aria-label="Perfil" data-i18n-aria="nav_profile"></button>
         </header>
         <div id="view-home" class="view"></div>
         <div id="view-routines" class="view"></div>
@@ -2204,7 +2206,7 @@
             <div class="food-add-header">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
                     <div class="food-add-title" data-i18n="food_add_title2">Agregar Alimento</div>
-                    <button onclick="closeFoodAddModal()" style="color:var(--text2);font-size:20px;padding:2px 8px;background:none;border:none;cursor:pointer">✕</button>
+                    <button onclick="closeFoodAddModal()" aria-label="Cerrar" data-i18n-aria="btn_close" style="color:var(--text2);font-size:20px;padding:2px 8px;background:none;border:none;cursor:pointer">✕</button>
                 </div>
                 <!-- Atajos con cámara (Premium): código de barras, tabla nutricional, foto del plato -->
                 <div class="food-quick">
@@ -2310,7 +2312,7 @@
         <div class="lib-header">
             <div class="lib-top-row">
                 <span class="lib-title" id="lib-title-text">📚 BIBLIOTECA DE EJERCICIOS</span>
-                <button class="lib-close-btn" onclick="closeLibrary()">✕</button>
+                <button class="lib-close-btn" onclick="closeLibrary()" aria-label="Cerrar" data-i18n-aria="btn_close">✕</button>
             </div>
             <input id="lib-search-input" class="lib-search" placeholder="Buscar..." oninput="filterLibrary(this.value)" />
             <div class="lib-filters" id="lib-target-filters"></div>
@@ -2375,8 +2377,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-53"></script>
-    <script src="core/i18n-data.js?v=2-53"></script>
+    <script src="core/calc.js?v=2-54"></script>
+    <script src="core/i18n-data.js?v=2-54"></script>
     <script>
         // DEBUG_APP — true on localhost / LAN IPs / file://. False in production
         // (TWA, Cloudflare Pages, custom domain). Used to gate informational
@@ -2556,7 +2558,7 @@
                 prof_scanner_soon: "Próximamente en Premium",
                 prof_devmode: "DEV MODE", prof_devmode_sub: "Simular tier para pruebas",
                 food_title: "ALIMENTACIÓN HOY", food_add: "+ Agregar alimento", food_empty: "Sin registros hoy", food_meal: "Comida", food_which_meal: "¿A QUÉ COMIDA?", food_meal_empty: "Sin alimentos",
-                bal_title: "BALANCE CALÓRICO DEL DÍA", bal_consumed: "Consumido", bal_cardio: "Cardio", bal_net: "Neto", bal_maint: "Mantenim.", bal_s_surplus: "Superávit", bal_s_deficit: "Déficit", bal_s_maintenance: "Mantenimiento", bal_aligned: "✓ Vas alineado con tu objetivo", bal_warn_surplus: "⚠️ Tu objetivo es ganar peso, pero contando el cardio hoy estás en {s} ({d}). Sumá calorías o reducí el cardio.", bal_warn_deficit: "⚠️ Tu objetivo es bajar grasa, pero contando el cardio hoy estás en {s} ({d}). Reducí calorías o sumá cardio.", bal_warn_maint: "⚠️ Hoy estás en {s} ({d}) respecto a tu mantenimiento.",
+                bal_title: "BALANCE CALÓRICO DEL DÍA", bal_consumed: "Consumido", bal_cardio: "Cardio", bal_net: "Neto", bal_maint: "Mantenim.", bal_s_surplus: "Superávit", bal_s_deficit: "Déficit", bal_s_maintenance: "Mantenimiento", bal_aligned: "✓ Vas alineado con tu objetivo", bal_left: "Te faltan {k} kcal para tu meta de hoy.", bal_warn_surplus: "⚠️ Tu objetivo es ganar peso, pero contando el cardio hoy estás en {s} ({d}). Sumá calorías o reducí el cardio.", bal_warn_deficit: "⚠️ Tu objetivo es bajar grasa, pero contando el cardio hoy estás en {s} ({d}). Reducí calorías o sumá cardio.", bal_warn_maint: "⚠️ Hoy estás en {s} ({d}) respecto a tu mantenimiento.",
                 water_title: "Hidratación", water_glass: "Vaso", water_bottle: "Botella", water_done: "✓ ¡Meta de hidratación cumplida!", water_of_goal: "de tu meta", water_undo: "Deshacer", undo_btn: "Deshacer", undo_food_del: "Alimento borrado", undo_ex_del: "Ejercicio quitado",
                 food_scan: "📷 Escanear código", food_manual: "✏️ Manual",
                 food_total_kcal: "kcal registradas", food_of_target: "de",
@@ -2672,7 +2674,7 @@
                 coach_sessions_title: "ACTIVIDAD DEL ALUMNO",
                 coach_no_sessions: "El alumno aún no registró entrenamientos",
                 coach_sessions_summary: "🔥 {w} esta semana · {t} en los últimos 30 días",
-                al_log_title: "Registrá tu entrenamiento", al_log_sub: "Precargado con tu última vez: cambiá lo que hiciste distinto.",
+                al_log_title: "Registrá tu entrenamiento", al_log_sub_first: "Anotá lo que hiciste en cada serie.", al_log_sub: "Precargado con tu última vez: cambiá lo que hiciste distinto.",
                 al_log_add_set: "+ serie", al_log_rm_set: "− serie", al_log_min: "min",
                 al_log_rpe: "¿QUÉ TAN DURO FUE?", al_log_sec: "seg", coach_since: "Alumno desde el {date}", al_rpe_6: "Fácil", al_rpe_7: "Moderado", al_rpe_8: "Duro", al_rpe_9: "Muy duro", al_rpe_10: "Al límite",
                 al_log_note_ph: "Nota para tu coach (opcional)", al_log_save: "Guardar entrenamiento", al_log_quick: "Solo marcar que entrené", al_trained_edit: "Registrado hoy · editar",
@@ -2996,7 +2998,7 @@
                 prof_scanner_soon: "Coming soon in Premium",
                 prof_devmode: "DEV MODE", prof_devmode_sub: "Simulate tier for testing",
                 food_title: "TODAY'S NUTRITION", food_add: "+ Add food", food_empty: "No entries today", food_meal: "Meal", food_which_meal: "WHICH MEAL?", food_meal_empty: "No foods",
-                bal_title: "TODAY'S CALORIE BALANCE", bal_consumed: "Eaten", bal_cardio: "Cardio", bal_net: "Net", bal_maint: "Maint.", bal_s_surplus: "Surplus", bal_s_deficit: "Deficit", bal_s_maintenance: "Maintenance", bal_aligned: "✓ You're on track with your goal", bal_warn_surplus: "⚠️ Your goal is to gain weight, but counting today's cardio you're at {s} ({d}). Eat more or cut the cardio.", bal_warn_deficit: "⚠️ Your goal is to lose fat, but counting today's cardio you're at {s} ({d}). Eat less or add cardio.", bal_warn_maint: "⚠️ Today you're at {s} ({d}) vs your maintenance.",
+                bal_title: "TODAY'S CALORIE BALANCE", bal_consumed: "Eaten", bal_cardio: "Cardio", bal_net: "Net", bal_maint: "Maint.", bal_s_surplus: "Surplus", bal_s_deficit: "Deficit", bal_s_maintenance: "Maintenance", bal_aligned: "✓ You're on track with your goal", bal_left: "{k} kcal to go to reach today's goal.", bal_warn_surplus: "⚠️ Your goal is to gain weight, but counting today's cardio you're at {s} ({d}). Eat more or cut the cardio.", bal_warn_deficit: "⚠️ Your goal is to lose fat, but counting today's cardio you're at {s} ({d}). Eat less or add cardio.", bal_warn_maint: "⚠️ Today you're at {s} ({d}) vs your maintenance.",
                 water_title: "Hydration", water_glass: "Glass", water_bottle: "Bottle", water_done: "✓ Hydration goal reached!", water_of_goal: "of your goal", water_undo: "Undo", undo_btn: "Undo", undo_food_del: "Food removed", undo_ex_del: "Exercise removed",
                 food_scan: "📷 Scan barcode", food_manual: "✏️ Manual",
                 food_total_kcal: "kcal logged", food_of_target: "of",
@@ -3112,7 +3114,7 @@
                 coach_sessions_title: "CLIENT ACTIVITY",
                 coach_no_sessions: "The client hasn't logged workouts yet",
                 coach_sessions_summary: "🔥 {w} this week · {t} in the last 30 days",
-                al_log_title: "Log your workout", al_log_sub: "Prefilled with your last time: change what you did differently.",
+                al_log_title: "Log your workout", al_log_sub_first: "Write down what you did in each set.", al_log_sub: "Prefilled with your last time: change what you did differently.",
                 al_log_add_set: "+ set", al_log_rm_set: "− set", al_log_min: "min",
                 al_log_rpe: "HOW HARD WAS IT?", al_log_sec: "sec", coach_since: "Client since {date}", al_rpe_6: "Easy", al_rpe_7: "Moderate", al_rpe_8: "Hard", al_rpe_9: "Very hard", al_rpe_10: "Max effort",
                 al_log_note_ph: "Note for your coach (optional)", al_log_save: "Save workout", al_log_quick: "Just mark that I trained", al_trained_edit: "Logged today · edit",
@@ -3437,7 +3439,7 @@
                 prof_scanner_soon: "Em breve no Premium",
                 prof_devmode: "DEV MODE", prof_devmode_sub: "Simular tier para testes",
                 food_title: "ALIMENTAÇÃO HOJE", food_add: "+ Adicionar alimento", food_empty: "Sem registros hoje", food_meal: "Refeição", food_which_meal: "QUAL REFEIÇÃO?", food_meal_empty: "Sem alimentos",
-                bal_title: "BALANÇO CALÓRICO DO DIA", bal_consumed: "Consumido", bal_cardio: "Cardio", bal_net: "Líquido", bal_maint: "Manut.", bal_s_surplus: "Superávit", bal_s_deficit: "Déficit", bal_s_maintenance: "Manutenção", bal_aligned: "✓ Você está alinhado com seu objetivo", bal_warn_surplus: "⚠️ Seu objetivo é ganhar peso, mas contando o cardio de hoje você está em {s} ({d}). Coma mais ou reduza o cardio.", bal_warn_deficit: "⚠️ Seu objetivo é perder gordura, mas contando o cardio de hoje você está em {s} ({d}). Coma menos ou adicione cardio.", bal_warn_maint: "⚠️ Hoje você está em {s} ({d}) em relação à sua manutenção.",
+                bal_title: "BALANÇO CALÓRICO DO DIA", bal_consumed: "Consumido", bal_cardio: "Cardio", bal_net: "Líquido", bal_maint: "Manut.", bal_s_surplus: "Superávit", bal_s_deficit: "Déficit", bal_s_maintenance: "Manutenção", bal_aligned: "✓ Você está alinhado com seu objetivo", bal_left: "Faltam {k} kcal para a sua meta de hoje.", bal_warn_surplus: "⚠️ Seu objetivo é ganhar peso, mas contando o cardio de hoje você está em {s} ({d}). Coma mais ou reduza o cardio.", bal_warn_deficit: "⚠️ Seu objetivo é perder gordura, mas contando o cardio de hoje você está em {s} ({d}). Coma menos ou adicione cardio.", bal_warn_maint: "⚠️ Hoje você está em {s} ({d}) em relação à sua manutenção.",
                 water_title: "Hidratação", water_glass: "Copo", water_bottle: "Garrafa", water_done: "✓ Meta de hidratação atingida!", water_of_goal: "da sua meta", water_undo: "Desfazer", undo_btn: "Desfazer", undo_food_del: "Alimento apagado", undo_ex_del: "Exercício removido",
                 food_scan: "📷 Escanear código", food_manual: "✏️ Manual",
                 food_total_kcal: "kcal registradas", food_of_target: "de",
@@ -3553,7 +3555,7 @@
                 coach_sessions_title: "ATIVIDADE DO ALUNO",
                 coach_no_sessions: "O aluno ainda não registrou treinos",
                 coach_sessions_summary: "🔥 {w} esta semana · {t} nos últimos 30 dias",
-                al_log_title: "Registre seu treino", al_log_sub: "Preenchido com a sua última vez: mude o que fez diferente.",
+                al_log_title: "Registre seu treino", al_log_sub_first: "Anote o que você fez em cada série.", al_log_sub: "Preenchido com a sua última vez: mude o que fez diferente.",
                 al_log_add_set: "+ série", al_log_rm_set: "− série", al_log_min: "min",
                 al_log_rpe: "QUÃO PESADO FOI?", al_log_sec: "seg", coach_since: "Aluno desde {date}", al_rpe_6: "Fácil", al_rpe_7: "Moderado", al_rpe_8: "Pesado", al_rpe_9: "Muito pesado", al_rpe_10: "No limite",
                 al_log_note_ph: "Nota para o seu coach (opcional)", al_log_save: "Salvar treino", al_log_quick: "Só marcar que treinei", al_trained_edit: "Registrado hoje · editar",
@@ -4518,7 +4520,11 @@
             card.appendChild(h('p', { style: { fontSize: '14px', color: 'var(--text2)', lineHeight: '1.5', marginBottom: '20px' } }, t('draft_msg').replace('{ex}', exCount).replace('{sets}', setCount)));
             card.appendChild(h('button', { className: 'btn btn-primary btn-full', style: { marginBottom: '8px' }, onclick: () => finish(() => { finishSession(); }) }, t('draft_save')));
             card.appendChild(h('button', { className: 'btn btn-secondary btn-full', style: { marginBottom: '8px' }, onclick: () => finish(() => { switchTab('train'); }) }, t('draft_continue')));
-            card.appendChild(h('button', { className: 'btn btn-danger btn-full', onclick: () => finish(() => { state.sessionSets = []; state.sessionStart = null; state.sessionDate = null; clearTrainDraft(); setWorkoutAwake(false); flash(t('draft_discarded'), 'var(--text3)'); if (state.tab === 'train') renderTrain(); }) }, t('draft_discard')));
+            card.appendChild(h('button', { className: 'btn btn-danger btn-full', onclick: () => finish(() => {
+                const snap = { sets: JSON.parse(JSON.stringify(state.sessionSets)), start: state.sessionStart, date: state.sessionDate, raw: (() => { try { return localStorage.getItem('bm-train-draft'); } catch { return null; } })() };
+                state.sessionSets = []; state.sessionStart = null; state.sessionDate = null; clearTrainDraft(); setWorkoutAwake(false); if (state.tab === 'train') renderTrain();
+                undoBar(t('draft_discarded'), () => { state.sessionSets = snap.sets; state.sessionStart = snap.start; state.sessionDate = snap.date; try { if (snap.raw) localStorage.setItem('bm-train-draft', snap.raw); else saveTrainDraft(); } catch { } if (state.tab === 'train') renderTrain(); });
+            }) }, t('draft_discard')));
             ov.appendChild(card);
             document.body.appendChild(ov);
         }
@@ -6248,11 +6254,11 @@
         // Color/icon per day type. Returns CSS color + accent + emoji.
         function getDayStyle(dayName) {
             const n = (dayName || '').toUpperCase();
-            if (/PUSH|EMPU/.test(n))                   return { color: '#74B9FF', bg: 'rgba(116,185,255,.08)', icon: '🟦' };
-            if (/PULL|TRAC/.test(n))                   return { color: '#FF6B6B', bg: 'rgba(255,107,107,.08)', icon: '🟥' };
-            if (/LEGS|PIERN|LOWER/.test(n))            return { color: '#55EFC4', bg: 'rgba(85,239,196,.08)', icon: '🦵' };
-            if (/UPPER/.test(n))                       return { color: '#FDCB6E', bg: 'rgba(253,203,110,.08)', icon: '💪' };
-            if (/FULL/.test(n))                        return { color: '#A29BFE', bg: 'rgba(162,155,254,.08)', icon: '🔥' };
+            if (/PUSH|EMPU/.test(n))                   return { color: 'var(--blue)', bg: 'rgba(116,185,255,.08)', icon: '🟦' };
+            if (/PULL|TRAC/.test(n))                   return { color: 'var(--red)', bg: 'rgba(255,107,107,.08)', icon: '🟥' };
+            if (/LEGS|PIERN|LOWER/.test(n))            return { color: 'var(--mint)', bg: 'rgba(85,239,196,.08)', icon: '🦵' };
+            if (/UPPER/.test(n))                       return { color: 'var(--orange)', bg: 'rgba(253,203,110,.08)', icon: '💪' };
+            if (/FULL/.test(n))                        return { color: 'var(--purple)', bg: 'rgba(162,155,254,.08)', icon: '🔥' };
             return { color: 'var(--accent)', bg: 'rgba(0,212,170,.08)', icon: '⚡' };
         }
 
@@ -7808,6 +7814,7 @@
             if (state.lang === 'en' && onbData.imperial && state.unit !== 'lbs') { state.unit = 'lbs'; try { localStorage.setItem('bm-unit', 'lbs'); } catch { } }
             saveUser(); $('onboarding').style.display = 'none'; $('app').style.display = 'block';
             initApp();
+            goTrainToday();
         }
 
         // NAVIGATION
@@ -7896,8 +7903,7 @@
             // Tester de la prueba cerrada de Play → Premium vitalicio (solo TWA)
             renderTesterCard(v);
 
-            // Recién empieza (ningún entrenamiento): lo primero que ve es qué le toca hoy
-            const fresh = !state.sessions.length;
+            // Lo primero que ve (después del saludo): qué le toca hoy y el botón para ir
             const todaySlot = h('div');
             v.appendChild(todaySlot);
 
@@ -7975,21 +7981,21 @@
             // Today's Routine Suggestion (con la rutina del coach si el alumno la entrena acá)
             const coachToday = activeCoachRoutine();
             const coachDay = coachToday && coachToday.plan.length ? coachToday.plan[nextRoutineDayIdx(coachToday.plan) % coachToday.plan.length] : null;
-            const todayRoutine = coachDay ? null : getTodayRoutine();
-            const todayBox = fresh ? todaySlot : v;
+            const todayRoutine = coachDay ? null : todayPlanDay();
+            const todayBox = todaySlot;
             if (coachDay) {
                 const rc = h('div', { className: 'card card-accent fade-in' });
                 rc.appendChild(h('p', { className: 'label' }, t('home_today')));
                 rc.appendChild(h('p', { style: { fontSize: '18px', fontWeight: 800, marginBottom: '4px' } }, coachDay.name || '—'));
                 rc.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text2)', marginBottom: '8px' } }, t('coach_today_by').replace('{name}', coachToday.coach.coachName || 'Coach')));
-                rc.appendChild(h('button', { className: 'btn btn-primary btn-full btn-sm', onclick: () => { if (canUseCoach()) setRoutinesMode('mine'); switchTab('routines'); } }, t('home_go_train')));
+                rc.appendChild(h('button', { className: 'btn btn-primary btn-full', onclick: goTrainToday }, t('home_go_train')));
                 todayBox.appendChild(rc);
             }
             if (todayRoutine) {
                 const rc = h('div', { className: 'card card-accent fade-in' });
                 rc.appendChild(h('p', { className: 'label' }, t('home_today')));
-                rc.appendChild(h('p', { style: { fontSize: '18px', fontWeight: 800, marginBottom: '8px' } }, todayRoutine));
-                rc.appendChild(h('button', { className: 'btn btn-primary btn-full btn-sm', onclick: () => { state.selDay = findDayMatch(todayRoutine); switchTab('train') } }, t('home_go_train')));
+                rc.appendChild(h('p', { style: { fontSize: '18px', fontWeight: 800, marginBottom: '10px' } }, dayLabel(t('home_plan_day'), todayRoutine.idx, todayRoutine.day.name)));
+                rc.appendChild(h('button', { className: 'btn btn-primary btn-full', onclick: goTrainToday }, t('home_go_train')));
                 todayBox.appendChild(rc);
             }
 
@@ -8081,20 +8087,30 @@
             const str = localDateStr(target);
             return state.sessions.some(s => s.date === str) || state.cardioSessions.some(s => s.date === str);
         }
-        function getTodayRoutine() {
-            if (!state.user) return null;
-            const r = ROUTINES[state.user.days]; if (!r) return null;
-            const weekSess = state.sessions.filter(s => daysSince(s.date) < 7);
-            return r.days[weekSess.length % r.days.length] || r.days[0];
+        // Lo que toca hoy: el mismo plan y el mismo día que muestra la pestaña Rutinas.
+        function todayPlanDay() {
+            const plans = [];
+            if (state.user && state.user.routinePlan) plans.push(state.user.routinePlan);
+            (state.customRoutines || []).forEach(r => plans.push(r.plan));
+            const plan = plans[state.activeRoutinePlanIdx || 0] || plans[0];
+            if (!plan || !plan.length) return null;
+            const idx = (state.routineDayPicked ? (state.activeRoutineIdx || 0) : nextRoutineDayIdx(plan)) % plan.length;
+            return plan[idx] ? { idx, day: plan[idx] } : null;
         }
-        function findDayMatch(routine) {
-            const r = routine.toLowerCase();
-            if (r.includes('push') || r.includes('upper a')) return 'EMPUJES';
-            if (r.includes('pull') || r.includes('upper b')) return 'TRACCIÓN';
-            if (r.includes('leg') || r.includes('lower a')) return 'PIERNAS 1';
-            if (r.includes('lower b')) return 'PIERNAS 2';
-            if (r.includes('full')) return 'FULL BODY';
-            return DAYS[0];
+        // "Ir a entrenar": la rutina del día, con la pantalla en el día (o en la primera serie sin hacer si ya empezó).
+        function goTrainToday() {
+            if (canUseCoach()) setRoutinesMode('mine');
+            state.coachActiveRoutineId = null;
+            switchTab('routines');
+            requestAnimationFrame(() => {
+                const v = $('view-routines'); if (!v) return;
+                const started = v.querySelector('.rt-set-row.done');
+                const next = started && [...v.querySelectorAll('.rt-set-row')].find(r => !r.classList.contains('done'));
+                const target = (next && next.closest('.rt-ex-card')) || v.querySelector('.rt-day-banner');
+                if (!target) return;
+                const head = document.querySelector('.app-header');
+                document.body.scrollTop += target.getBoundingClientRect().top - ((head ? head.getBoundingClientRect().bottom : 0) + 8);
+            });
         }
 
         // ── Rutina del día: borrador, día que toca, superseries, calentamiento ──
@@ -8408,7 +8424,11 @@
                 dc.appendChild(h('p', { style: { fontSize: '15px', fontWeight: 800, marginBottom: '6px' } }, '💪 ' + t('rt_draft_old').replace('{date}', pending.date.split('-').reverse().join('/'))));
                 dc.appendChild(h('p', { style: { fontSize: '13px', color: 'var(--text2)', marginBottom: '14px' } }, pending.plan + ' · ' + (pending.dayName || '')));
                 dc.appendChild(h('button', { className: 'btn btn-primary btn-full', style: { marginBottom: '8px' }, onclick: finishRoutineSession }, t('draft_save')));
-                dc.appendChild(h('button', { className: 'btn btn-danger btn-full', onclick: () => { state.routineSession = {}; clearRoutineDraft(); setWorkoutAwake(false); renderRoutines(); } }, t('draft_discard')));
+                dc.appendChild(h('button', { className: 'btn btn-danger btn-full', onclick: () => {
+                    const snap = JSON.parse(JSON.stringify(state.routineSession)); let raw = null; try { raw = localStorage.getItem('bm-routine-draft'); } catch { }
+                    state.routineSession = {}; clearRoutineDraft(); setWorkoutAwake(false); renderRoutines();
+                    undoBar(t('draft_discarded'), () => { state.routineSession = snap; try { if (raw) localStorage.setItem('bm-routine-draft', raw); else saveRoutineDraft(); } catch { } renderRoutines(); });
+                } }, t('draft_discard')));
                 v.appendChild(dc);
                 return;
             }
@@ -9446,9 +9466,12 @@
             }
 
             const grid = h('div', { className: 'input-grid' });
-            const kgI = h('input', { type: 'number', inputmode: 'decimal', className: 'input input-num', placeholder: '0', id: 'inp-kg' });
-            const repI = h('input', { type: 'number', inputmode: 'numeric', className: 'input input-num', placeholder: '0', id: 'inp-reps' });
-            const rirI = h('input', { type: 'number', inputmode: 'numeric', className: 'input input-num', placeholder: '0', id: 'inp-rir', value: '0' });
+            // Lo último que escribiste para este ejercicio queda en los campos: la serie siguiente suele ser igual.
+            const tv = (state.selEx && state.trainVals && state.trainVals[state.selEx]) || {};
+            const keepVal = (k) => (e) => { if (!state.selEx) return; state.trainVals = state.trainVals || {}; state.trainVals[state.selEx] = Object.assign({}, state.trainVals[state.selEx], { [k]: e.target.value }); };
+            const kgI = h('input', { type: 'number', inputmode: 'decimal', className: 'input input-num', placeholder: '0', id: 'inp-kg', value: tv.kg || '', oninput: keepVal('kg') });
+            const repI = h('input', { type: 'number', inputmode: 'numeric', className: 'input input-num', placeholder: '0', id: 'inp-reps', value: tv.reps || '', oninput: keepVal('reps') });
+            const rirI = h('input', { type: 'number', inputmode: 'numeric', className: 'input input-num', placeholder: '—', id: 'inp-rir' });
             [[t('train_weight') + ' (' + state.unit.toUpperCase() + ')', kgI], ['REPS', repI], ['RIR', rirI]].forEach(([l, inp]) => {
                 const w = h('div', {}); w.appendChild(h('p', { className: 'label' }, l)); w.appendChild(inp); grid.appendChild(w);
             });
@@ -9473,7 +9496,7 @@
                         c.appendChild(h('span', { className: 'set-kg' }, s.kg + s.unit));
                         c.appendChild(h('span', { style: { color: 'var(--text3)', fontSize: '11px' } }, '×'));
                         c.appendChild(h('span', { className: 'set-reps' }, s.reps + ' reps'));
-                        c.appendChild(h('span', { style: { color: 'var(--text3)', fontSize: '11px' } }, 'RIR ' + s.rir));
+                        if (s.rir != null) c.appendChild(h('span', { style: { color: 'var(--text3)', fontSize: '11px' } }, 'RIR ' + s.rir));
                         c.appendChild(h('button', {
                             className: 'set-del', onclick: () => {
                                 const ei = state.sessionSets.findIndex(e => e.exercise === ex.exercise);
@@ -9504,15 +9527,16 @@
         }
 
         function addSet() {
-            const kg = parseFloat($('inp-kg').value), reps = parseInt($('inp-reps').value), rir = parseInt($('inp-rir').value) || 0;
+            const kg = parseFloat($('inp-kg').value), reps = parseInt($('inp-reps').value), rirN = parseInt($('inp-rir').value);
             if (!state.selEx) { flash(t('train_err_ex'), 'var(--red)'); return; }
             if (!kg) { $('inp-kg').focus(); return; } if (!reps) { $('inp-reps').focus(); return; }
             if (!state.sessionStart) { state.sessionStart = Date.now(); state.sessionDate = todayStr(); }
-            const set = { kg, unit: state.unit, reps, rir };
+            const set = { kg, unit: state.unit, reps };
+            if (rirN >= 0) set.rir = rirN;   // vacío = sin dato (antes se guardaba 0, que es "al fallo")
             const idx = state.sessionSets.findIndex(e => e.exercise === state.selEx);
             if (idx >= 0) state.sessionSets[idx].sets.push(set);
             else state.sessionSets.push({ exercise: state.selEx, sets: [set] });
-            $('inp-kg').value = ''; $('inp-reps').value = ''; $('inp-rir').value = '0';
+            state.trainVals = state.trainVals || {}; state.trainVals[state.selEx] = { kg: $('inp-kg').value, reps: $('inp-reps').value };
             saveTrainDraft();
             startRestTimer(); renderTrain();
         }
@@ -11406,6 +11430,7 @@
                         caption.textContent = t('mus_' + m) + ': ' + fmtN(perWeek(m)) + ' ' + t('bm_sets') + ' · ' + t('bm_lvl' + muscleLevel(perWeek(m)));
                     });
                     el.setAttribute('data-m', m);
+                    const ttl = svgEl('title', {}); ttl.textContent = t('mus_' + m) + ': ' + fmtN(perWeek(m)) + ' ' + t('bm_sets'); el.appendChild(ttl);
                     g.appendChild(el);
                 });
                 const tx = svgEl('text', { x: 60, y: 268, class: 'bm-view' }); tx.textContent = label; g.appendChild(tx);
@@ -15743,6 +15768,7 @@
                     if (mealKcal > 0) headRight.appendChild(h('span', { style: { fontSize: '11px', fontWeight: 700, color: 'var(--orange)' } }, mealKcal + ' kcal'));
                     headRight.appendChild(h('button', {
                         style: { background: 'rgba(0,212,170,.1)', border: '1px solid rgba(0,212,170,.25)', color: 'var(--accent)', fontSize: '16px', fontWeight: 800, width: '34px', height: '34px', borderRadius: '10px', cursor: 'pointer', lineHeight: 1 },
+                        'aria-label': t('fv_add_food').replace(/^\+\s*/, ''),
                         onclick: () => { _foodModal.meal = mealNum; openAddFoodModal(); }
                     }, '+'));
                     head.appendChild(headRight);
@@ -15755,7 +15781,7 @@
                             const row = h('div', { className: 'food-entry' });
                             row.appendChild(h('span', { className: 'food-entry-name' }, e.name));
                             row.appendChild(h('span', { className: 'food-entry-kcal' }, (e.kcal || 0) + ' kcal'));
-                            row.appendChild(h('button', { className: 'food-entry-del', onclick: () => {
+                            row.appendChild(h('button', { className: 'food-entry-del', 'aria-label': t('btn_delete') + ': ' + e.name, onclick: () => {
                                 const i = state.foodLog.findIndex(x => x.id === e.id); if (i < 0) return;
                                 const [gone] = state.foodLog.splice(i, 1); saveFoodLog(); renderHome();
                                 undoBar(t('undo_food_del'), () => { state.foodLog.splice(Math.min(i, state.foodLog.length), 0, gone); saveFoodLog(); renderHome(); });
@@ -15771,7 +15797,10 @@
             const burnedToday = todayCardioBurned();
             if (state.user && (entries.length || burnedToday > 0)) {
                 const bal = calcDailyBalance(state.user, consumedToday, burnedToday, balanceMaintenance());
-                const statusColor = bal.status === 'surplus' ? 'var(--blue)' : (bal.status === 'deficit' ? 'var(--orange)' : 'var(--accent)');
+                // Día abierto: a la mañana, ir por debajo de la meta es lo normal. Se muestra cuánto falta, sin alerta.
+                const kcalLeft = Math.round(myMacros(state.user).targetCals - bal.net);
+                const dayOpen = new Date().getHours() < 20 && !bal.aligned && bal.status === 'deficit' && kcalLeft > 0;
+                const statusColor = dayOpen ? 'var(--text2)' : bal.status === 'surplus' ? 'var(--blue)' : (bal.status === 'deficit' ? 'var(--orange)' : 'var(--accent)');
 
                 const balSec = h('div', { style: { marginTop: '14px', paddingTop: '12px', borderTop: '1px solid var(--border)' } });
                 balSec.appendChild(h('p', { className: 'label', style: { marginBottom: '8px' } }, t('bal_title')));
@@ -15801,6 +15830,8 @@
                 let msg, msgColor;
                 if (bal.aligned) {
                     msg = t('bal_aligned'); msgColor = 'var(--accent)';
+                } else if (dayOpen) {
+                    msg = t('bal_left').replace('{k}', fmt(kcalLeft)); msgColor = 'var(--text2)';
                 } else {
                     const key = bal.goalWants === 'surplus' ? 'bal_warn_surplus' : (bal.goalWants === 'deficit' ? 'bal_warn_deficit' : 'bal_warn_maint');
                     msg = t(key).replace('{s}', t('bal_s_' + bal.status).toLowerCase()).replace('{d}', (bal.diff >= 0 ? '+' : '') + bal.diff + ' kcal');
@@ -20721,7 +20752,7 @@
                 if (done && done.sets) return { name: ex.name, timed, sets: done.sets.map(s => ({ kg: s.kg, reps: s.reps })) };
                 const base = prefillSets(ex.name, hist, ex);
                 const pk = parseFloat(String(ex.kg || '').replace(',', '.'));
-                return { name: ex.name, timed, sets: timed ? base.map(s => ({ kg: 0, reps: s.reps })) : pk > 0 ? base.map(s => ({ kg: pk, reps: s.reps })) : base };
+                return { name: ex.name, timed, sets: timed ? base.map(s => ({ kg: 0, reps: s.reps })) : pk > 0 ? base.map(s => ({ kg: pk, reps: s.reps })) : base.map(s => ({ kg: s.kg > 0 ? s.kg : '', reps: s.reps })) };
             });
             let rpe = (todays && todays.rpe) || null;
 
@@ -20729,7 +20760,7 @@
             const card = h('div', { className: 'fv-card' });
             const close = () => ov.remove();
             card.appendChild(h('p', { className: 'fv-title' }, t('al_log_title')));
-            card.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text3)', marginBottom: '8px' } }, (day.name ? day.name + ' · ' : '') + t('al_log_sub')));
+            card.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text3)', marginBottom: '8px' } }, (day.name ? day.name + ' · ' : '') + t(hist.some(s => (s.exercises || []).length) ? 'al_log_sub' : 'al_log_sub_first')));
             const unit = { fontSize: '11px', color: 'var(--text3)' };
             const numInp = (val, ph, step, onv) => {
                 const i = h('input', { type: 'number', inputmode: 'decimal', step: step, min: '0', className: 'alumno-ex-input', placeholder: ph });
