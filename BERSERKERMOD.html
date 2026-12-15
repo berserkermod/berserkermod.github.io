@@ -333,6 +333,11 @@
             color: var(--text3)
         }
 
+        .onb-field { display: block; }
+        .onb-field-lbl { display: block; font-size: 12px; font-weight: 700; color: var(--text2); margin: 0 0 5px 2px; }
+        /* SIGUIENTE siempre a la vista: pegado abajo si el paso no entra en la pantalla */
+        .onb-step .onb-btn { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -16px 16px 2px var(--bg); }
+
         .onb-row {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -660,7 +665,8 @@
         .btn-sm {
             padding: 8px 16px;
             font-size: 12px;
-            border-radius: 10px
+            border-radius: 10px;
+            min-height: 40px
         }
 
         .btn-full {
@@ -1127,6 +1133,13 @@
             text-transform: uppercase;
             margin-bottom: 12px
         }
+
+        /* Confirmación propia (bmConfirm) */
+        .bm-confirm { position: fixed; inset: 0; z-index: 17000; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+        .bm-confirm-card { width: 100%; max-width: 420px; background: var(--sf1); border: 1px solid var(--border); border-radius: 18px; padding: 20px 18px 16px; animation: slideUp .2s cubic-bezier(.4,0,.2,1); }
+        .bm-confirm-msg { font-size: 15px; line-height: 1.5; color: var(--text); margin: 0 0 18px; white-space: pre-line; overflow-wrap: anywhere; }
+        .bm-confirm-row { display: flex; gap: 10px; }
+        .bm-confirm-row .btn { flex: 1; min-height: 48px; }
 
         /* REST TIMER FLOAT */
         .rest-timer {
@@ -1953,7 +1966,7 @@
         .lib-close-btn { font-size: 20px; color: var(--text2); background: none; border: none; padding: 4px 10px; cursor: pointer; }
         .lib-search { width: 100%; padding: 10px 14px; border-radius: 12px; background: var(--sf2); border: 1.5px solid var(--border); color: var(--text); font-size: 13px; }
         .lib-filters { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; }
-        .lib-pill { flex-shrink: 0; padding: 6px 12px; border-radius: 16px; font-size: 11px; font-weight: 700; background: var(--sf2); border: 1px solid var(--border); color: var(--text2); cursor: pointer; }
+        .lib-pill { flex-shrink: 0; min-height: 36px; padding: 6px 12px; border-radius: 16px; font-size: 11px; font-weight: 700; background: var(--sf2); border: 1px solid var(--border); color: var(--text2); cursor: pointer; }
         .lib-pill.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
         .lib-body { flex: 1; overflow-y: auto; padding: 14px 18px calc(20px + env(safe-area-inset-bottom)); }
         .lib-section-title { font-size: 10px; font-weight: 700; color: var(--text3); letter-spacing: .1em; margin: 14px 0 8px; }
@@ -2068,7 +2081,7 @@
         .food-add-header { padding: 4px 16px 12px; flex-shrink: 0; }
         .food-add-title { font-size: 16px; font-weight: 800; margin-bottom: 12px; letter-spacing: -.01em; }
         .food-tabs { display: flex; gap: 4px; background: var(--sf2); padding: 4px; border-radius: 14px; }
-        .food-tab { flex: 1; padding: 8px 4px; border-radius: 10px; font-size: 11px; font-weight: 700; border: none; background: transparent; color: var(--text2); cursor: pointer; transition: all .2s; min-width: 0; }
+        .food-tab { flex: 1; min-height: 40px; padding: 8px 4px; border-radius: 10px; font-size: 11px; font-weight: 700; border: none; background: transparent; color: var(--text2); cursor: pointer; transition: all .2s; min-width: 0; }
         .food-tab.active { background: var(--accent); color: var(--on-accent); box-shadow: 0 2px 6px rgba(0,212,170,.25); }
         .food-tab.food-tab-icon { flex: 0 0 40px; display: inline-flex; align-items: center; justify-content: center; }
         .food-tab .fq-ico { display: inline-flex; width: 17px; height: 17px; }
@@ -2083,7 +2096,7 @@
         /* Historial de entrenamientos: acordeón — el detalle se despliega hacia abajo */
         .hist-detail-open { animation: histSlide .28s ease; overflow: hidden; }
         @keyframes histSlide { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 900px; } }
-        .food-cat-pill { display: flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 16px; font-size: 11px; font-weight: 700; border: 1.5px solid var(--border); background: var(--sf2); color: var(--text2); cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+        .food-cat-pill { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 5px 10px; border-radius: 16px; font-size: 11px; font-weight: 700; border: 1.5px solid var(--border); background: var(--sf2); color: var(--text2); cursor: pointer; white-space: nowrap; flex-shrink: 0; }
         .food-cat-pill.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 
         .food-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -2225,7 +2238,7 @@
             <div class="food-add-header">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
                     <div class="food-add-title" data-i18n="food_add_title2">Agregar Alimento</div>
-                    <button onclick="closeFoodAddModal()" aria-label="Cerrar" data-i18n-aria="btn_close" style="color:var(--text2);font-size:20px;padding:2px 8px;background:none;border:none;cursor:pointer">✕</button>
+                    <button onclick="closeFoodAddModal()" aria-label="Cerrar" data-i18n-aria="btn_close" style="color:var(--text2);font-size:20px;width:40px;height:40px;margin:-6px -8px -6px 0;padding:0;background:none;border:none;cursor:pointer">✕</button>
                 </div>
                 <!-- Atajos con cámara (Premium): código de barras, tabla nutricional, foto del plato -->
                 <div class="food-quick">
@@ -2397,8 +2410,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-55"></script>
-    <script src="core/i18n-data.js?v=2-55"></script>
+    <script src="core/calc.js?v=2-56"></script>
+    <script src="core/i18n-data.js?v=2-56"></script>
     <script>
         // DEBUG_APP — true on localhost / LAN IPs / file://. False in production
         // (TWA, Cloudflare Pages, custom domain). Used to gate informational
@@ -2694,7 +2707,7 @@
                 coach_sessions_title: "ACTIVIDAD DEL ALUMNO",
                 coach_no_sessions: "El alumno aún no registró entrenamientos",
                 coach_sessions_summary: "🔥 {w} esta semana · {t} en los últimos 30 días",
-                al_log_title: "Registrá tu entrenamiento", rt_plan_box: "Tu plan: crear, importar y por qué esta rutina", home_in_progress: "EN CURSO", home_continue: "SEGUIR ENTRENANDO →", home_sets_done: "{n} de {t} series hechas", al_adjust_btn: "Ajustar mi rutina", al_adjust_done: "Listo", al_adjust_hint: "Esto cambia tu rutina y le llega a tu coach. Para anotar lo que hiciste hoy, usá «Entrené hoy».", food_tab_recent: "Recientes", food_recent_hint: "Un toque lo agrega con la misma porción.", al_log_sub_first: "Anotá lo que hiciste en cada serie.", al_log_sub: "Precargado con tu última vez: cambiá lo que hiciste distinto.",
+                al_log_title: "Registrá tu entrenamiento", rt_plan_box: "Tu plan: crear, importar y por qué esta rutina", home_in_progress: "EN CURSO", home_continue: "SEGUIR ENTRENANDO →", home_sets_done: "{n} de {t} series hechas", al_adjust_btn: "Ajustar mi rutina", al_adjust_done: "Listo", al_adjust_hint: "Esto cambia tu rutina y le llega a tu coach. Para anotar lo que hiciste hoy, usá «Entrené hoy».", food_tab_recent: "Recientes", food_recent_hint: "Un toque lo agrega con la misma porción.", btn_confirm: "Confirmar", undo_date_del: "Fecha borrada", oracle_offline: "Sin conexión: el análisis necesita internet. Todo lo demás de la app funciona sin señal.", al_log_sub_first: "Anotá lo que hiciste en cada serie.", al_log_sub: "Precargado con tu última vez: cambiá lo que hiciste distinto.",
                 al_log_add_set: "+ serie", al_log_rm_set: "− serie", al_log_min: "min",
                 al_log_rpe: "¿QUÉ TAN DURO FUE?", al_log_sec: "seg", coach_since: "Alumno desde el {date}", al_rpe_6: "Fácil", al_rpe_7: "Moderado", al_rpe_8: "Duro", al_rpe_9: "Muy duro", al_rpe_10: "Al límite",
                 al_log_note_ph: "Nota para tu coach (opcional)", al_log_save: "Guardar entrenamiento", al_log_quick: "Solo marcar que entrené", al_trained_edit: "Registrado hoy · editar",
@@ -3134,7 +3147,7 @@
                 coach_sessions_title: "CLIENT ACTIVITY",
                 coach_no_sessions: "The client hasn't logged workouts yet",
                 coach_sessions_summary: "🔥 {w} this week · {t} in the last 30 days",
-                al_log_title: "Log your workout", rt_plan_box: "Your plan: create, import and why this routine", home_in_progress: "IN PROGRESS", home_continue: "KEEP TRAINING →", home_sets_done: "{n} of {t} sets done", al_adjust_btn: "Adjust my routine", al_adjust_done: "Done", al_adjust_hint: "This changes your routine and your coach sees it. To log what you did today, use “I trained today”.", food_tab_recent: "Recent", food_recent_hint: "One tap adds it with the same portion.", al_log_sub_first: "Write down what you did in each set.", al_log_sub: "Prefilled with your last time: change what you did differently.",
+                al_log_title: "Log your workout", rt_plan_box: "Your plan: create, import and why this routine", home_in_progress: "IN PROGRESS", home_continue: "KEEP TRAINING →", home_sets_done: "{n} of {t} sets done", al_adjust_btn: "Adjust my routine", al_adjust_done: "Done", al_adjust_hint: "This changes your routine and your coach sees it. To log what you did today, use “I trained today”.", food_tab_recent: "Recent", food_recent_hint: "One tap adds it with the same portion.", btn_confirm: "Confirm", undo_date_del: "Date removed", oracle_offline: "You’re offline: the analysis needs internet. Everything else in the app works without signal.", al_log_sub_first: "Write down what you did in each set.", al_log_sub: "Prefilled with your last time: change what you did differently.",
                 al_log_add_set: "+ set", al_log_rm_set: "− set", al_log_min: "min",
                 al_log_rpe: "HOW HARD WAS IT?", al_log_sec: "sec", coach_since: "Client since {date}", al_rpe_6: "Easy", al_rpe_7: "Moderate", al_rpe_8: "Hard", al_rpe_9: "Very hard", al_rpe_10: "Max effort",
                 al_log_note_ph: "Note for your coach (optional)", al_log_save: "Save workout", al_log_quick: "Just mark that I trained", al_trained_edit: "Logged today · edit",
@@ -3575,7 +3588,7 @@
                 coach_sessions_title: "ATIVIDADE DO ALUNO",
                 coach_no_sessions: "O aluno ainda não registrou treinos",
                 coach_sessions_summary: "🔥 {w} esta semana · {t} nos últimos 30 dias",
-                al_log_title: "Registre seu treino", rt_plan_box: "Seu plano: criar, importar e por que esta rotina", home_in_progress: "EM ANDAMENTO", home_continue: "CONTINUAR TREINANDO →", home_sets_done: "{n} de {t} séries feitas", al_adjust_btn: "Ajustar minha rotina", al_adjust_done: "Pronto", al_adjust_hint: "Isso muda a sua rotina e chega ao seu coach. Para anotar o que você fez hoje, use “Treinei hoje”.", food_tab_recent: "Recentes", food_recent_hint: "Um toque adiciona com a mesma porção.", al_log_sub_first: "Anote o que você fez em cada série.", al_log_sub: "Preenchido com a sua última vez: mude o que fez diferente.",
+                al_log_title: "Registre seu treino", rt_plan_box: "Seu plano: criar, importar e por que esta rotina", home_in_progress: "EM ANDAMENTO", home_continue: "CONTINUAR TREINANDO →", home_sets_done: "{n} de {t} séries feitas", al_adjust_btn: "Ajustar minha rotina", al_adjust_done: "Pronto", al_adjust_hint: "Isso muda a sua rotina e chega ao seu coach. Para anotar o que você fez hoje, use “Treinei hoje”.", food_tab_recent: "Recentes", food_recent_hint: "Um toque adiciona com a mesma porção.", btn_confirm: "Confirmar", undo_date_del: "Data removida", oracle_offline: "Sem conexão: a análise precisa de internet. Todo o resto do app funciona sem sinal.", al_log_sub_first: "Anote o que você fez em cada série.", al_log_sub: "Preenchido com a sua última vez: mude o que fez diferente.",
                 al_log_add_set: "+ série", al_log_rm_set: "− série", al_log_min: "min",
                 al_log_rpe: "QUÃO PESADO FOI?", al_log_sec: "seg", coach_since: "Aluno desde {date}", al_rpe_6: "Fácil", al_rpe_7: "Moderado", al_rpe_8: "Pesado", al_rpe_9: "Muito pesado", al_rpe_10: "No limite",
                 al_log_note_ph: "Nota para o seu coach (opcional)", al_log_save: "Salvar treino", al_log_quick: "Só marcar que treinei", al_trained_edit: "Registrado hoje · editar",
@@ -5774,6 +5787,34 @@
         function fmt(n) { return Math.round(n).toLocaleString(appLocale()) }
         // Aviso con "Deshacer" para lo que se borra de un toque (dura 5 s).
         let _undoTimer = null;
+        // Confirmación propia: confirm() del navegador sale, en la app instalada, con otro estilo y el
+        // dominio del sitio. Devuelve una promesa (true = confirmó). Tocar afuera, Escape o el botón
+        // atrás de Android (que toca afuera de la ventana de arriba) cancelan.
+        function bmConfirm(msg, opts) {
+            opts = opts || {};
+            return new Promise((resolve) => {
+                const prev = document.activeElement;
+                let done = false;
+                const onKey = (e) => { if (e.key === 'Escape') finish(false); };
+                const finish = (v) => {
+                    if (done) return; done = true;
+                    ov.remove(); document.removeEventListener('keydown', onKey);
+                    try { if (prev && prev.focus && prev.isConnected) prev.focus(); } catch { }
+                    resolve(v);
+                };
+                const ov = h('div', { className: 'bm-confirm', role: 'alertdialog', 'aria-modal': 'true', onclick: (e) => { if (e.target === ov) finish(false); } });
+                const card = h('div', { className: 'bm-confirm-card' });
+                card.appendChild(h('p', { className: 'bm-confirm-msg' }, String(msg || '')));
+                const row = h('div', { className: 'bm-confirm-row' });
+                const no = h('button', { className: 'btn btn-secondary', onclick: () => finish(false) }, t('btn_cancel'));
+                const yes = h('button', { className: 'btn ' + (opts.danger === false ? 'btn-primary' : 'btn-danger'), onclick: () => finish(true) }, opts.ok || t('btn_confirm'));
+                row.appendChild(no); row.appendChild(yes);
+                card.appendChild(row); ov.appendChild(card);
+                document.body.appendChild(ov);
+                document.addEventListener('keydown', onKey);
+                setTimeout(() => { try { no.focus({ preventScroll: true }); } catch { } }, 30);
+            });
+        }
         function undoBar(msg, onUndo) {
             const old = $('undo-bar'); if (old) old.remove();
             clearTimeout(_undoTimer);
@@ -7053,15 +7094,17 @@
                 if (btn) btn.disabled = !(onbData.name && onbData.age && onbData.weight && onbData.height && onbData.country && onbData.sex);
             };
 
+            // Rótulo fijo arriba de cada campo (el ejemplo adentro desaparecía al escribir)
+            const field = (lbl, el) => h('label', { className: 'onb-field' }, h('span', { className: 'onb-field-lbl' }, lbl), el);
             const inputs = [
                 { ph: t('onb_name_ph'), key: 'name', type: 'text', im: 'text' },
                 { ph: t('onb_age_ph'), key: 'age', type: 'number', im: 'numeric' }
             ];
             inputs.forEach(({ ph, key, type, im }) => {
-                s.appendChild(h('input', {
-                    className: 'onb-input', type, inputmode: im, placeholder: ph, value: onbData[key] || '',
+                s.appendChild(field(ph, h('input', {
+                    className: 'onb-input', type, inputmode: im, value: onbData[key] || '', autocomplete: key === 'name' ? 'given-name' : 'off',
                     oninput: e => { onbData[key] = e.target.value; checkNext(); }
-                }));
+                })));
             });
             // En inglés se puede cargar en libras y pies (EE.UU. arranca así). Se guarda en kg y cm.
             const showUnits = state.lang === 'en';
@@ -7077,21 +7120,21 @@
             }
             const num = (v) => parseFloat(String(v).replace(',', '.'));
             if (!imp) {
-                s.appendChild(h('input', { className: 'onb-input', type: 'number', inputmode: 'decimal', placeholder: t('onb_weight_ph'), value: onbData.weight || '',
-                    oninput: e => { onbData.weight = e.target.value; checkNext(); } }));
-                s.appendChild(h('input', { className: 'onb-input', type: 'number', inputmode: 'numeric', placeholder: t('onb_height_ph'), value: onbData.height || '',
-                    oninput: e => { onbData.height = e.target.value; checkNext(); } }));
+                s.appendChild(field(t('onb_weight_ph'), h('input', { className: 'onb-input', type: 'number', inputmode: 'decimal', value: onbData.weight || '',
+                    oninput: e => { onbData.weight = e.target.value; checkNext(); } })));
+                s.appendChild(field(t('onb_height_ph'), h('input', { className: 'onb-input', type: 'number', inputmode: 'numeric', value: onbData.height || '',
+                    oninput: e => { onbData.height = e.target.value; checkNext(); } })));
             } else {
                 const lb = onbData.weight ? Math.round(num(onbData.weight) / KG_PER_LB) : '';
-                s.appendChild(h('input', { className: 'onb-input', type: 'number', inputmode: 'decimal', placeholder: t('onb_weight_ph_lb'), value: lb,
-                    oninput: e => { const v = num(e.target.value); onbData.weight = v > 0 ? String(Math.round(v * KG_PER_LB * 100) / 100) : ''; checkNext(); } }));
+                s.appendChild(field(t('onb_weight_ph_lb'), h('input', { className: 'onb-input', type: 'number', inputmode: 'decimal', value: lb,
+                    oninput: e => { const v = num(e.target.value); onbData.weight = v > 0 ? String(Math.round(v * KG_PER_LB * 100) / 100) : ''; checkNext(); } })));
                 const inch = onbData.height ? Math.round(num(onbData.height) / 2.54) : 0;
                 const hRow = h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' } });
-                const ftIn = h('input', { className: 'onb-input', type: 'number', inputmode: 'numeric', placeholder: t('onb_height_ft_ph'), value: inch ? Math.floor(inch / 12) : '' });
-                const inIn = h('input', { className: 'onb-input', type: 'number', inputmode: 'numeric', placeholder: t('onb_height_in_ph'), value: inch ? inch % 12 : '' });
+                const ftIn = h('input', { className: 'onb-input', type: 'number', inputmode: 'numeric', value: inch ? Math.floor(inch / 12) : '' });
+                const inIn = h('input', { className: 'onb-input', type: 'number', inputmode: 'numeric', value: inch ? inch % 12 : '' });
                 const setH = () => { const f = num(ftIn.value) || 0, i = num(inIn.value) || 0; onbData.height = f > 0 ? String(Math.round((f * 12 + i) * 2.54)) : ''; checkNext(); };
                 ftIn.oninput = setH; inIn.oninput = setH;
-                hRow.appendChild(ftIn); hRow.appendChild(inIn);
+                hRow.appendChild(field(t('onb_height_ft_ph'), ftIn)); hRow.appendChild(field(t('onb_height_in_ph'), inIn));
                 s.appendChild(hRow);
             }
 
@@ -7107,7 +7150,7 @@
                 });
                 cSel.appendChild(grp);
             });
-            s.appendChild(cSel);
+            s.appendChild(field(t('prof_country'), cSel));
             s.appendChild(h('p', { className: 'label', style: { marginTop: '12px' } }, t('onb_sex')));
             s.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text3)', margin: '-4px 0 8px' } }, t('onb_sex_hint')));
             const row = h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' } });
@@ -7273,7 +7316,7 @@
                     const row = h('div', { style: { display: 'flex', gap: '6px', alignItems: 'center' } });
 
                     // Exercise name (label)
-                    row.appendChild(h('span', { style: { flex: 1, fontSize: '12px', fontWeight: 600, color: 'var(--text2)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, ex.name));
+                    row.appendChild(h('span', { style: { flex: 1, minWidth: 0, fontSize: '12px', fontWeight: 600, color: 'var(--text2)', overflowWrap: 'anywhere' } }, ex.name));
 
                     // Sets input
                     const si = h('input', {
@@ -8612,7 +8655,7 @@
                 const rowEls = [];
                 const refreshPlaceholders = () => rowEls.forEach(({ kgInp, repsInp }, i) => {
                     const r = refFor(i);
-                    kgInp.placeholder = r.kg !== '' ? String(r.kg) : state.unit;
+                    kgInp.placeholder = r.kg !== '' && !isNaN(Number(r.kg)) ? fmtKg(r.kg) : (r.kg !== '' ? String(r.kg) : state.unit);
                     repsInp.placeholder = r.reps !== '' ? String(r.reps) : (String(ex.reps || '') || 'reps');
                 });
 
@@ -9122,7 +9165,10 @@
             head.appendChild(h('span', {}, icon));
             head.appendChild(h('span', { className: 'ex-row-name' }, ex.name));
             head.appendChild(h('span', { className: 'ex-row-kind ' + ex.kind }, ex.kind === 'cardio' ? t('ex_kind_cardio') : t('ex_kind_strength')));
-            head.appendChild(h('button', { className: 'ex-row-del', onclick: () => { day.exercises.splice(exIdx, 1); renderRoutines(); } }, '✕'));
+            head.appendChild(h('button', { className: 'ex-row-del', 'aria-label': t('btn_delete') + ': ' + (ex.name || ''), onclick: () => {
+                const [gone] = day.exercises.splice(exIdx, 1); renderRoutines();
+                undoBar(t('undo_ex_del'), () => { if (!routineCreator.open) return; day.exercises.splice(Math.min(exIdx, day.exercises.length), 0, gone); renderRoutines(); });
+            } }, '✕'));
             block.appendChild(head);
 
             const fields = h('div', { className: 'ex-row-fields' });
@@ -9315,9 +9361,9 @@
                 hc.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text3)', marginBottom: '8px', lineHeight: 1.5 } }, t('coach_edit_sub')));
                 if (routineCreator.intake) {
                     const ib = intakeToBase(routineCreator.intake);
-                    hc.appendChild(h('button', { className: 'btn btn-secondary btn-full btn-sm', style: { marginBottom: '8px' }, onclick: () => {
+                    hc.appendChild(h('button', { className: 'btn btn-secondary btn-full btn-sm', style: { marginBottom: '8px' }, onclick: async () => {
                         const goalTxt = t(BASE_GOALS.find(x => x[0] === ib.goal)[1]), levelTxt = t(BASE_LEVELS.find(x => x[0] === ib.level)[1]);
-                        if (!confirm(t('cb_confirm').replace('{goal}', goalTxt).replace('{level}', levelTxt).replace('{days}', ib.days === 1 ? t('n_day_one') : t('n_days').replace('{n}', ib.days)))) return;
+                        if (!(await bmConfirm(t('cb_confirm').replace('{goal}', goalTxt).replace('{level}', levelTxt).replace('{days}', ib.days === 1 ? t('n_day_one') : t('n_days').replace('{n}', ib.days)), { danger: false }))) return;
                         routineCreator.plan = coachBasePlan(ib.goal, ib.level, ib.days);
                         routineCreator.days = routineCreator.plan.length;
                         flash('⚡ ' + t('cb_done_edit'));
@@ -9342,7 +9388,7 @@
                 }, t('add_exercise_btn')));
                 if (routineCreator.editId && routineCreator.plan.length > 1) c.appendChild(h('button', {
                     className: 'btn btn-secondary btn-sm', style: { marginTop: '6px', width: '100%', color: 'var(--red)' },
-                    onclick: () => { if (day.exercises.length && !confirm(t('coach_edit_del_day'))) return; routineCreator.plan.splice(dIdx, 1); routineCreator.days = routineCreator.plan.length; renderRoutines(); }
+                    onclick: async () => { if (day.exercises.length && !(await bmConfirm(t('coach_edit_del_day')))) return; routineCreator.plan.splice(dIdx, 1); routineCreator.days = routineCreator.plan.length; renderRoutines(); }
                 }, t('coach_edit_del_day_btn')));
 
                 v.appendChild(c);
@@ -9812,7 +9858,11 @@
                 const chips = h('div', { className: 'focus-pills', style: { marginTop: '10px' } });
                 d.starts.slice(0, 6).forEach(x => chips.appendChild(h('button', {
                     className: 'focus-pill', title: t('cyc_del'),
-                    onclick: () => { const n = cycleData(); n.starts = n.starts.filter(y => y !== x); saveCycle(n); renderProfile(); }
+                    onclick: () => {
+                        const n = cycleData(); const before = n.starts.slice();
+                        n.starts = n.starts.filter(y => y !== x); saveCycle(n); renderProfile();
+                        undoBar(t('undo_date_del'), () => { const m = cycleData(); m.starts = before; saveCycle(m); if (state.tab === 'profile') renderProfile(); });
+                    }
                 }, perfDate(x) + ' ✕')));
                 c.appendChild(chips);
             }
@@ -9823,8 +9873,8 @@
             c.appendChild(lab);
             c.appendChild(h('p', { className: 'cyc-note' }, t('cyc_edu')));
             c.appendChild(h('p', { className: 'cyc-note' }, t('cyc_private')));
-            c.appendChild(h('button', { className: 'btn btn-secondary btn-sm btn-full', style: { marginTop: '8px' }, onclick: () => {
-                if (!confirm(t('cyc_off_confirm'))) return;
+            c.appendChild(h('button', { className: 'btn btn-secondary btn-sm btn-full', style: { marginTop: '8px' }, onclick: async () => {
+                if (!(await bmConfirm(t('cyc_off_confirm')))) return;
                 saveCycle({ on: false, starts: [], noBleed: false, snooze: null }); renderProfile();
             } }, t('cyc_off_btn')));
             return c;
@@ -9907,10 +9957,10 @@
             }, t('focus_' + k))));
             return row;
         }
-        function applyRoutineFocus(k) {
+        async function applyRoutineFocus(k) {
             const u = state.user; if (!u) return;
             if (routineHasData(state.routineSession)) { flash(t('rup_busy'), 'var(--orange)'); return; }
-            if (!confirm(t('focus_warn'))) return;
+            if (!(await bmConfirm(t('focus_warn'), { danger: false }))) return;
             u.routinePlanPrev = { plan: u.routinePlan, gen: u.routinePlanGen || 1, date: todayStr(), focus: u.focus || 'balanced' };
             u.focus = k;
             u.routinePlan = selectWorkoutPlan(u.days, u.level, u.goal, k).plan;
@@ -10929,8 +10979,8 @@
             openCardioSheet(draft, 'timer');
         }
         // Tirar el cronómetro sin guardar (por ejemplo, si quedó corriendo de más y prefiere cargarlo a mano)
-        function discardCardio() {
-            if (state.cardioTimer > 60 && !confirm(t('cardio_discard_confirm'))) return;
+        async function discardCardio() {
+            if (state.cardioTimer > 60 && !(await bmConfirm(t('cardio_discard_confirm')))) return;
             state.cardioRunning = false; clearInterval(state.cardioInterval); state.cardioInterval = null;
             state.cardioTimer = 0; state.cardioStartTime = 0;
             saveCardioRun(); renderCardio();
@@ -11055,8 +11105,8 @@
                 }
                 later.forEach((m, i) => setTimeout(() => flash(m, 'var(--accent)'), 1900 * (i + 1)));
             };
-            const del = () => {
-                if (!confirm(t('cardio_delete_confirm'))) return;
+            const del = async () => {
+                if (!(await bmConfirm(t('cardio_delete_confirm')))) return;
                 state.cardioSessions = state.cardioSessions.filter(x => x !== s);
                 saveCardio(); close(); renderCardio();
                 flash(t('cardio_deleted'), 'var(--orange)');
@@ -11139,7 +11189,7 @@
             c.appendChild(h('button', { className: 'btn btn-primary btn-full', onclick: () => startRunSession(rp.id, next.week, next.day) }, (rpLocked(next.week) ? '🔒 ' : '') + t('rplan_go')));
             c.appendChild(h('div', { className: 'rp-links' },
                 h('button', { className: 'rp-link', onclick: () => openRunPlanView(rp.id) }, t('rplan_view')),
-                h('button', { className: 'rp-link', onclick: () => { if (confirm(t('rplan_quit_confirm'))) { saveRunPlan(null); renderCardio(); } } }, t('rplan_quit'))));
+                h('button', { className: 'rp-link', onclick: async () => { if ((await bmConfirm(t('rplan_quit_confirm')))) { saveRunPlan(null); renderCardio(); } } }, t('rplan_quit'))));
             return c;
         }
 
@@ -11242,7 +11292,7 @@
                     const at = runSegmentAt(x.segs, rgElapsed());
                     if (!at.done) { x.start -= at.left * 1000; saveRunGuided(); rgTick(); }
                 } }, '⏭ ' + t('rplan_skip')),
-                h('button', { className: 'rg-btn', onclick: () => { if (confirm(t('rplan_finish_confirm'))) rgFinish(false); } }, '⏹ ' + t('rplan_finish'))));
+                h('button', { className: 'rg-btn', onclick: async () => { if ((await bmConfirm(t('rplan_finish_confirm'), { danger: false }))) rgFinish(false); } }, '⏹ ' + t('rplan_finish'))));
             ov.appendChild(h('p', { className: 'rg-tip' }, t('rplan_screen')));
             g.el = el;
             document.body.appendChild(ov);
@@ -11774,7 +11824,7 @@
             card.appendChild(h('p', { className: 'bm-note', style: { marginTop: '6px' } }, t('pg_share_note')));
             const btns = h('div', { style: { display: 'flex', gap: '8px', marginTop: '12px' } });
             btns.appendChild(h('button', { className: 'btn btn-danger', style: { flex: 1 }, onclick: async () => {
-                if (!confirm(t('pg_del_confirm'))) return;
+                if (!(await bmConfirm(t('pg_del_confirm')))) return;
                 try { await ProgressPhotos.del(rightId); } catch { }
                 close(); onChange && onChange();
             } }, t('pg_delete')));
@@ -12105,8 +12155,8 @@
             card.appendChild(act);
 
             const delBtn = h('button', {
-                className: 'btn btn-secondary btn-full', style: { color: 'var(--red)', marginTop: '12px', borderStyle: 'dashed' }, onclick: () => {
-                    if (confirm(t('stats_del_sess'))) {
+                className: 'btn btn-secondary btn-full', style: { color: 'var(--red)', marginTop: '12px', borderStyle: 'dashed' }, onclick: async () => {
+                    if ((await bmConfirm(t('stats_del_sess')))) {
                         state.sessions = state.sessions.filter(s => s.id !== sess.id);
                         saveSessions();
                         flash(t('stats_sess_del'));
@@ -12707,8 +12757,8 @@
                 }
             }, ico('upload'), ' ' + t('prof_import')));
             ac.appendChild(h('button', {
-                className: 'btn btn-danger btn-full', onclick: () => {
-                    if (confirm(t('prof_reset_msg'))) {
+                className: 'btn btn-danger btn-full', onclick: async () => {
+                    if ((await bmConfirm(t('prof_reset_msg')))) {
                         localStorage.clear(); location.reload();
                     }
                 }
@@ -15793,7 +15843,7 @@
 
             const foot = h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px' } });
             foot.appendChild(h('p', { style: { fontSize: '11px', color: total >= goal ? 'var(--accent)' : 'var(--text3)' } }, total >= goal ? t('water_done') : (pct + '% ' + t('water_of_goal'))));
-            if (total > 0) foot.appendChild(h('button', { style: { background: 'none', border: 'none', color: 'var(--text3)', fontSize: '11px', cursor: 'pointer', textDecoration: 'underline', padding: 0 }, onclick: undoLastWater }, t('water_undo')));
+            if (total > 0) foot.appendChild(h('button', { style: { background: 'none', border: 'none', color: 'var(--text3)', fontSize: '11px', cursor: 'pointer', textDecoration: 'underline', padding: '10px 6px', minHeight: '40px' }, onclick: undoLastWater }, t('water_undo')));
             card.appendChild(foot);
 
             container.appendChild(card);
@@ -16627,7 +16677,7 @@
                 h('div', { style: { display: 'flex', gap: '8px', marginTop: '6px' } },
                     h('button', { className: 'btn btn-secondary', style: { flex: 1 }, onclick: close }, t('fv_cancel')),
                     h('button', { className: 'btn btn-primary', style: { flex: 2 }, onclick: save }, o.review ? t('fe_save_add') : t('fe_save'))),
-                o.onDelete ? h('button', { className: 'btn btn-sm', style: { width: '100%', marginTop: '8px', background: 'none', color: 'var(--red)', border: 'none' }, onclick: () => { if (confirm(t('food_del_confirm').replace('{name}', food.name || ''))) { close(); o.onDelete(); } } }, t('fe_delete')) : null);
+                o.onDelete ? h('button', { className: 'btn btn-sm', style: { width: '100%', marginTop: '8px', background: 'none', color: 'var(--red)', border: 'none' }, onclick: async () => { if ((await bmConfirm(t('food_del_confirm').replace('{name}', food.name || '')))) { close(); o.onDelete(); } } }, t('fe_delete')) : null);
             ov.appendChild(card);
             ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
             document.body.appendChild(ov);
@@ -16823,12 +16873,17 @@
                 for (const s of dbFoodKeys(f)) { if (s === n) sc = Math.max(sc, 4); else if (s.startsWith(n) || s.includes(' ' + n)) sc = Math.max(sc, 3); else if (s.includes(n)) sc = Math.max(sc, 2); }
                 if (sc && normFoodQ(dbFoodName(f)).startsWith(n)) sc += 0.5;   // primero lo que se llama así
                 return [sc, f];
-            }).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 40).map((x) => x[1]);
+            }).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0])
+                .filter((x, _i, all) => x[0] >= 3 || all[0][0] < 3)   // con palabras que empiezan así, sin las que solo la contienen
+                .slice(0, 40).map((x) => x[1]);
         }
         // Sin conexión y sin copia de la base: busca en los alimentos de la pestaña "Saludables"
         function searchHealthyFoods(q) {
             const n = normFoodQ(q);
-            return HEALTHY_FOODS.filter((f) => [f.name, f.en, f.pt].some((x) => normFoodQ(x).includes(n))).slice(0, 8)
+            const atStart = (x) => { const s = normFoodQ(x); return s.startsWith(n) || s.includes(' ' + n); };
+            const hits = HEALTHY_FOODS.filter((f) => [f.name, f.en, f.pt].some((x) => normFoodQ(x).includes(n)));
+            const best = hits.filter((f) => [f.name, f.en, f.pt].some(atStart));
+            return (best.length ? best : hits).slice(0, 8)
                 .map((f) => ({ k: f.id, n: f.name, ne: f.en, np: f.pt, i: f.icon, kcal: f.kcal, p: f.protein, c: f.carbs, f: f.fat, hf: f }));
         }
         function openDbFood(f) {
@@ -17180,6 +17235,7 @@
 
             renderOracleLoading();
             try {
+                if (navigator.onLine === false) { const er = new Error(t('oracle_offline')); er.offline = true; throw er; }
                 if (noBackendInProd()) throw new Error(t('lic_no_server'));
                 // Workers AI (gratis) con el token de licencia; el Worker arma el pedido con los hallazgos
                 const payload = Object.assign({ token: localStorage.getItem('bm-license') || '' }, data);
@@ -17195,7 +17251,9 @@
                 localStorage.setItem('bm-oracle-cache', JSON.stringify({ v: 2, lang: state.lang, ts: Date.now(), insights }));
                 renderOracleInsights(insights);
             } catch (e) {
-                renderOracleBody(h('p', { style: { color: 'var(--red)', textAlign: 'center', padding: '20px', fontSize: '13px' } }, '⚠️ ' + (e.message || t('oracle_fail'))));
+                // Sin señal (o el pedido ni salió): no es un error del servidor, y el resto de la app anda igual
+                const off = e.offline || navigator.onLine === false || e.name === 'TypeError';
+                renderOracleBody(h('p', { style: { color: off ? 'var(--text2)' : 'var(--red)', textAlign: 'center', padding: '20px', fontSize: '13px', lineHeight: 1.5 } }, (off ? '📡 ' + t('oracle_offline') : '⚠️ ' + (e.message || t('oracle_fail')))));
             }
         }
 
@@ -17697,8 +17755,8 @@
         function coachLinkedCard(r) {
             const c = h('div', { className: 'card fade-in perf-card' });
             c.appendChild(h('p', { className: 'label' }, t('coach_card_title').replace('{name}', r.coach.brandName || r.coach.coachName || 'Coach')));
-            const unlinkBtn = () => h('button', { className: 'btn btn-secondary btn-sm', onclick: () => {
-                if (!confirm(t('coach_unlink_confirm'))) return;
+            const unlinkBtn = () => h('button', { className: 'btn btn-secondary btn-sm', onclick: async () => {
+                if (!(await bmConfirm(t('coach_unlink_confirm')))) return;
                 delete r.coach; saveRoutines(); setPlanPref(null); renderRoutines();
             } }, t('coach_card_unlink'));
             // El coach le cambió el link: hasta que pegue el nuevo, lo que entrena queda guardado acá
@@ -17922,7 +17980,7 @@
                 h('b', {}, t('an_current') + ' · ' + relativeTime(ann.at) + ': '), ann.text, ' ',
                 h('a', { href: '#', style: { color: 'var(--red)', fontWeight: 700 }, onclick: async (e) => {
                     e.preventDefault();
-                    if (!confirm(t('an_delete_confirm'))) return;
+                    if (!(await bmConfirm(t('an_delete_confirm')))) return;
                     try { await api('PUT', '/api/coach/config', { announce: null }); state.coachCfg.announce = null; flash(t('an_deleted')); renderRoutines(); }
                     catch (er) { flash('⚠️ ' + er.message, 'var(--red)'); }
                 } }, t('an_delete'))));
@@ -18402,7 +18460,7 @@
             if (paid.length) {
                 c.appendChild(h('p', { className: 'label', style: { marginTop: '12px' } }, t('bl_history')));
                 paid.slice(0, 6).forEach(pp => c.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text2)', padding: '3px 0' } }, '✓ ' + shortDate(pp.date) + (pp.amount != null ? ' · ' + money(pp.amount) : ''))));
-                c.appendChild(h('button', { className: 'btn btn-secondary btn-sm', style: { marginTop: '6px' }, onclick: () => { if (confirm(t('bl_undo_confirm'))) save({ billing_undo: true }, t('bl_undo_done')); } }, t('bl_undo')));
+                c.appendChild(h('button', { className: 'btn btn-secondary btn-sm', style: { marginTop: '6px' }, onclick: async () => { if ((await bmConfirm(t('bl_undo_confirm'), { danger: false }))) save({ billing_undo: true }, t('bl_undo_done')); } }, t('bl_undo')));
             }
             c.appendChild(h('p', { style: { fontSize: '11px', color: 'var(--text3)', marginTop: '10px', lineHeight: 1.4 } }, t('bl_private')));
             v.appendChild(c);
@@ -18441,7 +18499,7 @@
                 await save({ billing: { amount: a > 0 ? a : null, period, due: due.value, note: note.value.trim(), on } }, t('bl_saved'));
             } }, t('bl_save')));
             if (b) card.appendChild(h('button', { className: 'btn btn-secondary btn-full', style: { marginTop: '8px', color: 'var(--red)' }, onclick: async () => {
-                if (!confirm(t('bl_delete_confirm'))) return;
+                if (!(await bmConfirm(t('bl_delete_confirm')))) return;
                 ov.remove();
                 await save({ billing: null }, t('bl_deleted'));
             } }, t('bl_delete')));
@@ -18885,7 +18943,7 @@
             } }, t('ev_save'));
             card.appendChild(save);
             if (!isNew) card.appendChild(h('button', { className: 'btn btn-secondary btn-full', style: { marginTop: '8px', color: 'var(--red)' }, onclick: async () => {
-                if (!confirm(t('ev_delete_confirm').replace('{c}', ev.cycle))) return;
+                if (!(await bmConfirm(t('ev_delete_confirm').replace('{c}', ev.cycle)))) return;
                 try {
                     await api('DELETE', '/api/routines/' + routine.id + '/evals/' + ev.cycle);
                     ov.remove();
@@ -19073,7 +19131,7 @@
                         box.appendChild(h('p', { style: { fontSize: '11px', color: 'var(--orange)', fontWeight: 700, marginTop: '4px' } }, t('vd_waiting')));
                     }
                     box.appendChild(h('button', { className: 'btn btn-secondary btn-sm', style: { marginTop: '6px' }, onclick: async () => {
-                        if (!confirm(t('vd_delete_confirm'))) return;
+                        if (!(await bmConfirm(t('vd_delete_confirm')))) return;
                         try { await apiDeleteShareVideo(token, vd.id); list = list.filter(x => x.id !== vd.id); if (onChange) onChange(list); draw(); }
                         catch (e) { flash('⚠️ ' + e.message, 'var(--red)'); }
                     } }, t('vd_delete')));
@@ -19337,7 +19395,7 @@
             document.body.appendChild(ov);
         }
         function reportLink(label, o) {
-            return h('button', { style: { background: 'none', border: 'none', color: 'var(--text3)', fontSize: '12px', textDecoration: 'underline', padding: '8px 0 0', cursor: 'pointer' }, onclick: () => openReportSheet(o) }, label);
+            return h('button', { style: { background: 'none', border: 'none', color: 'var(--text3)', fontSize: '12px', textDecoration: 'underline', padding: '10px 0', minHeight: '40px', cursor: 'pointer' }, onclick: () => openReportSheet(o) }, label);
         }
 
         // ── El alumno deja a su coach y borra sus datos del servidor ──
@@ -19362,7 +19420,7 @@
             } catch { }
         }
         function leaveCoachLink(token, coachName, onDone) {
-            return h('button', { style: { background: 'none', border: 'none', color: 'var(--text3)', fontSize: '12px', textDecoration: 'underline', padding: '8px 0 0', cursor: 'pointer', display: 'block', margin: '0 auto' }, onclick: () => openLeaveCoachSheet(token, coachName, onDone) }, t('lv_btn'));
+            return h('button', { style: { background: 'none', border: 'none', color: 'var(--text3)', fontSize: '12px', textDecoration: 'underline', padding: '10px 0', minHeight: '40px', cursor: 'pointer', display: 'block', margin: '0 auto' }, onclick: () => openLeaveCoachSheet(token, coachName, onDone) }, t('lv_btn'));
         }
         function openLeaveCoachSheet(token, coachName, onDone) {
             const ov = h('div', { className: 'rup-overlay', onclick: (e) => { if (e.target === ov) ov.remove(); } });
@@ -19456,8 +19514,8 @@
                     } }, t('sp_unblock'));
                     wrap.appendChild(ub);
                 }
-                wrap.appendChild(h('button', { style: { background: 'none', border: 'none', color: 'var(--text3)', fontSize: '12px', textDecoration: 'underline', padding: '2px 0 0', cursor: 'pointer', display: 'block' }, onclick: async () => {
-                    if (!confirm(t('sp_remove_confirm').replace('{name}', name))) return;
+                wrap.appendChild(h('button', { style: { background: 'none', border: 'none', color: 'var(--text3)', fontSize: '12px', textDecoration: 'underline', padding: '10px 0', minHeight: '40px', cursor: 'pointer', display: 'block' }, onclick: async () => {
+                    if (!(await bmConfirm(t('sp_remove_confirm').replace('{name}', name)))) return;
                     try { const res = await api('DELETE', '/api/routines/' + routine.id + '/premium'); setSeats(res); flash(t(res.freed ? 'sp_removed_free' : 'sp_removed_used')); await refresh(); }
                     catch (e) { flash('⚠️ ' + e.message, 'var(--red)'); }
                 } }, t('sp_remove')));
@@ -19943,7 +20001,7 @@
             if (!isNew) {
                 card.appendChild(h('button', { className: 'btn btn-secondary btn-full', style: { marginTop: '8px' }, onclick: () => openReviewImage(rv, routine.alumno_name, routine.coach_name) }, '📸 ' + t('rv_image')));
                 card.appendChild(h('button', { className: 'btn btn-secondary btn-full', style: { marginTop: '8px', color: 'var(--red)' }, onclick: async () => {
-                    if (!confirm(t('rv_delete_confirm'))) return;
+                    if (!(await bmConfirm(t('rv_delete_confirm')))) return;
                     try { await api('DELETE', '/api/routines/' + routine.id + '/review'); ov.remove(); await openStudentDetail(routine.id); }
                     catch (e) { flash('⚠️ ' + e.message, 'var(--red)'); }
                 } }, t('rv_delete')));
@@ -20399,7 +20457,7 @@
             head.appendChild(h('button', { className: 'btn btn-primary btn-sm btn-full', style: { marginTop: '8px' }, onclick: () => openCoachRoutineEditor(routine) }, ico('pencil'), ' ' + t('coach_edit_btn')));
             head.appendChild(seatBlock(routine));
             head.appendChild(reportLink(t('rp_btn_alumno'), { about: 'alumno', routineId: routine.id }));
-            head.appendChild(h('button', { style: { background: 'none', border: 'none', color: 'var(--text3)', fontSize: '12px', textDecoration: 'underline', padding: '8px 0 0', cursor: 'pointer', display: 'block' }, onclick: () => openNewLinkSheet(routine) }, t('nl_btn')));
+            head.appendChild(h('button', { style: { background: 'none', border: 'none', color: 'var(--text3)', fontSize: '12px', textDecoration: 'underline', padding: '10px 0', minHeight: '40px', cursor: 'pointer', display: 'block' }, onclick: () => openNewLinkSheet(routine) }, t('nl_btn')));
             if (!routine.seat && (routine.premium_count || (Array.isArray(routine.premium_codes) && routine.premium_codes.length))) {
                 head.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--orange)', fontWeight: 700, marginTop: '8px' } }, t('coach_has_premium')));
             }
