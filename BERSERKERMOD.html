@@ -100,7 +100,8 @@
             --mint: #55EFC4;
             --text: #F5F5F7;
             --text2: #A1A1A6;
-            --text3: #636366;
+            --text3: #8E8E93;
+            --on-accent: #0A0A0B;
             --border: #2C2C2E;
             --radius: 14px;
             /* Superficies que antes eran colores fijos */
@@ -130,7 +131,8 @@
             --mint: #0A7C66;
             --text: #15161A;
             --text2: #4A4D55;
-            --text3: #7B7F88;
+            --text3: #5F636B;
+            --on-accent: #FFFFFF;
             --border: #E1E3E8;
             --rest-bg: #FFFFFF;
             --bm-base: #E3E5EA;
@@ -342,7 +344,7 @@
             padding: 16px;
             border-radius: var(--radius);
             background: var(--accent);
-            color: #0A0A0B;
+            color: var(--on-accent);
             font-size: 15px;
             font-weight: 700;
             letter-spacing: .03em;
@@ -877,7 +879,7 @@
         .cv-sum { font-size: 13px; font-weight: 800; color: var(--orange); margin-top: 10px; min-height: 18px; }
         .rpe-row { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
         .rpe-btn { padding: 8px 0; border-radius: 8px; border: 1px solid var(--border); background: var(--sf2); color: var(--text2); font-size: 12px; font-weight: 800; cursor: pointer; }
-        .rpe-btn.on { background: var(--accent); color: #0A0A0B; border-color: var(--accent); }
+        .rpe-btn.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
         .cs-stats { display: flex; justify-content: space-between; gap: 6px; text-align: center; }
         .cs-stats > div { flex: 1; }
         .cs-stats b { display: block; font-size: 18px; font-weight: 900; }
@@ -908,7 +910,7 @@
         .rp-row { display: flex; gap: 10px; align-items: flex-start; font-size: 12px; color: var(--text2); line-height: 1.45; padding: 6px 0; }
         .rp-row.next { color: var(--text); font-weight: 700; }
         .rp-chk { width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%; background: var(--sf2); color: var(--text3); font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
-        .rp-row.next .rp-chk { background: var(--accent); color: #0A0A0B; }
+        .rp-row.next .rp-chk { background: var(--accent); color: var(--on-accent); }
         .rg-ov { position: fixed; inset: 0; z-index: 16500; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 64px 20px calc(24px + env(safe-area-inset-bottom)); text-align: center; gap: 6px; }
         .rg-top { position: absolute; top: calc(16px + env(safe-area-inset-top)); left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--text3); }
         .rg-voice { background: none; border: 1px solid var(--border); color: var(--text2); border-radius: 999px; padding: 4px 10px; font-size: 11px; cursor: pointer; flex-shrink: 0; }
@@ -923,7 +925,7 @@
         .rg-tot { font-size: 12px; color: var(--text3); font-variant-numeric: tabular-nums; }
         .rg-ctrls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 22px; }
         .rg-btn { min-width: 96px; padding: 14px 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--sf2); color: var(--text); font-weight: 800; font-size: 14px; cursor: pointer; }
-        .rg-btn.main { background: var(--accent); color: #0A0A0B; border-color: var(--accent); }
+        .rg-btn.main { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
         .rg-tip { font-size: 11px; color: var(--text3); margin-top: 18px; max-width: 320px; line-height: 1.4; }
         .wimp-help { margin-top: 10px; font-size: 12px; color: var(--text2); line-height: 1.5; }
         .wimp-help summary { cursor: pointer; color: var(--text3); font-size: 12px; }
@@ -1569,7 +1571,7 @@
         /* PERIOD PILLS */
         .period-pills { display: flex; gap: 8px; margin-bottom: 16px; overflow-x: auto; padding-bottom: 2px; }
         .period-pill { display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 20px; font-size: 12px; font-weight: 700; border: 1.5px solid var(--border); background: var(--sf1); color: var(--text2); cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: all .2s; }
-        .period-pill.active { background: var(--accent); color: #0A0A0B; border-color: var(--accent); }
+        .period-pill.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
         .period-pill.locked { color: var(--orange); border-color: rgba(253,203,110,.3); background: rgba(253,203,110,.06); }
 
         /* BARCODE SCANNER */
@@ -1643,7 +1645,7 @@
         .coach-sum-lbl { font-size: 10px; color: var(--text3); margin-top: 2px; line-height: 1.25; }
         .student-card { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--sf2); border-radius: 14px; margin-bottom: 8px; cursor: pointer; transition: background .2s; }
         .student-card:hover { background: var(--sf3); }
-        .student-avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--blue)); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: #0A0A0B; flex-shrink: 0; }
+        .student-avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--blue)); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; color: var(--on-accent); flex-shrink: 0; }
         .student-info { flex: 1; min-width: 0; }
         .student-name { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
         .student-meta { font-size: 11px; color: var(--text3); display: flex; align-items: center; gap: 6px; }
@@ -1668,7 +1670,7 @@
         .share-btn-row .btn { flex: 1; font-size: 12px; padding: 11px 8px; }
         .share-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
         .share-btn-grid .btn { font-size: 12px; padding: 11px 8px; min-width: 0; }
-        .share-btn-copy.copied { background: var(--accent) !important; color: #0A0A0B !important; transition: all .25s; }
+        .share-btn-copy.copied { background: var(--accent) !important; color: var(--on-accent) !important; transition: all .25s; }
         .share-no-login { background: rgba(0,212,170,.08); border: 1px solid rgba(0,212,170,.2); border-radius: 10px; padding: 8px 12px; font-size: 11px; color: var(--text2); margin-bottom: 14px; text-align: center; line-height: 1.5; }
         .share-no-login b { color: var(--accent); }
         .share-base-toggle { font-size: 10px; color: var(--text3); text-align: center; margin: 6px 0; cursor: pointer; text-decoration: underline dashed; padding: 4px; }
@@ -1698,7 +1700,20 @@
         .alumno-ex-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
         .alumno-ex-row:last-child { border-bottom: none; }
         .alumno-ex-name { flex: 1; font-size: 13px; font-weight: 600; }
-        .alumno-ex-input { width: 56px; padding: 6px; border-radius: 8px; background: var(--sf3); border: 1px solid var(--border); color: var(--text); font-size: 12px; font-weight: 700; text-align: center; }
+        .alumno-ex-input { width: 64px; min-height: 44px; padding: 6px; border-radius: 10px; background: var(--sf3); border: 1px solid var(--border); color: var(--text); font-size: 16px; font-weight: 700; text-align: center; }
+        .alumno-day-block:not(.al-editing) .alumno-ex-row .alumno-ex-input, .alumno-day-block:not(.al-editing) .al-adjust-hint { display: none; }
+        .al-adjust-hint { font-size: 12px; color: var(--orange); line-height: 1.45; margin: 0 0 8px; }
+        .al-adjust-btn { display: block; width: 100%; margin-top: 8px; min-height: 40px; background: none; border: none; color: var(--text2); font-size: 12px; font-weight: 700; cursor: pointer; }
+        /* Rutinas: crear, importar y las explicaciones del plan, plegados debajo del día */
+        .rt-plan-box > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; min-height: 40px; font-size: 13px; font-weight: 800; color: var(--text2); }
+        .rt-plan-box > summary::-webkit-details-marker { display: none; }
+        .rt-plan-box > summary::after { content: '▾'; margin-left: auto; transition: transform .2s; }
+        .rt-plan-box[open] > summary { margin-bottom: 12px; }
+        .rt-plan-box[open] > summary::after { transform: rotate(180deg); }
+        .food-recent-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 10px; margin-bottom: 6px; border-radius: 12px; background: var(--sf2); border: 1px solid var(--border); color: var(--text); text-align: left; cursor: pointer; font-family: inherit; }
+        .food-recent-name { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+        .food-recent-kcal { font-size: 12px; font-weight: 700; color: var(--orange); white-space: nowrap; }
+        .food-recent-add { font-size: 18px; font-weight: 800; color: var(--accent); }
 
         /* DIFF / EDIT HISTORY */
         .edit-item { padding: 10px 12px; background: var(--sf2); border-radius: 10px; margin-bottom: 8px; border-left: 3px solid var(--blue); }
@@ -1728,7 +1743,7 @@
         .ex-picker-header { padding: 4px 20px 12px; flex-shrink: 0; }
         .ex-picker-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
         .ex-picker-tab { flex: 1; padding: 9px 6px; border-radius: 12px; font-size: 12px; font-weight: 700; border: 1.5px solid var(--border); background: var(--sf2); color: var(--text2); cursor: pointer; transition: all .2s; }
-        .ex-picker-tab.active { background: var(--accent); color: #0A0A0B; border-color: var(--accent); }
+        .ex-picker-tab.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
         .ex-picker-search { width: 100%; padding: 11px 14px; border-radius: 12px; background: var(--sf2); border: 1.5px solid var(--border); color: var(--text); font-size: 13px; }
         .ex-picker-list { flex: 1; overflow-y: auto; padding: 4px 20px 24px; min-height: 200px; }
         .ex-picker-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; cursor: pointer; transition: background .15s; }
@@ -1781,7 +1796,7 @@
         /* 7-day nutrition plan UI */
         .nutri-day-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0; margin-bottom: 12px; }
         .nutri-day-tab { flex-shrink: 0; padding: 6px 12px; border-radius: 16px; background: var(--sf2); border: 1px solid var(--border); color: var(--text2); font-size: 11px; font-weight: 700; cursor: pointer; }
-        .nutri-day-tab.active { background: var(--accent); color: #0A0A0B; border-color: var(--accent); }
+        .nutri-day-tab.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
         .meal-item-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--sf3); cursor: pointer; }
         .meal-item-row:last-child { border-bottom: none; }
         .meal-item-row:hover { background: var(--sf3); }
@@ -1906,7 +1921,7 @@
         .rt-set-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; border-radius: 12px; transition: background .2s; }
         .rt-set-num { width: 22px; font-size: 14px; color: var(--text3); font-weight: 800; text-align: center; flex-shrink: 0; }
         .rt-set-inp { padding: 12px 6px; flex: 1; min-width: 0; text-align: center; font-size: 18px; font-weight: 800; }
-        .rt-set-inp::placeholder { color: var(--text3); opacity: .55; font-weight: 700; }
+        .rt-set-inp::placeholder { color: var(--text3); opacity: 1; font-weight: 700; }
         .rt-set-check { width: 48px; height: 48px; flex-shrink: 0; border-radius: 12px; background: var(--sf2); border: 1.5px solid var(--border); color: var(--text3); font-size: 20px; font-weight: 900; }
         .rt-set-row.done { background: rgba(0,212,170,.07); }
         .rt-set-row.done .rt-set-inp { border-color: rgba(0,212,170,.45); color: var(--accent); }
@@ -1939,7 +1954,7 @@
         .lib-search { width: 100%; padding: 10px 14px; border-radius: 12px; background: var(--sf2); border: 1.5px solid var(--border); color: var(--text); font-size: 13px; }
         .lib-filters { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 2px; }
         .lib-pill { flex-shrink: 0; padding: 6px 12px; border-radius: 16px; font-size: 11px; font-weight: 700; background: var(--sf2); border: 1px solid var(--border); color: var(--text2); cursor: pointer; }
-        .lib-pill.active { background: var(--accent); color: #0A0A0B; border-color: var(--accent); }
+        .lib-pill.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
         .lib-body { flex: 1; overflow-y: auto; padding: 14px 18px calc(20px + env(safe-area-inset-bottom)); }
         .lib-section-title { font-size: 10px; font-weight: 700; color: var(--text3); letter-spacing: .1em; margin: 14px 0 8px; }
         .lib-section-title:first-child { margin-top: 0; }
@@ -1983,7 +1998,7 @@
         .lib-custom-input-area { margin-top: 10px; padding: 10px; background: var(--sf2); border-radius: 10px; }
         .lib-custom-input-row { display: flex; gap: 6px; }
         .lib-custom-input-row input { flex: 1; padding: 9px 12px; background: var(--sf1); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 12px; font-family: ui-monospace, monospace; }
-        .lib-custom-input-row button { padding: 9px 16px; background: var(--accent); color: #0A0A0B; border: none; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; }
+        .lib-custom-input-row button { padding: 9px 16px; background: var(--accent); color: var(--on-accent); border: none; border-radius: 8px; font-weight: 700; font-size: 12px; cursor: pointer; }
         .lib-custom-input-hint { font-size: 10px; color: var(--text3); margin-top: 6px; line-height: 1.4; }
         .lib-custom-cta-locked { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: rgba(253,203,110,.06); border: 1px dashed rgba(253,203,110,.25); border-radius: 10px; margin-top: 14px; cursor: pointer; }
         .lib-custom-cta-locked:hover { background: rgba(253,203,110,.1); }
@@ -2054,7 +2069,11 @@
         .food-add-title { font-size: 16px; font-weight: 800; margin-bottom: 12px; letter-spacing: -.01em; }
         .food-tabs { display: flex; gap: 4px; background: var(--sf2); padding: 4px; border-radius: 14px; }
         .food-tab { flex: 1; padding: 8px 4px; border-radius: 10px; font-size: 11px; font-weight: 700; border: none; background: transparent; color: var(--text2); cursor: pointer; transition: all .2s; min-width: 0; }
-        .food-tab.active { background: var(--accent); color: #0A0A0B; box-shadow: 0 2px 6px rgba(0,212,170,.25); }
+        .food-tab.active { background: var(--accent); color: var(--on-accent); box-shadow: 0 2px 6px rgba(0,212,170,.25); }
+        .food-tab.food-tab-icon { flex: 0 0 40px; display: inline-flex; align-items: center; justify-content: center; }
+        .food-tab .fq-ico { display: inline-flex; width: 17px; height: 17px; }
+        .food-tab .fq-ico svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+        @media (max-width: 340px) { .food-tab { font-size: 10px; padding: 8px 1px; } }
         .food-tab-content { flex: 1; overflow-y: auto; padding: 4px 16px 16px; min-height: 280px; }
 
         /* wrap (no overflow-x): en iOS el scroll horizontal no muestra barra y las
@@ -2065,7 +2084,7 @@
         .hist-detail-open { animation: histSlide .28s ease; overflow: hidden; }
         @keyframes histSlide { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 900px; } }
         .food-cat-pill { display: flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 16px; font-size: 11px; font-weight: 700; border: 1.5px solid var(--border); background: var(--sf2); color: var(--text2); cursor: pointer; white-space: nowrap; flex-shrink: 0; }
-        .food-cat-pill.active { background: var(--accent); color: #0A0A0B; border-color: var(--accent); }
+        .food-cat-pill.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 
         .food-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
         .food-card { background: var(--sf2); border-radius: 12px; padding: 10px 8px; cursor: pointer; transition: all .15s; text-align: center; border: 1px solid transparent; }
@@ -2111,10 +2130,10 @@
         .portion-unit { color: var(--text3); font-size: 12px; font-weight: 700; padding-right: 8px; }
         .portion-presets { display: flex; gap: 6px; margin-bottom: 16px; }
         .portion-preset { flex: 1; padding: 7px 4px; border-radius: 10px; font-size: 11px; font-weight: 700; border: 1px solid var(--border); background: var(--sf2); color: var(--text2); cursor: pointer; }
-        .portion-preset.active { background: var(--accent); color: #0A0A0B; border-color: var(--accent); }
+        .portion-preset.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
         .portion-house { display: none; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
         .portion-house-chip { padding: 6px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--border); background: var(--sf2); color: var(--text2); cursor: pointer; }
-        .portion-house-chip.active { background: var(--accent); color: #0A0A0B; border-color: var(--accent); }
+        .portion-house-chip.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
         .food-search-sec { font-size: 10px; font-weight: 800; letter-spacing: .06em; color: var(--text3); text-transform: uppercase; margin: 10px 2px 6px; }
         .food-search-note { font-size: 11px; color: var(--text3); margin: 8px 2px; }
         .portion-macros { background: var(--sf2); border-radius: 14px; padding: 14px; margin-bottom: 16px; }
@@ -2216,8 +2235,9 @@
                 </div>
                 <div class="food-hint" id="food-hint"></div>
                 <div class="food-tabs">
+                    <button class="food-tab" id="food-tab-recent" onclick="setFoodTab('recent')" data-i18n="food_tab_recent" style="display:none">Recientes</button>
                     <button class="food-tab active" id="food-tab-healthy" onclick="setFoodTab('healthy')" data-i18n="food_tab_healthy">Saludables</button>
-                    <button class="food-tab" id="food-tab-search" onclick="setFoodTab('search')" data-i18n="food_tab_search">Buscar</button>
+                    <button class="food-tab food-tab-icon" id="food-tab-search" onclick="setFoodTab('search')" aria-label="Buscar" data-i18n-aria="food_tab_search"><span class="fq-ico" data-ico="search"></span></button>
                     <button class="food-tab" id="food-tab-mine" onclick="setFoodTab('mine')" data-i18n="food_tab_mine">Míos</button>
                     <button class="food-tab" id="food-tab-manual" onclick="setFoodTab('manual')" data-i18n="food_tab_manual">Manual</button>
                 </div>
@@ -2377,8 +2397,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-54"></script>
-    <script src="core/i18n-data.js?v=2-54"></script>
+    <script src="core/calc.js?v=2-55"></script>
+    <script src="core/i18n-data.js?v=2-55"></script>
     <script>
         // DEBUG_APP — true on localhost / LAN IPs / file://. False in production
         // (TWA, Cloudflare Pages, custom domain). Used to gate informational
@@ -2674,7 +2694,7 @@
                 coach_sessions_title: "ACTIVIDAD DEL ALUMNO",
                 coach_no_sessions: "El alumno aún no registró entrenamientos",
                 coach_sessions_summary: "🔥 {w} esta semana · {t} en los últimos 30 días",
-                al_log_title: "Registrá tu entrenamiento", al_log_sub_first: "Anotá lo que hiciste en cada serie.", al_log_sub: "Precargado con tu última vez: cambiá lo que hiciste distinto.",
+                al_log_title: "Registrá tu entrenamiento", rt_plan_box: "Tu plan: crear, importar y por qué esta rutina", home_in_progress: "EN CURSO", home_continue: "SEGUIR ENTRENANDO →", home_sets_done: "{n} de {t} series hechas", al_adjust_btn: "Ajustar mi rutina", al_adjust_done: "Listo", al_adjust_hint: "Esto cambia tu rutina y le llega a tu coach. Para anotar lo que hiciste hoy, usá «Entrené hoy».", food_tab_recent: "Recientes", food_recent_hint: "Un toque lo agrega con la misma porción.", al_log_sub_first: "Anotá lo que hiciste en cada serie.", al_log_sub: "Precargado con tu última vez: cambiá lo que hiciste distinto.",
                 al_log_add_set: "+ serie", al_log_rm_set: "− serie", al_log_min: "min",
                 al_log_rpe: "¿QUÉ TAN DURO FUE?", al_log_sec: "seg", coach_since: "Alumno desde el {date}", al_rpe_6: "Fácil", al_rpe_7: "Moderado", al_rpe_8: "Duro", al_rpe_9: "Muy duro", al_rpe_10: "Al límite",
                 al_log_note_ph: "Nota para tu coach (opcional)", al_log_save: "Guardar entrenamiento", al_log_quick: "Solo marcar que entrené", al_trained_edit: "Registrado hoy · editar",
@@ -3114,7 +3134,7 @@
                 coach_sessions_title: "CLIENT ACTIVITY",
                 coach_no_sessions: "The client hasn't logged workouts yet",
                 coach_sessions_summary: "🔥 {w} this week · {t} in the last 30 days",
-                al_log_title: "Log your workout", al_log_sub_first: "Write down what you did in each set.", al_log_sub: "Prefilled with your last time: change what you did differently.",
+                al_log_title: "Log your workout", rt_plan_box: "Your plan: create, import and why this routine", home_in_progress: "IN PROGRESS", home_continue: "KEEP TRAINING →", home_sets_done: "{n} of {t} sets done", al_adjust_btn: "Adjust my routine", al_adjust_done: "Done", al_adjust_hint: "This changes your routine and your coach sees it. To log what you did today, use “I trained today”.", food_tab_recent: "Recent", food_recent_hint: "One tap adds it with the same portion.", al_log_sub_first: "Write down what you did in each set.", al_log_sub: "Prefilled with your last time: change what you did differently.",
                 al_log_add_set: "+ set", al_log_rm_set: "− set", al_log_min: "min",
                 al_log_rpe: "HOW HARD WAS IT?", al_log_sec: "sec", coach_since: "Client since {date}", al_rpe_6: "Easy", al_rpe_7: "Moderate", al_rpe_8: "Hard", al_rpe_9: "Very hard", al_rpe_10: "Max effort",
                 al_log_note_ph: "Note for your coach (optional)", al_log_save: "Save workout", al_log_quick: "Just mark that I trained", al_trained_edit: "Logged today · edit",
@@ -3555,7 +3575,7 @@
                 coach_sessions_title: "ATIVIDADE DO ALUNO",
                 coach_no_sessions: "O aluno ainda não registrou treinos",
                 coach_sessions_summary: "🔥 {w} esta semana · {t} nos últimos 30 dias",
-                al_log_title: "Registre seu treino", al_log_sub_first: "Anote o que você fez em cada série.", al_log_sub: "Preenchido com a sua última vez: mude o que fez diferente.",
+                al_log_title: "Registre seu treino", rt_plan_box: "Seu plano: criar, importar e por que esta rotina", home_in_progress: "EM ANDAMENTO", home_continue: "CONTINUAR TREINANDO →", home_sets_done: "{n} de {t} séries feitas", al_adjust_btn: "Ajustar minha rotina", al_adjust_done: "Pronto", al_adjust_hint: "Isso muda a sua rotina e chega ao seu coach. Para anotar o que você fez hoje, use “Treinei hoje”.", food_tab_recent: "Recentes", food_recent_hint: "Um toque adiciona com a mesma porção.", al_log_sub_first: "Anote o que você fez em cada série.", al_log_sub: "Preenchido com a sua última vez: mude o que fez diferente.",
                 al_log_add_set: "+ série", al_log_rm_set: "− série", al_log_min: "min",
                 al_log_rpe: "QUÃO PESADO FOI?", al_log_sec: "seg", coach_since: "Aluno desde {date}", al_rpe_6: "Fácil", al_rpe_7: "Moderado", al_rpe_8: "Pesado", al_rpe_9: "Muito pesado", al_rpe_10: "No limite",
                 al_log_note_ph: "Nota para o seu coach (opcional)", al_log_save: "Salvar treino", al_log_quick: "Só marcar que treinei", al_trained_edit: "Registrado hoje · editar",
@@ -5719,6 +5739,7 @@
             link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
             bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
             bellOff: '<path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/>',
+            search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
             scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M8 7v10"/><path d="M12 7v10"/><path d="M16 7v10"/>',
             tag: '<path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.42l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r="1"/>',
             utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
@@ -6997,7 +7018,7 @@
                 style: {
                     width: '100%', padding: '18px', borderRadius: '16px',
                     background: 'linear-gradient(135deg,var(--accent),var(--accent2))',
-                    color: '#0A0A0B', fontSize: '16px', fontWeight: 900, letterSpacing: '.04em',
+                    color: 'var(--on-accent)', fontSize: '16px', fontWeight: 900, letterSpacing: '.04em',
                     border: 'none', cursor: 'pointer',
                     boxShadow: '0 4px 24px var(--accent-glow)',
                     transition: 'all .35s cubic-bezier(.4,0,.2,1)',
@@ -7892,7 +7913,7 @@
                 const mc = h('div', { className: 'card fade-in' });
                 mc.appendChild(h('p', { className: 'label' }, '👥 ' + t('rm_students')));
                 if (ss && ss.length) {
-                    const nRev = ss.filter(s => (s.alerts || []).length).length, nChk = ss.filter(s => s.new_checkin).length;
+                    const nRev = ss.filter(coachNeedsReview).length, nChk = ss.filter(s => s.new_checkin).length;
                     mc.appendChild(h('p', { style: { fontSize: '14px', fontWeight: 700, marginBottom: '8px', color: nRev ? 'var(--orange)' : 'var(--text)' } },
                         [t('hm_students_n').replace('{n}', ss.length), nRev ? t('hm_review_n').replace('{n}', nRev) : t('hm_review_none'), nChk ? t('hm_chk_n').replace('{n}', nChk) : ''].filter(Boolean).join(' · ')));
                 } else mc.appendChild(h('p', { style: { fontSize: '13px', color: 'var(--text2)', marginBottom: '8px' } }, t('hm_students_hint')));
@@ -7983,7 +8004,19 @@
             const coachDay = coachToday && coachToday.plan.length ? coachToday.plan[nextRoutineDayIdx(coachToday.plan) % coachToday.plan.length] : null;
             const todayRoutine = coachDay ? null : todayPlanDay();
             const todayBox = todaySlot;
-            if (coachDay) {
+            // Entreno de hoy a medio hacer: lo primero es seguirlo
+            const rsH = state.routineSession;
+            const inProg = !!(rsH && rsH.date === todayStr() && routineHasData(rsH));
+            if (inProg) {
+                const all = Object.values(rsH.exercises || {}).flat().filter(Boolean);
+                const rc = h('div', { className: 'card card-accent fade-in' });
+                rc.appendChild(h('p', { className: 'label' }, t('home_in_progress')));
+                rc.appendChild(h('p', { style: { fontSize: '18px', fontWeight: 800, marginBottom: '4px' } }, dayLabel(t('home_plan_day'), rsH.dayIdx || 0, rsH.dayName || '')));
+                rc.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text2)', marginBottom: '10px' } }, t('home_sets_done').replace('{n}', all.filter(s => s.done).length).replace('{t}', all.length)));
+                rc.appendChild(h('button', { className: 'btn btn-primary btn-full', onclick: goTrainToday }, t('home_continue')));
+                todayBox.appendChild(rc);
+            }
+            if (coachDay && !inProg) {
                 const rc = h('div', { className: 'card card-accent fade-in' });
                 rc.appendChild(h('p', { className: 'label' }, t('home_today')));
                 rc.appendChild(h('p', { style: { fontSize: '18px', fontWeight: 800, marginBottom: '4px' } }, coachDay.name || '—'));
@@ -7991,7 +8024,7 @@
                 rc.appendChild(h('button', { className: 'btn btn-primary btn-full', onclick: goTrainToday }, t('home_go_train')));
                 todayBox.appendChild(rc);
             }
-            if (todayRoutine) {
+            if (todayRoutine && !inProg) {
                 const rc = h('div', { className: 'card card-accent fade-in' });
                 rc.appendChild(h('p', { className: 'label' }, t('home_today')));
                 rc.appendChild(h('p', { style: { fontSize: '18px', fontWeight: 800, marginBottom: '10px' } }, dayLabel(t('home_plan_day'), todayRoutine.idx, todayRoutine.day.name)));
@@ -8222,7 +8255,7 @@
             if (canUseCoach()) {
                 const mode = routinesMode();
                 const seg = h('div', { className: 'focus-pills', style: { display: 'flex', gap: '8px', marginBottom: '14px' } });
-                const nRev = (state.myStudents || []).filter(s => (s.alerts || []).length).length;
+                const nRev = (state.myStudents || []).filter(coachNeedsReview).length;
                 [['students', '👥 ' + t('rm_students') + (nRev ? ' (' + nRev + ')' : '')], ['mine', '🏋️ ' + t('rm_mine')]].forEach(([k, label]) =>
                     seg.appendChild(h('button', { className: 'focus-pill' + (mode === k ? ' sel' : ''), style: { flex: 1, justifyContent: 'center' }, onclick: () => { setRoutinesMode(k); renderRoutines(); } }, label)));
                 v.appendChild(seg);
@@ -8244,7 +8277,8 @@
             createRow.appendChild(createBtn);
             if (!isPremium()) createRow.appendChild(h('span', { className: 'lock-badge', style: { cursor: 'pointer' }, onclick: () => showUpgradeModal('routine') }, ico('lock'), 'Premium'));
             header.appendChild(createRow);
-            v.appendChild(header);
+            const planTools = h('div');
+            planTools.appendChild(header);
 
             // Importar rutina desde PDF (función adicional — no reemplaza nada).
             const importRow = h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' } });
@@ -8256,14 +8290,14 @@
             }, '📄 ' + t('routine_import_pdf'));
             importRow.appendChild(importBtn);
             if (!isPremium()) importRow.appendChild(h('span', { className: 'lock-badge', style: { cursor: 'pointer' }, onclick: () => showUpgradeModal('routine') }, ico('lock'), 'Premium'));
-            v.appendChild(importRow);
+            planTools.appendChild(importRow);
 
             // Rutina de mi coach (alumnos): pegar el link y entrenarla dentro de la app
             if (!canUseCoach()) {
                 const coachRow = h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginTop: '-8px', marginBottom: '16px' } });
                 coachRow.appendChild(h('button', { className: 'btn btn-secondary', style: { flex: 1, padding: '12px', borderStyle: 'dashed' }, onclick: openCoachLinkSheet }, t('coach_link_btn')));
                 if (!isPremium()) coachRow.appendChild(h('span', { className: 'lock-badge', style: { cursor: 'pointer' }, onclick: () => showUpgradeModal('coach_link') }, ico('lock'), 'Premium'));
-                v.appendChild(coachRow);
+                planTools.appendChild(coachRow);
             }
 
             // (El panel de alumnos del Coach va en su propia pestaña: ver arriba)
@@ -8274,6 +8308,7 @@
             state.customRoutines.forEach(r => allPlans.push(r));
 
             if (allPlans.length === 0) {
+                v.appendChild(planTools);
                 v.appendChild(h('div', { className: 'card fade-in', style: { textAlign: 'center', padding: '30px 10px' } },
                     h('p', { style: { fontSize: '24px', marginBottom: '10px' } }, '📋'),
                     h('p', { style: { color: 'var(--text2)' } }, t('routines_empty'))));
@@ -8300,6 +8335,7 @@
 
             // Educational card: ¿Por qué? + Cómo progresar + Distribución muscular + Tiempo
             const u = state.user;
+            let eduBox = null;
             if (u && activePlanObj === allPlans[0] /* recommended plan */) {
                 const edu = h('div', { className: 'card fade-in' });
                 edu.appendChild(h('p', { className: 'label' }, '📖 ' + activePlanObj.name));
@@ -8371,8 +8407,17 @@
                     actions.appendChild(lockBtn);
                 }
                 edu.appendChild(actions);
-                v.appendChild(edu);
+                eduBox = edu;
             }
+            // Crear, importar y el porqué del plan: debajo del día, plegados (abiertos mientras no entrenó nunca)
+            const planBox = () => {
+                const box = h('details', { className: 'card fade-in rt-plan-box' });
+                if (!state.sessions.length) box.open = true;
+                box.appendChild(h('summary', {}, '📖 ' + t('rt_plan_box')));
+                box.appendChild(planTools);
+                if (eduBox) { eduBox.className = 'fade-in'; box.appendChild(eduBox); }
+                return box;
+            };
 
             // Day banner (color-coded by day type)
             const dayStyle = getDayStyle(today.name);
@@ -8430,6 +8475,7 @@
                     undoBar(t('draft_discarded'), () => { state.routineSession = snap; try { if (raw) localStorage.setItem('bm-routine-draft', raw); else saveRoutineDraft(); } catch { } renderRoutines(); });
                 } }, t('draft_discard')));
                 v.appendChild(dc);
+                v.appendChild(planBox());
                 return;
             }
 
@@ -8457,8 +8503,8 @@
 
                 // Header: name + 📚 library link + sets×reps + rest badge
                 const headRow = h('div', { style: { display: 'flex', justifyContent: 'space-between', marginBottom: '8px', alignItems: 'center', gap: '8px' } });
-                const nameWrap = h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', gap: '6px' } });
-                nameWrap.appendChild(h('p', { style: { fontWeight: 800, fontSize: '16px', color: 'var(--text)' } }, ex.name));
+                const nameWrap = h('div', { style: { flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '6px' } });
+                nameWrap.appendChild(h('p', { style: { fontWeight: 800, fontSize: '16px', color: 'var(--text)', minWidth: 0, overflowWrap: 'anywhere' } }, ex.name));
                 // Find matching library entry by name (fuzzy match)
                 const libMatch = EXERCISE_LIBRARY.find(le => le.name.toLowerCase() === ex.name.toLowerCase() || ex.name.toLowerCase().includes(le.name.toLowerCase().split(' ')[0].toLowerCase()));
                 if (libMatch) {
@@ -8468,7 +8514,7 @@
                     }, ico('book')));
                 }
                 headRow.appendChild(nameWrap);
-                const badges = h('div', { style: { display: 'flex', gap: '4px', alignItems: 'center' } });
+                const badges = h('div', { style: { display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '4px', alignItems: 'center', maxWidth: '55%' } });
                 const badgeTxt = ex.kind === 'cardio'
                     ? ([ex.distance_km ? ex.distance_km + 'km' : null, ex.duration_min ? ex.duration_min + 'min' : null].filter(Boolean).join(' · ') || '🏃')
                     : ((planSets(ex) || '') + 'x' + (ex.reps || '') + (planKg ? ' @ ' + fmtN(planKg) + state.unit : ''));
@@ -8556,9 +8602,11 @@
                 const prevSets = getPrevSets(ex.name, dayPref);
                 // Reps del plan como última referencia ("8" → 8, "8-12" → 8); "30s" o "al fallo" no
                 const planReps = /^\s*\d+(\s*-\s*\d+)?\s*$/.test(String(ex.reps || '')) ? parseInt(String(ex.reps), 10) : '';
+                // Con sugerencia de carga (subir, bajar, repetir) el ejemplo y el ✓ usan ese peso (decisión del 15-dic-2026)
+                const sugKg = rec ? rec.newKg : (sug && sug.kind !== 'first' ? (sug.kind === 'bw' ? (sug.addKg > 0 ? sug.addKg : '') : sug.kg) : '');
                 const refFor = (i) => ({
-                    // Rutina del coach: su peso manda; rutina propia: el último entreno y, si no hay, el plan
-                    kg: (i > 0 && setsArr[i - 1].kg) || (coachKg ? planKg : '') || (prevSets[i] && prevSets[i].kg) || (prevSets[0] && prevSets[0].kg) || planKg || '',
+                    // Rutina del coach: su peso manda; rutina propia: la sugerencia, el último entreno y, si no hay, el plan
+                    kg: (i > 0 && setsArr[i - 1].kg) || (coachKg ? planKg : '') || sugKg || (prevSets[i] && prevSets[i].kg) || (prevSets[0] && prevSets[0].kg) || planKg || '',
                     reps: (i > 0 && setsArr[i - 1].reps) || (prevSets[i] && prevSets[i].reps) || planReps || ''
                 });
                 const rowEls = [];
@@ -8604,6 +8652,8 @@
                                 flash(t('ss_next').replace('{ex}', today.exercises[exIdx + 1].name), 'var(--accent)');
                             } else {
                                 startRestTimer(ex.rest_s || REST_DEFAULT_S);
+                                const rowsAll = [...v.querySelectorAll('.rt-set-row')];
+                                keepAboveRest(rowsAll.slice(rowsAll.indexOf(row) + 1).find(r => !r.classList.contains('done')) || v.querySelector('.rt-finish'));
                             }
                         } else stopRestTimer();
                         saveRoutineDraft();
@@ -8629,7 +8679,8 @@
             });
 
             // Finish button
-            v.appendChild(h('button', { className: 'btn btn-primary btn-full fade-in', style: { marginTop: '8px', marginBottom: '20px' }, onclick: finishRoutineSession }, t('routines_finish')));
+            v.appendChild(h('button', { className: 'btn btn-primary btn-full fade-in rt-finish', style: { marginTop: '8px', marginBottom: '20px' }, onclick: finishRoutineSession }, t('routines_finish')));
+            v.appendChild(planBox());
         }
 
         // ── Same-day session merge ──────────────────────────────────────
@@ -9539,6 +9590,7 @@
             state.trainVals = state.trainVals || {}; state.trainVals[state.selEx] = { kg: $('inp-kg').value, reps: $('inp-reps').value };
             saveTrainDraft();
             startRestTimer(); renderTrain();
+            keepAboveRest(document.querySelector('#view-train .input-grid + button'));
         }
 
         function finishSession() {
@@ -10196,7 +10248,7 @@
                         p.style.cssText = `padding:8px 18px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;
                             border:1px solid ${active ? 'var(--accent)' : 'var(--border)'};
                             background:${active ? 'var(--accent)' : 'var(--sf2)'};
-                            color:${active ? '#0A0A0B' : 'var(--text3)'};transition:all .15s`;
+                            color:${active ? 'var(--on-accent)' : 'var(--text3)'};transition:all .15s`;
                         p.onclick = () => { curShareModeIdx = i; renderSharePreview(sess); };
                         pills.appendChild(p);
                     });
@@ -10457,6 +10509,7 @@
             // Sin esperas: con la app pasando a segundo plano hay que mandarlo ya (keepalive).
             if (!restPushOn() || !_pushSubCache || !state.restEnd || state.restEnd - Date.now() < 4000 || noBackendInProd()) return;
             _restPushAt = state.restEnd;
+            saveRestRun();
             fetch(getApiBase() + '/api/push/rest', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
                 body: JSON.stringify({ subscription: _pushSubCache, at: state.restEnd, lang: state.lang })
@@ -10485,6 +10538,7 @@
             state.restTotal = Math.max(15, Math.round(seconds || REST_DEFAULT_S));
             state.restEnd = Date.now() + state.restTotal * 1000;
             state.restAlerted = false;
+            saveRestRun();
             if (restSoundOn()) restAudio();
             const b = $('rest-timer-sound'); if (b) b.innerHTML = icoSvg(restSoundOn() ? 'bell' : 'bellOff');
             paintRestPush();
@@ -10502,12 +10556,49 @@
             state.restEnd = Math.max(now + 5000, Math.max(state.restEnd, now) + delta * 1000);
             state.restTotal = Math.max(15, state.restTotal + delta);
             state.restAlerted = state.restEnd <= now;
+            saveRestRun();
             renderRestTimer();
+        }
+        // El descanso en curso queda guardado: si el sistema cierra la app, al volver sigue la cuenta.
+        function saveRestRun() {
+            try {
+                if (state.restEnd) localStorage.setItem('bm-rest-run', JSON.stringify({ end: state.restEnd, total: state.restTotal, pushAt: _restPushAt || 0 }));
+                else localStorage.removeItem('bm-rest-run');
+            } catch { }
+        }
+        function resumeRestTimer() {
+            let r = null; try { r = JSON.parse(localStorage.getItem('bm-rest-run') || 'null'); } catch { }
+            if (!r || !r.end || state.restInterval) return;
+            const rs = state.routineSession;
+            const busy = (rs && rs.date === todayStr() && routineHasData(rs)) || (state.sessionSets && state.sessionSets.length);
+            if (!busy || Date.now() - r.end > 10 * 60000) { try { localStorage.removeItem('bm-rest-run'); } catch { } return; }
+            state.restTotal = r.total || REST_DEFAULT_S; state.restEnd = r.end; state.restAlerted = r.end <= Date.now();
+            _restPushAt = r.pushAt || 0;
+            const b = $('rest-timer-sound'); if (b) b.innerHTML = icoSvg(restSoundOn() ? 'bell' : 'bellOff');
+            paintRestPush();
+            $('rest-timer').classList.add('show');
+            document.body.classList.add('rest-on');
+            renderRestTimer();
+            state.restInterval = setInterval(renderRestTimer, 250);
+            setWorkoutAwake(true);
+        }
+        // Con el descanso abierto (fijo abajo), lo que sigue tiene que quedar arriba del cronómetro.
+        function keepAboveRest(el) {
+            if (!el) return;
+            requestAnimationFrame(() => {
+                const rt = $('rest-timer'); if (!rt || !rt.classList.contains('show')) return;
+                const top = innerHeight - (parseFloat(getComputedStyle(rt).bottom) || 0) - rt.offsetHeight;
+                const r = el.getBoundingClientRect();
+                const head = document.querySelector('.app-header');
+                const dy = Math.min(r.bottom - (top - 12), r.top - (head ? head.getBoundingClientRect().bottom : 0) - 8);
+                if (dy > 0) document.body.scrollBy({ top: dy, behavior: 'smooth' });
+            });
         }
         function stopRestTimer() {
             restPushCancel();
             if (state.restInterval) clearInterval(state.restInterval);
             state.restInterval = null; state.restEnd = null; state.restAlerted = false;
+            saveRestRun();
             $('rest-timer').classList.remove('show', 'over');
             document.body.classList.remove('rest-on');
             const el = $('rest-timer-time'); if (el) el.textContent = '0:00';
@@ -15898,10 +15989,58 @@
             foodDbList();   // la base del servidor (porciones caseras y buscador); queda guardada una semana
             // Atajos con cámara: textos en el idioma del usuario y candado si no es Premium
             $('fq-scan-lbl').textContent = t('fv_code'); $('fq-label-lbl').textContent = t('fv_label'); $('fq-meal-lbl').textContent = t('fv_meal');
-            document.querySelectorAll('.food-quick [data-ico]').forEach(el => { if (!el.firstChild) el.innerHTML = icoSvg(el.dataset.ico); });
+            document.querySelectorAll('.food-quick [data-ico], .food-tabs [data-ico]').forEach(el => { if (!el.firstChild) el.innerHTML = icoSvg(el.dataset.ico); });
             document.querySelectorAll('.food-quick .fq-lock').forEach(l => { l.style.display = isPremium() ? 'none' : 'inline-flex'; });
             $('food-hint').classList.remove('show');
-            setFoodTab('healthy');
+            const hasRecent = recentFoods().length > 0;
+            $('food-tab-recent').style.display = hasRecent ? '' : 'none';
+            setFoodTab(hasRecent ? 'recent' : 'healthy');
+        }
+        // Lo último que comió (sin repetir, hasta 10): un toque lo vuelve a agregar con la misma porción.
+        function recentFoods() {
+            const seen = new Set(), out = [];
+            const log = [...(state.foodLog || [])].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+            for (const e of log) {
+                const k = String(e.name || '').trim().toLowerCase();
+                if (!k || seen.has(k) || !(Number(e.kcal) >= 0)) continue;
+                seen.add(k); out.push(e);
+                if (out.length >= 10) break;
+            }
+            return out;
+        }
+        function addRecentFood(e) {
+            const entry = Object.assign({}, e, { id: Date.now() + '', date: todayStr(), meal: _foodModal.meal || 1 });
+            state.foodLog.unshift(entry);
+            saveFoodLog();
+            closeFoodAddModal();
+            if (state.tab === 'home') renderHome();
+            undoBar('✓ ' + e.name, () => {
+                const i = state.foodLog.findIndex(x => x.id === entry.id);
+                if (i >= 0) state.foodLog.splice(i, 1);
+                saveFoodLog();
+                if (state.tab === 'home') renderHome();
+            });
+        }
+        // Buscador arriba de "Recientes" y "Saludables": al escribir pasa a la pestaña Buscar.
+        function foodSearchBox(c) {
+            const inp = h('input', { className: 'food-search-input', type: 'search', placeholder: t('food_search_ph') });
+            inp.oninput = (ev) => {
+                _foodModal.searchQuery = ev.target.value;
+                setFoodTab('search');
+                clearTimeout(_foodModal.searchTimer);
+                _foodModal.searchTimer = setTimeout(() => doFoodSearch(_foodModal.searchQuery), 300);
+            };
+            c.appendChild(inp);
+        }
+        function renderRecentFoodsTab(c) {
+            foodSearchBox(c);
+            c.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text3)', margin: '0 0 8px' } }, t('food_recent_hint')));
+            recentFoods().forEach(e => {
+                c.appendChild(h('button', { className: 'food-recent-row', onclick: () => addRecentFood(e) },
+                    h('span', { className: 'food-recent-name' }, e.name),
+                    h('span', { className: 'food-recent-kcal' }, Math.round(e.kcal || 0) + ' kcal'),
+                    h('span', { className: 'food-recent-add', 'aria-hidden': 'true' }, '+')));
+            });
         }
         function closeFoodAddModal() { $('food-add-modal-v2').classList.remove('show'); }
 
@@ -15914,10 +16053,11 @@
 
         function setFoodTab(tab) {
             _foodModal.tab = tab;
-            ['healthy','search','mine','manual'].forEach(t => $('food-tab-' + t).classList.toggle('active', t === tab));
+            ['recent','healthy','search','mine','manual'].forEach(t => $('food-tab-' + t).classList.toggle('active', t === tab));
             const c = $('food-tab-content');
             c.innerHTML = '';
-            if (tab === 'healthy') renderHealthyFoodsTab(c);
+            if (tab === 'recent') renderRecentFoodsTab(c);
+            else if (tab === 'healthy') renderHealthyFoodsTab(c);
             else if (tab === 'search') renderFoodSearchTab(c);
             else if (tab === 'mine') renderCustomFoodsTab(c);
             else if (tab === 'manual') renderManualFoodTab(c);
@@ -15925,6 +16065,7 @@
 
         // ── HEALTHY TAB ──
         function renderHealthyFoodsTab(c) {
+            foodSearchBox(c);
             const filter = h('div', { className: 'food-cat-filter' });
             FOOD_CATEGORIES.forEach(cat => {
                 filter.appendChild(h('button', {
@@ -17301,6 +17442,8 @@
         }
         function coachLinkedIndex(token) { return (state.customRoutines || []).findIndex(r => r && r.coach && r.coach.token === token); }
         function planIdxOfCustom(i) { return (state.user && state.user.routinePlan ? 1 : 0) + i; }
+        // Alumno con algo para mirar: avisos (sin entrenar, cobro, control...) o cambios en la rutina sin revisar
+        function coachNeedsReview(s) { return !!s && ((s.alerts || []).length > 0 || s.unreviewed_count > 0); }
         function activeCoachRoutine() {
             const i = (state.activeRoutinePlanIdx || 0) - (state.user && state.user.routinePlan ? 1 : 0);
             const r = i >= 0 ? (state.customRoutines || [])[i] : null;
@@ -17759,7 +17902,7 @@
                 const planned = act.reduce((n, st) => n + (st.plan_days || 0), 0);
                 const done = act.reduce((n, st) => n + Math.min(st.week_sessions || 0, st.plan_days || 0), 0);
                 const has = (type) => state.myStudents.filter(st => (st.alerts || []).some(a => a.type === type)).length;
-                const nRev = state.myStudents.filter(st => (st.alerts || []).length).length, nLate = has('pay_late'), nDue = has('pay_due');
+                const nRev = state.myStudents.filter(coachNeedsReview).length, nLate = has('pay_late'), nDue = has('pay_due');
                 const grid = h('div', { className: 'coach-sum' });
                 const cell = (val, lbl, color) => grid.appendChild(h('div', { className: 'coach-sum-cell' }, h('div', { className: 'coach-sum-val', style: color ? { color } : {} }, String(val)), h('div', { className: 'coach-sum-lbl' }, lbl)));
                 cell(act.length, t('cs_active'));
@@ -17798,7 +17941,7 @@
             if (!state.myStudents || state.myStudents.length === 0) {
                 wrap.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text3)', textAlign: 'center', padding: '12px 0' } }, t('coach_empty')));
             } else {
-                const withAlerts = state.myStudents.filter(s => (s.alerts || []).length);
+                const withAlerts = state.myStudents.filter(coachNeedsReview);
                 const filter = state.coachFilter === 'alerts' ? 'alerts' : 'all';
                 const fRow = h('div', { className: 'focus-pills', style: { marginBottom: '10px' } });
                 [['all', t('coach_filter_all').replace('{n}', state.myStudents.length)], ['alerts', t('coach_filter_alerts').replace('{n}', withAlerts.length)]].forEach(([k, label]) =>
@@ -20602,6 +20745,16 @@
                 plan.forEach((day, dIdx) => {
                     const block = h('div', { className: 'alumno-day-block' });
                     block.appendChild(h('div', { className: 'alumno-day-title' }, day.name || (t('pdf_day') + ' ' + (dIdx + 1))));
+                    // "Entrené hoy": abre el registro de la sesión. Una por fecha (el
+                    // Worker pisa), así que el día que ya registró hoy se puede editar.
+                    const todays = (state.alumnoSessions || []).find(s => s.date === todayStr());
+                    const doneToday = !!todays && (todays.day_name || '') === (day.name || '');
+                    block.appendChild(h('button', {
+                        className: 'btn btn-full ' + (doneToday ? 'btn-secondary' : 'btn-primary'),
+                        style: Object.assign({ marginBottom: '8px', fontWeight: 800 }, doneToday ? { color: 'var(--accent)', borderColor: 'rgba(0,212,170,.35)' } : {}),
+                        onclick: () => openAlumnoSessionSheet(day)
+                    }, ico('check'), ' ' + noEmoji(doneToday ? t('al_trained_edit') : t('alumno_trained_btn'))));
+                    block.appendChild(h('p', { className: 'al-adjust-hint' }, t('al_adjust_hint')));
                     const exs = day.exercises || [];
                     exs.forEach((ex, exIdx) => {
                         normalizeExercise(ex);
@@ -20660,20 +20813,12 @@
                         block.appendChild(row);
                     });
 
-                    // "Entrené hoy": abre el registro de la sesión. Una por fecha (el
-                    // Worker pisa), así que el día que ya registró hoy se puede editar.
-                    const todays = (state.alumnoSessions || []).find(s => s.date === todayStr());
-                    const doneToday = !!todays && (todays.day_name || '') === (day.name || '');
-                    block.appendChild(h('button', {
-                        className: 'btn btn-sm btn-full',
-                        style: {
-                            marginTop: '10px', fontWeight: 800,
-                            background: doneToday ? 'rgba(0,212,170,.12)' : 'var(--sf2)',
-                            color: doneToday ? 'var(--accent)' : 'var(--text2)',
-                            border: '1px ' + (doneToday ? 'solid rgba(0,212,170,.35)' : 'dashed var(--border)')
-                        },
-                        onclick: () => openAlumnoSessionSheet(day)
-                    }, ico('check'), ' ' + noEmoji(doneToday ? t('al_trained_edit') : t('alumno_trained_btn'))));
+                    // Cambiar kg/reps/minutos de la rutina le llega al coach como ajuste: queda detrás de un botón
+                    const adj = h('button', { className: 'al-adjust-btn', onclick: () => {
+                        const on = block.classList.toggle('al-editing');
+                        adj.textContent = on ? '✓ ' + t('al_adjust_done') : '✏️ ' + t('al_adjust_btn');
+                    } }, '✏️ ' + t('al_adjust_btn'));
+                    block.appendChild(adj);
 
                     card.appendChild(block);
                 });
@@ -21312,6 +21457,7 @@
                 // App instalada que ya tiene datos: el pase que quedó en la dirección de inicio no hace falta
                 if (transferPassInUrl() && runningInstalled()) { try { history.replaceState(history.state, '', location.pathname); } catch { } }
                 $('onboarding').style.display = 'none'; $('app').style.display = 'block'; initApp();
+                try { resumeRestTimer(); } catch { }
                 // If a free-training session was left unsaved, remind the user on return.
                 setTimeout(() => { try { showTrainDraftPrompt(); } catch { } }, 600);
                 // One-shot flash queued before a reload (e.g. backup restored).
