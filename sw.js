@@ -3,10 +3,10 @@
 // so live sync / coach data stay fresh.
 
 // VERSION va también en la URL de core/calc.js en BERSERKERMOD.html (test/release.test.mjs lo chequea).
-// Subirla cada vez que cambia un archivo que se sirve desde la caché (core/, íconos, fuentes,
+// Subirla cada vez que cambia un archivo que se sirve desde la caché (core/, app/, íconos, fuentes,
 // img/, pdfjs/, manifest.json): si no, quien ya tiene la app sigue con el viejo para siempre.
 // test/release.test.mjs lo frena (guarda la huella de esos archivos en release-manifest.json).
-const VERSION = '2-57';
+const VERSION = '2-58';
 const CACHE = 'berserkermod-v' + VERSION;
 const NET_TIMEOUT_MS = 3000;   // más que esto esperando la red, y hay copia: se muestra la copia
 // Paths are relative to the SW's scope so the same shell list works both on
@@ -17,6 +17,11 @@ const SHELL = [
     './BERSERKERMOD.html',
     './core/calc.js?v=' + VERSION,
     './core/i18n-data.js?v=' + VERSION,
+    // app/: textos en inglés y portugués (se carga solo el idioma en uso) y el módulo de salud.
+    // Precargados para que la app abra sin conexión en cualquier idioma.
+    './app/i18n-en.js?v=' + VERSION,
+    './app/i18n-pt.js?v=' + VERSION,
+    './app/health.js?v=' + VERSION,
     './manifest.json',
     './icon-192.png',
     './icon-512.png',

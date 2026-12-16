@@ -8,6 +8,8 @@ import path from 'node:path';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const html = readFileSync(path.join(here, '..', 'BERSERKERMOD.html'), 'utf8');
+// Inglés, portugués y el módulo de salud están en app/ (se cargan aparte).
+const appSrc = (f) => readFileSync(path.join(here, '..', 'app', f), 'utf8');
 
 // Encuentra el objeto literal que sigue a `marker` y devuelve su texto {...},
 // haciendo balance de llaves pero ignorando llaves dentro de strings y comentarios.
@@ -35,8 +37,8 @@ function extractObjectLiteral(src, marker) {
     throw new Error('objeto sin cerrar tras: ' + marker);
 }
 
-function parseDict(marker) {
-    const text = extractObjectLiteral(html, marker);
+function parseDict(marker, src = html) {
+    const text = extractObjectLiteral(src, marker);
     // El objeto es data pura (claves: strings). Lo evaluamos en un contexto limpio.
     // eslint-disable-next-line no-new-func
     return Function('"use strict"; return (' + text + ');')();
@@ -60,8 +62,10 @@ function checkParity(label, dict) {
 
 console.log('\n=== i18n parity ===');
 try {
-    checkParity('I18N (global)', parseDict('const I18N = '));
-    checkParity('STR (salud)', parseDict('const STR = '));
+    const I18N = parseDict('const I18N = ');
+    ok('el HTML trae solo el castellano (inglés y portugués en app/)', Object.keys(I18N).join() === 'es', Object.keys(I18N).join());
+    checkParity('I18N (global)', { es: I18N.es, en: parseDict('}).en = ', appSrc('i18n-en.js')), pt: parseDict('}).pt = ', appSrc('i18n-pt.js')) });
+    checkParity('STR (salud)', parseDict('const STR = ', appSrc('health.js')));
 } catch (e) {
     fail++;
     console.log('  ✗ error extrayendo diccionarios → ' + e.message);
