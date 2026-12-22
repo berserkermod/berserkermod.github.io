@@ -593,5 +593,18 @@ console.log('\nEstadísticas: semanas para promediar');
     ok('sin primera fecha → el período', effectiveWeeks(182, null, '2026-11-21') === 26);
 }
 
+console.log('\nCampos con decimales: coma o punto');
+{
+    const { decimalText, decimalValue } = calc;
+    ok('"72,5" y "72.5" valen lo mismo (nunca 725)', decimalValue('72,5') === '72.5' && decimalValue('72.5') === '72.5');
+    ok('se respeta el separador que se escribió', decimalText('72,5') === '72,5' && decimalText('72.5') === '72.5');
+    ok('a medio escribir: "72," vale 72 y sigue escrito', decimalValue('72,') === '72' && decimalText('72,') === '72,');
+    ok('empieza con el separador: ",5" vale 0.5', decimalValue(',5') === '0.5');
+    ok('un solo separador: "7,2,5" → "7,25"', decimalText('7,2,5') === '7,25');
+    ok('miles y decimales: "1.250,5" → 1250.5', decimalValue('1.250,5') === '1250.5' && decimalValue('1,250.5') === '1250.5');
+    ok('letras y espacios afuera: "72,5 kg" → 72.5', decimalValue('72,5 kg') === '72.5');
+    ok('vacío, null y texto suelto quedan vacíos', decimalValue('') === '' && decimalValue(null) === '' && decimalValue('kg') === '' && decimalValue(',') === '');
+}
+
 console.log('\n=== ' + pass + ' passed, ' + fail + ' failed ===\n');
 process.exit(fail === 0 ? 0 : 1);

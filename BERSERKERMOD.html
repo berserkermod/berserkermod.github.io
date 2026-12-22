@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-59', pt: 'app/i18n-pt.js?v=2-59', health: 'app/health.js?v=2-59' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-60', pt: 'app/i18n-pt.js?v=2-60', health: 'app/health.js?v=2-60' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-59" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-59" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-60" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-60" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -657,7 +657,8 @@
         .input-grid {
             display: grid;
             grid-template-columns: 1fr 1fr 1fr;
-            gap: 10px
+            gap: 10px;
+            margin-bottom: 12px
         }
 
         /* BUTTONS */
@@ -2223,7 +2224,7 @@
             <div class="rest-timer-tools">
                 <button class="rest-timer-sound" id="rest-timer-sound" onclick="toggleRestSound()" aria-label="Sonido" data-i18n-aria="rest_sound"></button>
                 <button class="rest-timer-sound rest-timer-push" id="rest-timer-push" onclick="toggleRestPush()" aria-label="Avisarme aunque salga de la app" data-i18n-aria="rt_push_hint">📲</button>
-                <button class="rest-timer-skip" onclick="stopRestTimer()">SKIP ✕</button>
+                <button class="rest-timer-skip" onclick="stopRestTimer()" data-i18n="rest_skip">SALTAR ✕</button>
             </div>
         </div>
         <div class="rest-timer-main">
@@ -2302,7 +2303,7 @@
             <div class="portion-house" id="portion-house"></div>
             <div class="portion-input-row">
                 <button class="portion-btn" onclick="adjustPortion(-1)">−</button>
-                <input id="portion-grams" class="portion-input" type="number" value="100" oninput="recalcPortionMacros()" />
+                <input id="portion-grams" class="portion-input" type="text" inputmode="decimal" autocomplete="off" value="100" oninput="recalcPortionMacros()" />
                 <span class="portion-unit">g</span>
                 <button class="portion-btn" onclick="adjustPortion(1)">+</button>
             </div>
@@ -2442,8 +2443,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-59"></script>
-    <script src="core/i18n-data.js?v=2-59"></script>
+    <script src="core/calc.js?v=2-60"></script>
+    <script src="core/i18n-data.js?v=2-60"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -2547,7 +2548,7 @@
                 routines_creator_title: "Nueva Rutina", routines_creator_name: "Nombre de la rutina", routines_creator_days: "DÍAS POR SEMANA", routines_creator_day_name: "Nombre del día (ej. Push)",
                 routines_creator_add_ex: "+ Nombre de ejercicio...", routines_creator_add_btn: "Agregar", routines_creator_save: "Guardar Rutina", routines_saved: "✅ Rutina Guardada",
                 train_sel_day: "SELECCIONAR DÍA", train_sel_ex: "SELECCIONAR EJERCICIO", train_add_ex: "+ EJERCICIO PERSONALIZADO", train_ex_name: "Nombre del ejercicio",
-                train_sets: "SERIES COMPLETADAS", train_finish: "FINALIZAR ENTRENAMIENTO 🔥", train_err_ex: "Seleccioná un ejercicio", train_rest: "Descanso", train_pr: "🏆 ¡NUEVO PR!", train_sess_saved: "✓ Sesión guardada",
+                train_sets: "SERIES COMPLETADAS", train_finish: "FINALIZAR ENTRENAMIENTO 🔥", train_err_ex: "Seleccioná un ejercicio", train_rest: "Descanso", rest_skip: "SALTAR ✕", train_pr: "🏆 ¡NUEVO PR!", train_sess_saved: "✓ Sesión guardada",
                 dr_title: "COPIA EN GOOGLE DRIVE", dr_save: "Guardar copia en Drive", dr_restore: "Restaurar desde Drive", dr_last: "Última copia en Drive: {when}", dr_never: "Todavía no guardaste una copia en Drive.", dr_note: "Se guarda en una carpeta privada de tu Google Drive (no aparece entre tus archivos). Nuestro servidor no la ve. No incluye las fotos de progreso.", dr_busy_save: "Guardando en Drive…", dr_busy_read: "Buscando tu copia en Drive…", dr_saved: "✓ Copia guardada en Drive", dr_none: "Todavía no hay ninguna copia en tu Drive.", dr_err_closed: "Se cerró la ventana de Google sin dar permiso.", dr_err_blocked: "El navegador bloqueó la ventana de Google. Probá de nuevo.", dr_err: "No se pudo conectar con Google Drive. Revisá la conexión y probá de nuevo.", dr_more_title: "Tu copia en Drive tiene más entrenamientos", dr_more_msg: "La copia del {date} tiene {r} entrenamientos y este teléfono tiene {l}. Si guardás ahora, la reemplazás (la anterior queda guardada aparte).", dr_more_restore: "Restaurar la copia de Drive", dr_more_save: "Guardar igual",
                 theme_dark: "Oscuro", theme_light: "Claro", theme_auto: "Automático",
                 bm_title: "MAPA DEL CUERPO", bm_this_week: "SERIES EN LOS ÚLTIMOS 7 DÍAS", bm_per_week: "SERIES POR SEMANA (PROMEDIO)", bm_tap: "Tocá un músculo para ver sus series", bm_sets: "series", bm_lvl0: "Sin trabajar", bm_lvl1: "Poco (1-4)", bm_lvl2: "Medio (5-9)", bm_lvl3: "Ideal para crecer (10-20)", bm_lvl4: "Alto (+20)", bm_front: "FRENTE", bm_back: "ESPALDA", bm_unknown: "{n} series de ejercicios que no reconocemos no entran en el mapa.", mus_chest: "Pecho", mus_shoulders: "Hombros", mus_biceps: "Bíceps", mus_forearms: "Antebrazos", mus_abs: "Abdomen", mus_quads: "Cuádriceps", mus_traps: "Trapecio", mus_lats: "Dorsales", mus_triceps: "Tríceps", mus_lowback: "Lumbares", mus_glutes: "Glúteos", mus_hamstrings: "Isquios", mus_calves: "Gemelos", cal_title: "CONSTANCIA · ÚLTIMOS 6 MESES", cal_gym: "Pesas", cal_cardio: "Cardio", cal_both: "Ambos", cal_summary: "{n} días entrenados · {w} por semana en promedio", pg_title: "FOTOS DE PROGRESO", pg_teaser: "Compará tu cuerpo mes a mes con fotos y medidas. Todo queda solo en tu teléfono.", pg_add: "+ Agregar foto", pg_private: "Las fotos quedan solo en este teléfono: no se suben a ningún lado y no entran en el backup.", pg_unavailable: "No se pudieron guardar las fotos en este navegador.", pg_empty: "Sacate una foto hoy (misma luz y misma pose cada vez) y en unas semanas vas a ver el cambio.", pg_compare: "Comparar antes y después", pg_saved: "✓ Foto guardada", pg_before: "Antes", pg_after: "Después", pg_delete: "Borrar \"Después\"", pg_del_confirm: "¿Borrar esta foto? No se puede deshacer.", pg_close: "Cerrar", ms_title: "MEDIDAS (CM)", ms_waist: "Cintura", ms_hips: "Cadera", ms_chest: "Pecho", ms_arm: "Brazo", ms_thigh: "Muslo", ms_since: "Cambio desde el {date}.", ms_save: "Guardar medidas", ms_saved: "✓ Medidas guardadas",
@@ -2566,7 +2567,7 @@
                 prof_settings: "CONFIGURACIÓN", prof_theme: "Tema de la App", prof_unit: "Unidad de Peso", unit_hint: "Para lo que levantás y tu peso corporal. Al cambiarla se convierte todo lo que ya anotaste.", unit_now_kg: "Listo: tus pesos ahora están en kg", unit_now_lbs: "Listo: tus pesos ahora están en libras", prof_lang: "Idioma", prof_reset: "Resetear App", prof_reset_msg: "¿Borrar todos los datos? Esta acción no se puede deshacer.",
                 mg_pecho: "PECHO", mg_espalda: "ESPALDA", mg_piernas: "PIERNAS", mg_brazos: "BRAZOS", prof_devices: "DISPOSITIVOS",
                 home_greet_am: "Buenos días", home_greet_pm: "Buenas tardes", home_greet_eve: "Buenas noches",
-                home_streak_label: "RACHA DE ENTRENAMIENTO", home_streak_msg: "días consecutivos", home_streak_start: "¡Empezá tu racha hoy!",
+                home_streak_label: "RACHA DE ENTRENAMIENTO", home_streak_msg: "días consecutivos", home_streak_msg1: "día consecutivo", home_streak_start: "¡Empezá tu racha hoy!",
                 home_stats_sess: "SESIONES", home_stats_vol: "VOLUMEN", home_stats_cardio: "CARDIO", home_stats_cals: "CALORÍAS",
                 home_today: "HOY TOCA", rm_students: "Mis alumnos", bl_title: "COBRO", tg_title: "METAS DE COMIDA", tg_protein: "de proteína", tg_empty: "Poné cuántas calorías y cuánta proteína por día querés que coma: lo ve en su link y, si usa la app, su registro de comidas las toma solo.", tg_set: "Poner metas", tg_edit: "Editar metas", tg_sheet_sub: "Calorías y proteína por día (no es un plan de comidas). Podés dejar solo una de las dos.", tg_hint: "Con {kg} kg (su último control), para entrenar se recomiendan de {lo} a {hi} g de proteína por día (1,6 a 2,2 g por kilo).", tg_kcal_ph: "Calorías por día (ej. 2300)", tg_protein_ph: "Proteína en gramos por día (ej. 150)", tg_note_ph: "Nota (opcional)", tg_need: "Poné las calorías, la proteína o las dos", tg_saved: "Metas guardadas", tg_delete: "Borrar las metas", tg_deleted: "Metas borradas", tg_line: "Metas de tu coach: {v}", tg_from_coach: "Metas que te puso {name}", tg_student_title: "TUS METAS DE COMIDA", tg_student_sub: "Te las puso tu coach. Si usás la app con Premium, tu registro de comidas las toma solo.", ph_title: "FOTOS DE PROGRESO", ph_coach_has: "Tu alumno ve un botón para subir sus fotos a esta carpeta y puede marcar en el control que subió fotos nuevas. Las fotos quedan en tu carpeta, no en la app.", ph_coach_empty: "Pegá el link de una carpeta tuya (Google Drive o Google Fotos) compartida con tu alumno: le aparece un botón para subir sus fotos ahí. La app no guarda ninguna foto.", ph_set: "Pegar el link de la carpeta", ph_change: "Cambiar el link", ph_sheet_sub: "Creá una carpeta para este alumno, compartila con él con permiso para subir archivos y pegá acá el link.", ph_saved: "Carpeta guardada", ph_delete: "Sacar la carpeta", ph_deleted: "Carpeta sacada", ph_open_folder: "Abrir la carpeta", ph_upload_btn: "Subir mis fotos a la carpeta de mi coach", ph_student_body: "Sacate las fotos con la misma luz y la misma pose cada vez y subilas a la carpeta de tu coach. No pasan por la app.", chk_q_photos: "¿Subiste fotos nuevas a la carpeta de tu coach?", chk_photos_done: "Sí, subí fotos nuevas", coach_chk_photos: "Fotos", coach_chk_photos_yes: "subió fotos nuevas a la carpeta", br_btn: "Tu marca en el link de tus alumnos", br_btn_set: "Tu marca: {name}", br_title: "TU MARCA", br_sub: "Tu nombre de marca, un color y tu logo aparecen arriba en el link de tus alumnos.", br_preview_routine: "Rutina de ejemplo", br_name_ph: "Nombre de tu marca (ej. Rodrigo Training)", br_color: "COLOR", br_no_color: "Sin color", br_logo: "LOGO", br_logo_add: "Subir logo", br_logo_change: "Cambiar logo", br_logo_remove: "Sacar logo", br_logo_bad: "No se pudo usar esa imagen. Probá con un PNG o JPG.", br_saved: "Marca guardada", br_note: "El logo se achica en tu teléfono antes de guardarse. La plataforma sigue siendo BERSERKERMOD.", pg_share: "Compartir la comparación", pg_share_note: "La imagen se arma en tu teléfono y la mandás vos (por ejemplo, a tu coach por WhatsApp): no se sube a ningún lado.", bl_empty: "Anotá cuánto le cobrás y cuándo vence: te avisamos cuando esté por vencer o vencido.", bl_setup: "Anotar el cobro", bl_p_w1: "por semana", bl_p_w2: "cada 15 días", bl_p_m1: "por mes", bl_p_m3: "cada 3 meses", bl_p_m6: "cada 6 meses", bl_late: "Cuota vencida hace {n} días", bl_late1: "Cuota vencida hace 1 día", bl_today: "La cuota vence hoy", bl_tomorrow: "La cuota vence mañana", bl_soon: "La cuota vence en {n} días", bl_due_on: "Próximo vencimiento: {date}", bl_paused: "Avisos de cobro apagados", bl_paid_btn: "Pagó", bl_paid_done: "Pago anotado: el vencimiento pasó al período siguiente", bl_wa_btn: "Recordarle", bl_wa_text: "¡Hola {name}! Te recuerdo que el {date} vence la cuota {amount}. Avisame cuando la pagues. ¡Gracias!", bl_wa_text_late: "¡Hola {name}! Te recuerdo que la cuota {amount} venció el {date}. Avisame cuando la pagues. ¡Gracias!", bl_edit: "Editar", bl_history: "PAGOS ANOTADOS", bl_undo: "Deshacer el último pago", bl_undo_confirm: "¿Deshacer el último pago? El vencimiento vuelve a la fecha anterior.", bl_undo_done: "Pago deshecho", bl_private: "Solo lo ves vos: tu alumno no ve el cobro y la app no mueve plata.", bl_sheet_sub: "La app no cobra: es un anotador para que no se te pase ningún vencimiento.", bl_amount_ph: "Monto (opcional)", bl_every: "CADA CUÁNTO", bl_next_due: "PRÓXIMO VENCIMIENTO", bl_note_ph: "Nota (ej. transferencia, efectivo)", bl_alerts_on: "Avisarme cuando esté por vencer o vencido", bl_due_required: "Elegí la fecha de vencimiento", bl_save: "Guardar", bl_saved: "Cobro guardado", bl_delete: "Borrar el cobro", bl_delete_confirm: "¿Borrar el cobro y sus pagos anotados?", bl_deleted: "Cobro borrado", cs_active: "activos", cs_week: "cumplimiento 7 días", cs_review: "para revisar", cs_pay_late: "cobros vencidos", cs_pay_due: "cobros por vencer", an_btn: "Aviso a todos tus alumnos", an_title: "AVISO A TODOS TUS ALUMNOS", an_sub: "Lo ven en su link y en su app durante 14 días, y a los que tienen los avisos activados les llega una notificación.", an_ph: "Ej. El lunes es feriado: entrenamos el martes.", an_empty: "Escribí el aviso", an_send: "Publicar el aviso", an_sending: "Avisando {i} de {n}…", an_done: "Aviso publicado. Notificación enviada a {n} alumnos.", an_current: "Aviso actual", an_delete: "Borrar", an_delete_confirm: "¿Borrar el aviso? Deja de verse en el link y la app de tus alumnos.", an_deleted: "Aviso borrado", an_student_title: "AVISO DE TU COACH", an_ok: "Entendido", apierr_announce_wait: "Ya mandaste un aviso hace un rato. Probá en unos minutos.", coach_two_devices: "Tu código de Coach funciona en 2 dispositivos: abrí la app en la compu, ingresá el mismo código y manejá el panel desde ahí.", rm_mine: "Mi entrenamiento", coach_tools: "HERRAMIENTAS", hm_students_n: "{n} alumnos", hm_review_n: "{n} para revisar", hm_review_none: "nada para revisar", hm_chk_n: "{n} controles nuevos", hm_students_hint: "Revisá cómo vienen tus alumnos.", hm_open_panel: "Abrir el panel →", home_go_train: "IR A ENTRENAR →", home_missed: "¡Te extrañamos!", home_missed_msg: " días sin entrenar. ¡Hoy es un gran día para volver!",
                 routines_rec: "Plan Recomendado", routines_no_series: "No completaste ninguna serie", routines_saved_ok: "¡Entrenamiento Guardado! 🔥",
@@ -4898,8 +4899,30 @@
 
         // UTILS
         function $(id) { return document.getElementById(id) }
+        // Campos con decimales (peso, km, medidas, macros). Con type="number", Chrome descarta la
+        // coma si el teléfono usa punto decimal (p. ej. "español (Estados Unidos)"): 72,5 quedaba
+        // en 725. Van como texto con teclado numérico, y .value siempre se lee con punto.
+        const INPUT_VALUE = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        function decimalShow(v) {
+            const s = /^\s*\d+([.,]\d+)?\s*$/.test(String(v)) ? decimalValue(v) : '';
+            return appLocale() === 'en-US' ? s : s.replace('.', ',');
+        }
+        function decimalInput(el, attrs) {
+            Object.defineProperty(el, 'value', {
+                configurable: true,
+                get() { return decimalValue(INPUT_VALUE.get.call(this)); },
+                set(v) { INPUT_VALUE.set.call(this, decimalShow(v)); }
+            });
+            // Primero que los demás: limpia lo que no es número antes de que la app lo lea
+            el.addEventListener('input', () => {
+                const raw = INPUT_VALUE.get.call(el), ok = decimalText(raw);
+                if (raw !== ok) INPUT_VALUE.set.call(el, ok);
+            });
+            return Object.assign({ autocomplete: 'off' }, attrs, { type: 'text', value: decimalShow(attrs.value) });
+        }
         function h(tag, attrs, ...ch) {
             const el = document.createElement(tag);
+            if (tag === 'input' && attrs && attrs.type === 'number' && attrs.inputmode === 'decimal') attrs = decimalInput(el, attrs);
             for (const [k, v] of Object.entries(attrs || {})) {
                 if (k === 'onclick') el.addEventListener('click', v);
                 else if (k === 'oninput') el.addEventListener('input', v);
@@ -7174,7 +7197,7 @@
             }
             sc.appendChild(sb);
             sc.appendChild(h('p', { style: { textAlign: 'center', fontSize: '13px', color: 'var(--text2)' } },
-                streak > 0 ? '🔥 ' + streak + ' ' + t('home_streak_msg') : t('home_streak_start')));
+                streak > 0 ? '🔥 ' + streak + ' ' + t(streak === 1 ? 'home_streak_msg1' : 'home_streak_msg') : t('home_streak_start')));
             // Racha semanal (la métrica que importa en gym) + récord persistido.
             const ws = calcWeeklyStreak();
             let wrec = 0; try { wrec = parseInt(localStorage.getItem('bm-week-streak-record') || '0', 10) || 0; } catch { /* noop */ }
@@ -12882,6 +12905,8 @@
             recalcPortionMacros();
         }
 
+        // Está escrito en el HTML (no pasa por h()): "1,5 tazas" tampoco puede quedar en 15.
+        decimalInput($('portion-grams'), {});
         function recalcPortionMacros() {
             if (!_portionFood) return;
             const val = parseFloat($('portion-grams').value) || 0;

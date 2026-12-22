@@ -352,6 +352,21 @@
         return { newKg: kg, pct: Math.round((kg - w) / w * 100) };
     }
 
+    // Campos con decimales: se puede escribir coma o punto, sin importar el idioma del teléfono.
+    // decimalText: lo que queda escrito (dígitos y un solo separador, el que se usó).
+    // Si vienen los dos ("1.250,5"), el último es el decimal y los otros se sacan.
+    function decimalText(raw) {
+        var s = String(raw == null ? '' : raw).replace(/[^\d.,]/g, '');
+        var dot = s.lastIndexOf('.'), comma = s.lastIndexOf(',');
+        var at = dot >= 0 && comma >= 0 ? Math.max(dot, comma) : s.search(/[.,]/);
+        return s.split('').filter(function (ch, k) { return k === at || (ch !== '.' && ch !== ','); }).join('');
+    }
+    // decimalValue: el mismo número con punto, como lo guarda la app ("72,5" → "72.5"; "72," → "72").
+    function decimalValue(raw) {
+        var s = decimalText(raw).replace(',', '.').replace(/\.$/, '');
+        return s.charAt(0) === '.' ? '0' + s : s;
+    }
+
     // ── Estadísticas: semanas para promediar ───────────────────────────
     // Las del período, pero si la historia empezó después, solo desde la primera actividad:
     // con 10 semanas de uso, "anual" no divide por 52 (daba 4,6 series por semana en vez de 18).
@@ -1261,6 +1276,8 @@
         nextLoad: nextLoad,
         pushLoad: pushLoad,
         effectiveWeeks: effectiveWeeks,
+        decimalText: decimalText,
+        decimalValue: decimalValue,
         convertLoad: convertLoad,
         convertSessionsUnit: convertSessionsUnit,
         validBarcode: validBarcode,
