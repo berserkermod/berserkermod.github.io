@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-60', pt: 'app/i18n-pt.js?v=2-60', health: 'app/health.js?v=2-60' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-61', pt: 'app/i18n-pt.js?v=2-61', health: 'app/health.js?v=2-61' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-60" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-60" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-61" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-61" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2443,8 +2443,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-60"></script>
-    <script src="core/i18n-data.js?v=2-60"></script>
+    <script src="core/calc.js?v=2-61"></script>
+    <script src="core/i18n-data.js?v=2-61"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -5579,6 +5579,7 @@
             $('lib-search-input').placeholder = t('lib_search_ph');
             state.libCustomInputOpen = false;
             state.libGifInputOpen = false;
+            state.libDirect = !!detailId;   // abierta en una ficha (desde el entrenamiento): volver la cierra
             if (detailId) {
                 state.libDetailId = detailId;
                 renderLibraryDetail();
@@ -5595,6 +5596,11 @@
             state.libDetailId = null;
             state.libCustomInputOpen = false;
             state.libGifInputOpen = false;
+        }
+        // Volver desde una ficha: al entrenamiento si se abrió directo ahí; si no, a la lista.
+        function libraryBack() {
+            if (state.libDetailId && !state.libDirect) renderLibrary();
+            else closeLibrary();
         }
         function filterLibrary(q) { state.libSearch = (q || '').toLowerCase(); renderLibrary(); }
         function setLibTargetFilter(target) { state.libFilter.target = target; renderLibrary(); }
@@ -5752,6 +5758,7 @@
         }
 
         function renderLibrary() {
+            state.libDetailId = null; state.libDirect = false;   // lo que se ve es la lista
             $('lib-body').dataset.detailId = ''; // la próxima ficha que se abra arranca arriba
             // Render filter pills (target only — difficulty pill row optional)
             const filters = $('lib-target-filters');
@@ -5833,7 +5840,7 @@
             const wrap = h('div', { className: 'lib-detail' });
 
             // Back button
-            wrap.appendChild(h('button', { className: 'lib-detail-back', onclick: () => { state.libDetailId = null; renderLibrary(); } }, t('lib_detail_back')));
+            wrap.appendChild(h('button', { className: 'lib-detail-back', onclick: libraryBack }, t('lib_detail_back')));
 
             // Title + meta
             wrap.appendChild(h('h2', { className: 'lib-detail-title' }, ex.name));
@@ -17778,7 +17785,7 @@
             'portion-modal': () => closePortionModal(),
             'ex-picker-modal': () => closeExercisePicker(),
             'share-link-modal': () => closeShareLinkModal(),
-            'lib-modal': () => { if (state.libDetailId) { state.libDetailId = null; renderLibrary(); } else closeLibrary(); },
+            'lib-modal': () => libraryBack(),
             'swap-food-modal': () => closeSwapFoodModal(),
             'oracle-modal': () => closeOracle(),
             'upgrade-modal': () => closeUpgradeModal(),
