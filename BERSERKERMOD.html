@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-62', pt: 'app/i18n-pt.js?v=2-62', health: 'app/health.js?v=2-62' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-63', pt: 'app/i18n-pt.js?v=2-63', health: 'app/health.js?v=2-63' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-62" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-62" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-63" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-63" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2443,8 +2443,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-62"></script>
-    <script src="core/i18n-data.js?v=2-62"></script>
+    <script src="core/calc.js?v=2-63"></script>
+    <script src="core/i18n-data.js?v=2-63"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -8125,10 +8125,11 @@
             // Primero se guarda, después se borra el borrador. El envío al coach queda en cola antes de
             // preguntar si se une con otra sesión del día, y sale una sola vez cuando ya eligió.
             saveWorkoutSession(sess, (saved, merged) => {
+                _coachAsking = '';
                 flash(merged ? t('session_merged') : t('routines_saved_ok'));
                 openShareModal(saved);
                 sendRoutineToCoach(coachR, saved.date);
-            }, () => { clearRoutineDraft(); if (canSendToCoach(coachR)) queueCoachSession(coachR.coach.token, coachDayPayload(coachR, sess.date)); });
+            }, () => { clearRoutineDraft(); if (canSendToCoach(coachR)) { _coachAsking = sess.date; queueCoachSession(coachR.coach.token, coachDayPayload(coachR, sess.date)); } });
         }
 
         // Manda al coach lo que hizo el alumno con la rutina que le armó (o lo deja en cola hasta que
@@ -13975,13 +13976,13 @@
         // Adherencia + resultados: el alumno registra que entrenó hoy y, si quiere,
         // lo que hizo (una por fecha, idempotente). La fecha va local: el Worker
         // usaría la de UTC y de noche en Argentina ya es "mañana".
-        async function apiPostShare(token, path, payload) {
+        async function apiPostShare(token, path, payload, signal) {
             let resp;
             try {
                 resp = await fetch(getApiBase() + '/api/shares/' + token + '/' + path, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(Object.assign({ date: todayStr() }, payload))
+                    body: JSON.stringify(Object.assign({ date: todayStr() }, payload)), signal
                 });
             } catch { throw new Error(t('api_offline')); }
             if (!resp.ok) {
@@ -13992,7 +13993,7 @@
             }
             return resp.json();
         }
-        function apiPostShareSession(token, payload) { return apiPostShare(token, 'sessions', payload); }
+        function apiPostShareSession(token, payload, signal) { return apiPostShare(token, 'sessions', payload, signal); }
         function apiPostCheckin(token, payload) { return apiPostShare(token, 'checkins', payload); }
 
         // ── Rutina del coach dentro de la app (alumno con Premium, nov 2026) ──
@@ -14097,8 +14098,9 @@
             return true;
         }
         // Sesiones para el coach que no salieron (sin red): se reintentan después
-        function coachOutbox() { try { return JSON.parse(localStorage.getItem('bm-coach-outbox') || '[]'); } catch { return []; } }
-        function saveCoachOutbox(q) { try { localStorage.setItem('bm-coach-outbox', JSON.stringify(q.slice(-20))); } catch { } }
+        let _coachMem = null;   // con el almacenamiento lleno, la cola sigue en memoria
+        function coachOutbox() { if (_coachMem) return _coachMem; try { return JSON.parse(localStorage.getItem('bm-coach-outbox') || '[]'); } catch { return []; } }
+        function saveCoachOutbox(q) { q = q.slice(-20); try { localStorage.setItem('bm-coach-outbox', JSON.stringify(q)); _coachMem = null; } catch { _coachMem = q; } }
         // Una por link y fecha: la más nueva reemplaza a la que esperaba
         function queueCoachSession(token, payload) {
             saveCoachOutbox(coachOutbox().filter(x => !(x && x.payload && x.token === token && x.payload.date === payload.date)).concat({ token, payload }));
@@ -14108,22 +14110,28 @@
             const sent = JSON.stringify(payload);
             saveCoachOutbox(coachOutbox().filter(x => !(x && x.token === token && JSON.stringify(x.payload) === sent)));
         }
+        // Al coach se le manda siempre desde la cola y de a un envío por vez. El servidor guarda una
+        // sesión por fecha y se queda con la última que llega: con dos a la vez, la vieja podía llegar
+        // después y dejar el día incompleto.
+        let _coachTurn = Promise.resolve();
+        let _coachAsking = '';          // fecha con "Ya entrenaste hoy" abierta: no sale hasta que elija (si cierra la app, sale al abrirla)
+        const _coachSent = new Set();   // lo que ya llegó, para avisar solo si se envió
         async function sendCoachSession(token, payload) {
             queueCoachSession(token, payload);   // si la app se cierra antes de que salga, se reintenta al abrirla
-            try { await apiPostShareSession(token, payload); unqueueCoachSession(token, payload); return true; }
-            catch (e) {
-                if (e.closed) unqueueCoachSession(token, payload);   // el acceso terminó: no queda en cola
-                return false;
-            }
+            await flushCoachOutbox();
+            return _coachSent.has(JSON.stringify({ token, payload }));
         }
-        async function flushCoachOutbox() {
-            const q = coachOutbox(); if (!q.length || noBackendInProd() || !termsAccepted()) return;
+        function flushCoachOutbox() { return _coachTurn = _coachTurn.then(sendCoachOutbox, sendCoachOutbox); }
+        async function sendCoachOutbox() {
+            const q = coachOutbox().filter(it => it && it.payload); if (!q.length || noBackendInProd() || !termsAccepted()) return;
             const cutoff = perfAddDays(todayStr(), -14);
-            saveCoachOutbox(q.filter(it => it && it.payload && it.payload.date >= cutoff));
-            for (const it of coachOutbox()) {
+            for (const it of q) {
                 const raw = JSON.stringify(it);
-                if (!coachOutbox().some(x => JSON.stringify(x) === raw)) continue;   // ya se mandó o la reemplazó una más nueva
-                try { await apiPostShareSession(it.token, it.payload); unqueueCoachSession(it.token, it.payload); } catch (e) { if (e.closed) unqueueCoachSession(it.token, it.payload); }
+                if (it.payload.date === _coachAsking || !coachOutbox().some(x => JSON.stringify(x) === raw)) continue;   // falta que elija, ya se mandó o la reemplazó una más nueva
+                const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);   // uno colgado no traba a los demás: queda en cola
+                try { await apiPostShareSession(it.token, it.payload, ctl.signal); _coachSent.add(raw); unqueueCoachSession(it.token, it.payload); }
+                catch (e) { if (e.closed || it.payload.date < cutoff) unqueueCoachSession(it.token, it.payload); }   // el acceso terminó, o tiene más de 14 días y no pudo salir
+                finally { clearTimeout(timer); }
             }
         }
         // Dos días de la rutina hechos en la misma fecha viajan juntos: "Día A + Día B". El servidor

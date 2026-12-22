@@ -204,6 +204,127 @@ await Promise.all([
     }),
 ]);
 
+// ── El envío al coach, con el reenvío forzado en cada momento ──
+// Al abrir la app y al entrar a Rutinas se reenvía lo que quedó en cola. Acá eso lo dispara la prueba
+// (__resend), y cada envío espera antes de llegar al servidor hasta que la prueba lo suelta: nada
+// depende de la velocidad de la computadora.
+const CONTROL = `{
+    const send = fetch, later = setTimeout, say = flash;
+    window.__on = 0; window.__done = 0; window.__limits = []; window.__said = 0;
+    fetch = function (u, o) {
+        if (!(o && o.method === 'POST' && String(u).endsWith('/sessions'))) return send.apply(this, arguments);
+        __on++;
+        return send.apply(this, arguments).finally(() => { __on--; __done++; });
+    };
+    setTimeout = function (f, ms, ...a) { if (ms === 20000) { __limits.push(f); return 0; } return later(f, ms === 2200 ? 0 : ms, ...a); };
+    flash = function (m) { if (m === t('coach_sent')) __said++; return say.apply(this, arguments); };
+    window.__sync = syncCoachRoutines; syncCoachRoutines = async () => { };
+    window.__resend = () => { __sync(false); return 0; };
+}`;
+const NEXT = `document.querySelectorAll('[id$=modal]').forEach(x=>x.style.display='none');${ROUTINES}`;
+const AGO = (n) => `localDateStr(new Date(Date.now()-${n}*864e5))`;
+async function controlled() {
+    const env = makeEnv(), waiting = [], gate = { on: true, answer: null };
+    const { shares: [{ token }] } = await makeCoach(b, env, 'Ana', ['Prueba'], PLAN_A);
+    const onApi = (req) => (gate.on && req.method === 'POST' && req.url.endsWith('/sessions') ? new Promise((go) => waiting.push(() => go(gate.answer))) : null);
+    const { p, t } = await ready(b, { env, onApi });
+    await t.eval(`await ${link(token)}`); await t.eval(CONTROL); await t.eval(ROUTINES); await t.eval(pickPlan(1));
+    // Espera a que lo que está saliendo llegue al servidor, suelta uno y espera la respuesta. Con dos a
+    // la vez, el nuevo llega primero y el viejo último: es el peor caso.
+    const free = async () => {
+        for (const end = Date.now() + 8000; Date.now() < end; await sleep(20)) {
+            const [on, done] = await t.eval('[__on,__done]');
+            if (on && waiting.length === on) { waiting.pop()(); return t.until('__done>' + done); }
+        }
+        return false;
+    };
+    // Suelta todo hasta que no queda nada por salir
+    const drain = async () => {
+        for (const end = Date.now() + 8000; Date.now() < end; await sleep(20)) {
+            if (await t.eval('!__on&&!coachOutbox().length')) return true;
+            if (await t.eval('__on')) await free();
+        }
+        return false;
+    };
+    return { env, p, t, token, gate, waiting, free, drain };
+}
+await Promise.all([
+    group('Reenvío mientras se está enviando', async (ok) => {
+        const { env, p, t, token, drain } = await controlled();
+        await t.eval(fill(6, '100', '5')); await t.eval('finishRoutineSession()'); await t.eval('__resend()');
+        ok('no se manda dos veces', await t.eval('__on') === 1, await t.eval('__on'));
+        ok('la cola termina vacía', await drain());
+        const d = await coachDay(env, token);
+        ok('al coach le llega el día completo, con un solo envío', d.length === 1 && d[0].day_name === 'A1' && d[0].exercises.length === 2 && posts(p, token) === 1, [d, posts(p, token)]);
+    }),
+
+    group('Reenvío con la pregunta "Ya entrenaste hoy" abierta', async (ok) => {
+        const { env, p, t, token, free, drain } = await controlled();
+        await t.eval(`state.sessions.unshift({id:1,date:${TODAY},day:'Libre',duration:20,exercises:[{exercise:'Sentadilla',sets:[{kg:30,reps:10}]}]});saveSessions()`);
+        await t.eval(fill(6, '100', '5')); await t.eval('finishRoutineSession()'); await t.eval('__resend()');
+        ok('ese día no se envía hasta que elija', (await t.text()).includes(MERGE) && await t.eval('__on+__done') === 0, await t.eval('__on+__done'));
+        await t.tap('Sumar'); await t.eval('__resend()');
+        ok('la cola termina vacía', await drain());
+        let d = await coachDay(env, token);
+        ok('al coach le queda el día completo, con lo sumado', d.length === 1 && d[0].exercises.find((e) => e.name === 'Sentadilla').sets.length === 4, d);
+        ok('con un solo envío', posts(p, token) === 1, posts(p, token));
+        // Espera solo ese día: lo que quedó de otro sale igual
+        await t.eval(NEXT); await t.eval(fill(6, '60', '5')); await t.eval('finishRoutineSession()');
+        await t.eval(`saveCoachOutbox(coachOutbox().concat({token:'${token}',payload:{date:${AGO(3)},day_name:'Otro día',exercises:[]}}));__resend()`); await free();
+        d = await coachDay(env, token);
+        ok('lo de otro día no espera la respuesta', d.length === 2 && d[1].day_name === 'Otro día' && d[0].exercises.length === 2 && await t.eval('coachOutbox().length') === 1, [d, await t.eval('coachOutbox().length')]);
+        await t.tap('aparte');
+        ok('y al elegir sale el día completo', await drain() && (d = await coachDay(env, token))[0].exercises.length === 4 && posts(p, token) === 3, [d, posts(p, token)]);
+    }),
+
+    group('El primer envío demorado no pisa al segundo', async (ok) => {
+        const { env, p, t, token, drain } = await controlled();
+        await t.eval(fill(6, '100', '5')); await t.eval('finishRoutineSession()');
+        await t.eval(NEXT); await t.eval(fill(6, '60', '5')); await t.eval('finishRoutineSession()'); await t.tap('aparte'); await t.eval('__resend()');
+        ok('mientras sale el primero, el segundo espera', await t.eval('[__on,coachOutbox().length].join()') === '1,1', await t.eval('[__on,coachOutbox().length]'));
+        ok('la cola termina vacía', await drain());
+        const d = await coachDay(env, token);
+        ok('al coach le queda el día completo', d.length === 1 && d[0].day_name === 'A1 + A2' && d[0].exercises.length === 4, d);
+        ok('un envío por entreno', posts(p, token) === 2, posts(p, token));
+    }),
+
+    group('Un envío colgado se corta a los 20 segundos y no traba a los demás', async (ok) => {
+        const { env, t, token, gate, waiting } = await controlled();
+        await t.eval(`saveCoachOutbox([3,2].map(n=>({token:'${token}',payload:{date:localDateStr(new Date(Date.now()-n*864e5)),day_name:'Hace '+n,exercises:[]}})));__resend()`);
+        for (const end = Date.now() + 4000; !waiting.length && Date.now() < end;) await sleep(20);
+        ok('el envío tiene un límite de 20 segundos', await t.eval('__limits.length') === 1);
+        gate.on = false; await t.eval(`(__limits.shift()||(()=>{}))()`); await t.until('coachOutbox().length===1');
+        const names = async () => (await coachDay(env, token)).map((x) => x.day_name).join();
+        ok('al cortarse sale el que sigue', await names() === 'Hace 2', await names());
+        ok('y el cortado queda en cola', await t.eval('coachOutbox().map(x=>x.payload.day_name).join()') === 'Hace 3', await t.eval('coachOutbox().map(x=>x.payload.day_name)'));
+        await t.eval('__resend()');
+        ok('sale en el reenvío siguiente', await t.until('!coachOutbox().length') && await names() === 'Hace 2,Hace 3', await names());
+    }),
+
+    group('"Enviado a tu coach" sale solo si se envió', async (ok) => {
+        const { env, p, t, token, gate, drain } = await controlled();
+        const train = async (kg) => { await t.eval(NEXT); await t.eval(fill(6, kg, '5')); await t.eval('finishRoutineSession()'); await t.tap('aparte'); };
+        // Después de cada envío: lo que haya para avisar ya se avisó
+        const said = async () => { await t.until('!__on'); await t.eval('await flushCoachOutbox();await new Promise(r=>setTimeout(r,50))'); return t.eval('__said'); };
+        p.net.on = false; await train('100');
+        ok('sin señal no avisa, y queda en cola', await said() === 0 && await t.eval('coachOutbox().length') === 1, await t.eval('[__said,coachOutbox().length]'));
+        p.net.on = true; gate.answer = { status: 403, body: { error: 'Tu acceso a esta rutina terminó', closed: true } }; await train('90');
+        ok('si el acceso terminó sale de la cola, pero no avisa', await drain() && await said() === 0 && (await coachDay(env, token)).length === 0, await t.eval('__said'));
+        // Otro reenvío que esperaba su turno manda también lo recién terminado
+        gate.answer = null; await t.eval(`saveCoachOutbox([{token:'${token}',payload:{date:${AGO(3)},day_name:'Otro día',exercises:[]}}]);__resend();flushCoachOutbox();0`); await train('80');
+        ok('si se envió, avisa una vez', await drain() && await said() === 1 && (await coachDay(env, token)).length === 2, await t.eval('__said'));
+        // La cola descarta lo que lleva más de 14 días sin poder salir: esto recién se termina
+        await t.eval(NEXT); await t.eval(fill(6, '70', '5')); await t.eval(`state.routineSession.date=${AGO(20)};finishRoutineSession()`);
+        ok('un entreno de hace 20 días terminado hoy también le llega', await drain() && await said() === 2 && (await coachDay(env, token)).length === 3, (await coachDay(env, token)).map((x) => x.date));
+        // Con el almacenamiento lleno la cola no se puede guardar
+        await t.eval(`{const set=Storage.prototype.setItem;Storage.prototype.setItem=function(k){if(k==='bm-coach-outbox')throw new DOMException('lleno','QuotaExceededError');return set.apply(this,arguments)}}`);
+        await t.eval(NEXT); await t.eval(fill(6, '65', '5')); await t.eval(`state.routineSession.date=${AGO(5)};finishRoutineSession()`);
+        await t.until('__on===1'); await drain();
+        ok('con el almacenamiento lleno sale igual', await said() === 3 && (await coachDay(env, token)).length === 4, (await coachDay(env, token)).map((x) => x.date));
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+]);
+
 // Volver atrás: el borrador que escribe esta versión lo entiende la anterior (planIdx y routineIdx)
 await group('El borrador se puede leer con la versión anterior', async (ok) => {
     const { t } = await ready(b, { env: makeEnv() }, 0);
