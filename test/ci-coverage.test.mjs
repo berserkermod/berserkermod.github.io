@@ -1,6 +1,6 @@
 // Que ninguna tanda de tests quede afuera de `npm test` (auditoría 2026-11, T-2: el CI
-// corría 3 de 8). CI corre `npm test`; este test falla si hay un *.test.mjs en test/ o en
-// worker/test/ que esa cadena no corre, o si la tanda del Worker no corre en los dos modos
+// corría 3 de 8). CI corre `npm test`; este test falla si hay un *.test.mjs en test/, en
+// test/navegador/ o en worker/test/ que esa cadena no corre, o si la tanda del Worker no corre en los dos modos
 // de datos (KV y Durable Objects).
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +17,7 @@ console.log('\n=== cobertura de npm test ===\n');
 // La cadena de `npm test`, con los `npm run x` expandidos
 const expand = (cmd, depth = 0) => cmd.replace(/npm run ([\w:-]+)/g, (m, name) => (depth < 5 && pkg.scripts[name] ? expand(pkg.scripts[name], depth + 1) : m));
 const chain = expand(pkg.scripts.test || '');
-const files = ['test', 'worker/test'].flatMap((d) => readdirSync(path.join(root, d)).filter((f) => f.endsWith('.test.mjs')).map((f) => d + '/' + f));
+const files = ['test', 'test/navegador', 'worker/test'].flatMap((d) => readdirSync(path.join(root, d)).filter((f) => f.endsWith('.test.mjs')).map((f) => d + '/' + f));
 const missing = files.filter((f) => !chain.includes(f));
 ok('npm test corre todas las tandas (' + files.length + ' archivos)', missing.length === 0, missing);
 ok('la tanda del Worker corre con los datos del Coach en KV y en Durable Objects', /worker\/test\/worker\.test\.mjs(?! --do)/.test(chain) && chain.includes('worker/test/worker.test.mjs --do'));

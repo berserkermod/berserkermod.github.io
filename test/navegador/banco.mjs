@@ -1,0 +1,195 @@
+// Banco de pruebas en un navegador de verdad: Chrome sin ventana, con pantalla y dedos de teléfono.
+// La app sale del disco como si fuera berserkermod.github.io y el Worker real corre en memoria con
+// los dobles de worker/test/do-fake.mjs. Nada llega a internet: cualquier otro pedido se corta.
+//
+// Sin dependencias: habla con Chrome por su protocolo (WebSocket de Node). Usa el Chrome instalado;
+// si está en otro lado, poner la ruta en CHROME_PATH. Los datos y las claves de acá son inventados.
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import worker, { Notifier } from '../../worker/src/index.js';
+import { makeDONamespace, makeKV } from '../../worker/test/do-fake.mjs';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const SITE = 'https://berserkermod.github.io';
+export const APP = SITE + '/BERSERKERMOD.html';
+export const API = 'https://berserkermod-api.berserkermod.workers.dev';
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// ── Worker en memoria ──
+export function makeEnv(extra = {}) {
+    const env = Object.assign({
+        BMOD_KV: makeKV(), LICENSE_SECRET: 'local-secret', ADMIN_SECRET: 'local-admin', APP_ORIGIN: SITE,
+        APP_PATH: '/BERSERKERMOD.html', LANDING_URL: SITE + '/', ENABLE_HEALTH_SYNC: 'false', DO_DATA: 'on', KV_MIRROR: 'on', DATA_EPOCH: '1'
+    }, extra);
+    env.NOTIFIER = makeDONamespace(Notifier, env);
+    return env;
+}
+const ctx = { waitUntil: (p) => { Promise.resolve(p).catch(() => { }); } };
+export async function call(env, method, p, body, headers = {}) {
+    const init = { method, headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '10.0.0.1', ...headers } };
+    if (body !== undefined) init.body = JSON.stringify(body);
+    const res = await worker.fetch(new Request(API + p, init), env, ctx);
+    return { status: res.status, body: await res.json().catch(() => null) };
+}
+
+// ── Chrome ──
+function chromePath() {
+    const pf = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean);
+    return [process.env.CHROME_PATH, ...pf.map((d) => path.join(d, 'Google', 'Chrome', 'Application', 'chrome.exe')),
+        '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
+        '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((f) => f && fs.existsSync(f)) || '';
+}
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+
+class Conn {
+    constructor(ws) {
+        this.ws = ws; this.id = 0; this.pending = new Map(); this.handlers = new Map();
+        ws.onmessage = (m) => {
+            const d = JSON.parse(m.data);
+            if (!d.id) { for (const f of this.handlers.get((d.sessionId || '') + d.method) || []) f(d.params); return; }
+            const q = this.pending.get(d.id); if (!q) return;
+            this.pending.delete(d.id);
+            if (d.error) q.rej(new Error(q.method + ': ' + d.error.message)); else q.res(d.result);
+        };
+    }
+    send(method, params = {}, sessionId) {
+        const id = ++this.id;
+        this.ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+        return new Promise((res, rej) => this.pending.set(id, { res, rej, method }));
+    }
+    on(event, f, sessionId = '') { const k = sessionId + event; this.handlers.set(k, (this.handlers.get(k) || []).concat(f)); }
+}
+
+// null si no hay Chrome en esta computadora (en CI es un error: ahí tiene que estar)
+export async function browser({ lang = 'es-AR' } = {}) {
+    const bin = chromePath();
+    if (!bin) { if (process.env.CI) throw new Error('No hay Chrome en CI'); return null; }
+    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-test-'));
+    const args = ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check',
+        '--disable-extensions', '--mute-audio', '--disable-web-security', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
+        '--disable-background-networking', '--disable-component-update', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1',
+        '--lang=' + lang, '--accept-lang=' + lang, ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'];
+    const proc = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    const wsUrl = await new Promise((res, rej) => {
+        let out = '';
+        proc.stderr.on('data', (d) => { out += d; const m = out.match(/DevTools listening on (ws:\S+)/); if (m) res(m[1]); });
+        setTimeout(() => rej(new Error('Chrome no arrancó: ' + out.slice(-300))), 20000).unref();
+    });
+    const ws = new WebSocket(wsUrl);
+    await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+    const c = new Conn(ws);
+
+    // Un teléfono = un almacenamiento propio. phone.tab() abre la app (dos veces = dos pestañas).
+    // net.on = false corta la red. onApi(request, url) puede contestar en lugar del Worker.
+    async function phone({ env, width = Number(process.env.BM_W) || 390, height = 844, net = { on: true }, onApi, ua } = {}) {
+        const { browserContextId } = await c.send('Target.createBrowserContext', { disposeOnDetach: true });
+        const ph = { env, net, log: [] };   // log = pedidos al Worker, "MÉTODO /ruta"
+        ph.tab = async () => {
+            const { targetId } = await c.send('Target.createTarget', { url: 'about:blank', browserContextId });
+            const { sessionId } = await c.send('Target.attachToTarget', { targetId, flatten: true });
+            const s = (m, p) => c.send(m, p, sessionId);
+            const t = { errors: [] };
+            await s('Page.enable'); await s('Runtime.enable'); await s('Network.enable');
+            await s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
+            if (process.env.BM_CPU) await s('Emulation.setCPUThrottlingRate', { rate: Number(process.env.BM_CPU) });   // BM_CPU=4: como un teléfono lento
+            await s('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+            await s('Emulation.setUserAgentOverride', { userAgent: ua || 'Mozilla/5.0 (Linux; Android 13; 2201117TL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', acceptLanguage: lang });
+            c.on('Runtime.exceptionThrown', (p) => t.errors.push(((p.exceptionDetails.exception || {}).description || p.exceptionDetails.text || '').split('\n').slice(0, 2).join(' | ')), sessionId);
+            c.on('Page.javascriptDialogOpening', () => { s('Page.handleJavaScriptDialog', { accept: true }).catch(() => { }); }, sessionId);
+            c.on('Fetch.requestPaused', async (p) => {
+                const u = new URL(p.request.url);
+                const fail = () => s('Fetch.failRequest', { requestId: p.requestId, errorReason: 'InternetDisconnected' }).catch(() => { });
+                const reply = (code, headers, buf) => s('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: code, responseHeaders: Object.entries(headers).map(([name, value]) => ({ name, value: String(value) })), body: buf.toString('base64') }).catch(() => { });
+                if (/^(data|blob):$/.test(u.protocol)) return s('Fetch.continueRequest', { requestId: p.requestId }).catch(() => { });
+                if (!net.on) return fail();
+                if (u.origin === SITE) {
+                    const f = path.join(ROOT, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
+                    if (!fs.existsSync(f)) return reply(404, { 'content-type': 'text/plain' }, Buffer.from('404'));
+                    return reply(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }, fs.readFileSync(f));
+                }
+                if (u.origin !== API || !env) return fail();
+                ph.log.push(p.request.method + ' ' + u.pathname);
+                const own = onApi && await onApi(p.request, u);
+                if (own) return reply(own.status, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, Buffer.from(JSON.stringify(own.body)));
+                try {
+                    const init = { method: p.request.method, headers: { ...p.request.headers, 'CF-Connecting-IP': '10.0.0.9' } };
+                    if (!['GET', 'HEAD'].includes(p.request.method)) init.body = p.request.postData ?? (p.request.hasPostData ? (await s('Network.getRequestPostData', { requestId: p.networkId })).postData : undefined);
+                    const r = await worker.fetch(new Request(p.request.url, init), env, ctx);
+                    return reply(r.status, Object.fromEntries(r.headers), Buffer.from(await r.arrayBuffer()));
+                } catch (e) { t.errors.push('Worker: ' + e.message); return fail(); }
+            }, sessionId);
+            await s('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
+            t.eval = async (expression) => {
+                const r = await s('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true, replMode: true });
+                if (r.exceptionDetails) throw new Error('página: ' + ((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text).slice(0, 400));
+                return r.result.value;
+            };
+            // Espera a que la expresión dé verdadero (hasta ms). Devuelve si pasó.
+            t.until = async (expression, ms = 4000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(40)) if (await t.eval(expression).catch(() => false)) return true; return false; };
+            t.go = async (url = APP) => {
+                const load = new Promise((r) => c.on('Page.loadEventFired', r, sessionId));
+                await s('Page.navigate', { url }); await Promise.race([load, sleep(8000)]);
+                await t.until(`typeof state !== 'undefined' && document.readyState === 'complete'`); await sleep(250);
+            };
+            t.shot = async (file) => fs.writeFileSync(file, Buffer.from((await s('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+            t.close = () => c.send('Target.closeTarget', { targetId });
+            // Toca el último botón visible con ese texto. Devuelve false si no está.
+            t.tap = (text, sel = 'button, a, [onclick]') => t.eval(`(()=>{const b=[...document.querySelectorAll(${JSON.stringify(sel)})].filter(x=>x.getClientRects().length&&x.textContent.replace(/\\s+/g,' ').includes(${JSON.stringify(text)})).pop();if(b)b.click();return !!b})()`);
+            t.text = (sel = 'body') => t.eval(`((document.querySelector(${JSON.stringify(sel)})||{}).innerText||'').replace(/\\s+/g,' ')`);
+            return t;
+        };
+        return ph;
+    }
+    const close = async () => {
+        // Chrome puede cortar la conexión antes de contestar: no se espera para siempre
+        await Promise.race([c.send('Browser.close').catch(() => { }), sleep(3000)]); await sleep(300);
+        try { ws.close(); } catch { /* ya cerró */ }
+        if (proc.exitCode === null) { try { proc.kill(); } catch { /* ya cerró */ } await Promise.race([new Promise((r) => proc.once('exit', r)), sleep(3000)]); }
+        // Windows tarda en soltar la carpeta del perfil: se insiste unos segundos para no dejarla tirada
+        for (let i = 0; i < 25; i++) { try { fs.rmSync(profile, { recursive: true, force: true }); break; } catch { await sleep(200); } }
+    };
+    return { phone, close };
+}
+
+// ── Datos inventados ──
+// Usuario con la rutina que arma la app y n sesiones (una cada dos días, hasta anteayer)
+export const seed = (n = 4, lang = 'es') => `(()=>{
+    const plan = selectWorkoutPlan(4, 'intermedio', 'muscle').plan, iso = (d) => localDateStr(d);
+    const user = { name: 'Prueba', age: 30, weight: 80, height: 178, sex: 'M', level: 'intermedio', goal: 'muscle', days: 4, wantsNutrition: true, country: 'Argentina', created: iso(new Date(Date.now() - 60 * 864e5)), routinePlan: plan, routinePlanGen: 2, routinePlanHash: routineInputHash({ goal: 'muscle', days: 4, level: 'intermedio' }) };
+    const ss = [];
+    for (let i = ${n}; i >= 1; i--) { const d = new Date(Date.now() - i * 2 * 864e5), pd = plan[(${n} - i) % plan.length]; ss.unshift({ id: d.getTime(), date: iso(d), day: pd.name, duration: 55, exercises: pd.exercises.filter((e) => e.kind !== 'cardio').map((e) => ({ exercise: e.name, sets: Array.from({ length: 3 }, () => ({ kg: 60, reps: 8 })) })) }); }
+    localStorage.setItem('bm-user', JSON.stringify(user)); localStorage.setItem('bm-sessions', JSON.stringify(ss));
+    localStorage.setItem('bm-lang', '${lang}'); localStorage.setItem('bm-terms-ok', TERMS_VERSION);
+})()`;
+// Teléfono con ese usuario y la app ya abierta
+export async function ready(b, opts = {}, n = 4, lang = 'es') {
+    const p = await b.phone(opts), t = await p.tab();
+    await t.go(); await t.eval(seed(n, lang)); await t.go();
+    return { p, t };
+}
+// Coach inventado: activa un código local y arma una rutina. Devuelve el link (token) y el id de cada alumno.
+export async function makeCoach(b, env, name, students, plan) {
+    const { p, t } = await ready(b, { env }, 0);
+    const code = (await call(env, 'POST', '/api/admin/codes', { count: 1, product: 'coach', months: 1 }, { 'x-admin-secret': 'local-admin' })).body.codes[0];
+    await t.eval(`await activateCode('${code.code || code}')`);
+    const out = [];
+    for (const s of students) out.push(await t.eval(`await api('POST', '/api/routines', ${JSON.stringify({ alumno_name: s, coach_name: name, name: 'Rutina de ' + name, plan })})`));
+    return { p, t, shares: out.map((r) => ({ id: r.id || r.routine_id, token: r.share_token || r.token || '' })) };
+}
+
+// ── Resultado ──
+export function suite(title) {
+    let pass = 0, fail = 0;
+    console.log('\n=== navegador: ' + title + ' ===\n');
+    // Cada grupo junta sus renglones y los imprime al final: varios corren a la vez sin mezclarse
+    const group = async (name, fn) => {
+        const lines = [], ok = (what, cond, extra) => { if (cond) pass++; else fail++; lines.push((cond ? '  ✓ ' : '  ✗ ') + what + (cond || extra === undefined ? '' : '  → ' + JSON.stringify(extra).slice(0, 500))); };
+        try { await fn(ok); } catch (e) { ok(name + ': terminó sin errores', false, e.message); }
+        console.log('· ' + name + '\n' + lines.join('\n'));
+    };
+    const end = () => { console.log('\n=== ' + pass + ' passed, ' + fail + ' failed ===\n'); process.exit(fail ? 1 : 0); };
+    return { group, end };
+}
