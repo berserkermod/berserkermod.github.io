@@ -31,6 +31,10 @@
             window.__bmLang = lang;
             var root = document.documentElement;
             root.lang = lang === 'en' ? 'en' : lang === 'pt' ? 'pt-BR' : 'es-AR';
+            // Teléfono: en Android la portada invita a la prueba de Google Play (en vez de la cinta de arriba)
+            var ua = navigator.userAgent || '';
+            window.__bmPlat = (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) ? 'ios' : /Android/i.test(ua) ? 'android' : 'desktop';
+            root.classList.add('plat-' + window.__bmPlat);
             // Sin pintar mientras se traduce o se va a /en/, /pt/ (para no mostrar el español un instante)
             if (lang !== 'es' && !forced) root.classList.add('i18n-wait');
             // La captura del hero, en el idioma de la página y pedida desde ya
@@ -230,7 +234,7 @@
      "name": "Preciso da Play Store ou da App Store?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Não. O BERSERKERMOD é um PWA (Progressive Web App). Você abre no navegador, toca em Instalar app e ele fica como qualquer outro app — com ícone na tela inicial, em tela cheia, sem a barra do navegador. Funciona igual no iPhone (Safari) e no Android (Chrome). A versão do Google Play está em teste: se você tem Android, pode entrar como tester (página em espanhol) e baixar pela loja."
+      "text": "Não. O BERSERKERMOD é um PWA (Progressive Web App). Você abre no navegador, toca em Instalar app e ele fica como qualquer outro app — com ícone na tela inicial, em tela cheia, sem a barra do navegador. Funciona igual no iPhone (Safari) e no Android (Chrome). A versão do Google Play está em teste: se você tem Android, pode entrar como tester e baixar pela loja."
      }
     },
     {
@@ -418,6 +422,8 @@
             transition: background .2s;
         }
         .top-strip:hover { background: rgba(0, 212, 170, .22); }
+        /* En Android la invitación va en la portada (.hero-android); en iPhone no se puede ser tester */
+        .plat-android .top-strip, .plat-ios .top-strip { display: none; }
         .header-inner {
             max-width: var(--max-w); margin: 0 auto;
             display: flex; align-items: center; justify-content: space-between; gap: 24px;
@@ -582,6 +588,14 @@
             text-decoration: underline; text-underline-offset: 3px;
         }
         .hero-coach a:hover { color: var(--text); }
+        .hero-android { display: none; margin: -14px 0 22px; font-size: 14px; line-height: 1.45; }
+        .plat-android .hero-android { display: block; }
+        .hero-android a {
+            display: inline-block; padding: 8px 0;
+            color: var(--accent); font-weight: 700;
+            text-decoration: underline; text-underline-offset: 3px;
+        }
+        .hero-android a:hover { color: var(--text); }
         .hero-meta {
             font-size: 13px; color: var(--text3);
             display: flex; gap: 18px; flex-wrap: wrap;
@@ -623,7 +637,8 @@
             /* En el teléfono, "Ver cómo funciona" e "Instalar" van lado a lado */
             .hero-ctas .btn-ghost { width: auto; flex: 1 1 0; min-width: 0; padding: 12px 8px; font-size: 13px; }
             .hero-ctas .btn-ghost[hidden] { display: none; }
-            .hero-coach { margin: -10px 0 16px; }
+            .plat-android .hero, .plat-ios .hero { padding-top: 92px; } /* sin la cinta, el encabezado es más bajo */
+            .hero-coach, .hero-android { margin: -10px 0 16px; }
             .top-strip { padding: 6px 12px; line-height: 1.3; }
         }
 
@@ -1507,6 +1522,7 @@
                         <a href="#features" class="btn btn-ghost" data-i18n>Ver como funciona</a>
                         <button type="button" class="btn btn-ghost js-install" hidden data-i18n>📲 Instalar app</button>
                     </div>
+                    <p class="hero-android"><a href="testers.html" data-cta="testers_android" data-i18n>Tem Android? Entre no teste no Google Play: Premium vitalício para os primeiros 25 →</a></p>
                     <p class="hero-coach"><a href="#coach" data-cta="coach_hero" data-i18n>É personal trainer? Veja o plano para seus alunos →</a></p>
                     <div class="hero-meta">
                         <span class="hero-meta-item"><span class="hero-meta-dot"></span> <span data-i18n>Funciona offline</span></span>
@@ -1898,7 +1914,7 @@
                     <div class="install-icon icon-tile"><svg class="i"><use href="#i-play"/></svg></div>
                     <div class="install-title" data-i18n>Google Play</div>
                     <div class="install-status live" data-i18n>● Em teste</div>
-                    <p class="install-desc" data-i18n>O app de Android já está no Google Play, em teste. Entre como tester em 2 minutos (a página com os passos está em espanhol) e baixe pela loja: os primeiros 25 testers ganham Premium vitalício. Se você já usa a versão web, leva seu histórico com o backup no Drive ou o arquivo de backup.</p>
+                    <p class="install-desc" data-i18n>O app de Android já está no Google Play, em teste. Entre como tester em 2 minutos e baixe pela loja: os primeiros 25 testers ganham Premium vitalício. Se você já usa a versão web, leva seu histórico com o backup no Drive ou o arquivo de backup.</p>
                     <a href="testers.html" class="install-cta install-cta-primary" data-i18n>Quero ser tester →</a>
                 </div>
                 <div class="install-card reveal reveal-delay-2">
@@ -1950,7 +1966,7 @@
                 </details>
                 <details class="faq-item reveal reveal-delay-1">
                     <summary class="faq-summary" data-i18n>Preciso da Play Store ou da App Store?</summary>
-                    <div class="faq-body" data-i18n>Não. O BERSERKERMOD é um PWA (Progressive Web App). Você abre no navegador, toca em <b>Instalar app</b> e ele fica como qualquer outro app — com ícone na tela inicial, em tela cheia, sem a barra do navegador. Funciona igual no iPhone (Safari) e no Android (Chrome). A versão do Google Play está em teste: se você tem Android, pode <a href="testers.html">entrar como tester</a> (página em espanhol) e baixar pela loja.</div>
+                    <div class="faq-body" data-i18n>Não. O BERSERKERMOD é um PWA (Progressive Web App). Você abre no navegador, toca em <b>Instalar app</b> e ele fica como qualquer outro app — com ícone na tela inicial, em tela cheia, sem a barra do navegador. Funciona igual no iPhone (Safari) e no Android (Chrome). A versão do Google Play está em teste: se você tem Android, pode <a href="testers.html">entrar como tester</a> e baixar pela loja.</div>
                 </details>
                 <details class="faq-item reveal reveal-delay-2">
                     <summary class="faq-summary" data-i18n>Funciona offline?</summary>
@@ -2025,7 +2041,7 @@
     <div class="install-help" id="install-help" hidden role="dialog" aria-modal="true" aria-labelledby="install-help-title">
         <div class="install-help-sheet">
             <h3 class="install-help-title" id="install-help-title" data-i18n>Instale o BERSERKERMOD</h3>
-            <p data-plat="android" data-i18n>No <b>Chrome</b>, toque no menu <b>⋮</b> (no canto superior direito) e escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>. No <b>Samsung Internet</b>: menu <b>☰</b> → <b>Adicionar página a</b> → <b>Tela inicial</b>. Prefere baixar pelo Google Play? Está em teste: <a href="testers.html">entre como tester</a> (página em espanhol).</p>
+            <p data-plat="android" data-i18n>No <b>Chrome</b>, toque no menu <b>⋮</b> (no canto superior direito) e escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>. No <b>Samsung Internet</b>: menu <b>☰</b> → <b>Adicionar página a</b> → <b>Tela inicial</b>. Prefere baixar pelo Google Play? Está em teste: <a href="testers.html">entre como tester</a>.</p>
             <p data-plat="ios" data-i18n>Abra no <b>Safari</b>, toque em <b>Compartilhar</b> (o quadrado com a seta para cima) e escolha <b>Adicionar à Tela de Início</b>. Atenção: no iPhone o app instalado não compartilha os dados com o Safari; se você já registrou treinos, passe-os com <b>Perfil → Exportar Dados</b> ou o backup no Drive.</p>
             <p data-plat="desktop" data-i18n>No <b>Chrome</b> ou no <b>Edge</b>, clique no ícone de instalar à direita da barra de endereços, ou no menu → <b>Instalar BERSERKERMOD</b>.</p>
             <p class="install-help-note" data-i18n>Se você já instalou, procure na sua tela inicial.</p>
@@ -2245,10 +2261,10 @@
   "Si ya la instalaste, buscala en tu pantalla de inicio.": ["If you already installed it, look for it on your home screen.", "Se você já instalou, procure na sua tela inicial."],
   "Entendido": ["Got it", "Entendi"],
   "● En prueba para testers": ["● In testing", "● Em teste"],
-  "La app de Android ya está en Google Play, en prueba. Sumate como tester en 2 minutos y bajala desde la tienda: los primeros 25 testers se llevan Premium de por vida. Si ya usás la web, pasás tu historial con la copia en Drive o el archivo de backup.": ["The Android app is already on Google Play, in testing. Join as a tester in 2 minutes (the steps page is in Spanish) and get it from the store: the first 25 testers get lifetime Premium. If you already use the web version, bring your history over with the Drive backup or the backup file.", "O app de Android já está no Google Play, em teste. Entre como tester em 2 minutos (a página com os passos está em espanhol) e baixe pela loja: os primeiros 25 testers ganham Premium vitalício. Se você já usa a versão web, leva seu histórico com o backup no Drive ou o arquivo de backup."],
+  "La app de Android ya está en Google Play, en prueba. Sumate como tester en 2 minutos y bajala desde la tienda: los primeros 25 testers se llevan Premium de por vida. Si ya usás la web, pasás tu historial con la copia en Drive o el archivo de backup.": ["The Android app is already on Google Play, in testing. Join as a tester in 2 minutes and get it from the store: the first 25 testers get lifetime Premium. If you already use the web version, bring your history over with the Drive backup or the backup file.", "O app de Android já está no Google Play, em teste. Entre como tester em 2 minutos e baixe pela loja: os primeiros 25 testers ganham Premium vitalício. Se você já usa a versão web, leva seu histórico com o backup no Drive ou o arquivo de backup."],
   "Sumarme como tester →": ["Join as a tester →", "Quero ser tester →"],
-  "En <b>Chrome<\/b>, tocá el menú <b>⋮<\/b> (arriba a la derecha) y elegí <b>Instalar app<\/b> o <b>Agregar a la pantalla principal<\/b>. En <b>Samsung Internet<\/b>: menú <b>☰<\/b> → <b>Agregar página a<\/b> → <b>Pantalla de inicio<\/b>. ¿Preferís bajarla de Google Play? Está en prueba: <a href=\"testers.html\">sumate como tester<\/a>.": ["In <b>Chrome<\/b>, tap the <b>⋮<\/b> menu (top right) and choose <b>Install app<\/b> or <b>Add to Home screen<\/b>. In <b>Samsung Internet<\/b>: <b>☰<\/b> menu → <b>Add page to<\/b> → <b>Home screen<\/b>. Prefer Google Play? It is in testing: <a href=\"testers.html\">join as a tester<\/a> (page in Spanish).", "No <b>Chrome<\/b>, toque no menu <b>⋮<\/b> (no canto superior direito) e escolha <b>Instalar app<\/b> ou <b>Adicionar à tela inicial<\/b>. No <b>Samsung Internet<\/b>: menu <b>☰<\/b> → <b>Adicionar página a<\/b> → <b>Tela inicial<\/b>. Prefere baixar pelo Google Play? Está em teste: <a href=\"testers.html\">entre como tester<\/a> (página em espanhol)."],
-  "No. BERSERKERMOD es una PWA (Progressive Web App). Entrás desde el navegador, tocás <b>Instalar app<\/b> y queda como cualquier otra app — con su ícono en el home, a pantalla completa, sin barra del navegador. Funciona igual en iPhone (Safari) y Android (Chrome). La versión de Google Play está en prueba: si tenés Android, podés <a href=\"testers.html\">sumarte como tester<\/a> y bajarla desde la tienda.": ["No. BERSERKERMOD is a PWA (Progressive Web App). Open it in your browser, tap <b>Install app<\/b> and it works like any other app — with its icon on your home screen, full screen, no browser bar. It works the same on iPhone (Safari) and Android (Chrome). The Google Play version is in testing: if you have Android, you can <a href=\"testers.html\">join as a tester<\/a> (page in Spanish) and get it from the store.", "Não. O BERSERKERMOD é um PWA (Progressive Web App). Você abre no navegador, toca em <b>Instalar app<\/b> e ele fica como qualquer outro app — com ícone na tela inicial, em tela cheia, sem a barra do navegador. Funciona igual no iPhone (Safari) e no Android (Chrome). A versão do Google Play está em teste: se você tem Android, pode <a href=\"testers.html\">entrar como tester<\/a> (página em espanhol) e baixar pela loja."],
+  "En <b>Chrome<\/b>, tocá el menú <b>⋮<\/b> (arriba a la derecha) y elegí <b>Instalar app<\/b> o <b>Agregar a la pantalla principal<\/b>. En <b>Samsung Internet<\/b>: menú <b>☰<\/b> → <b>Agregar página a<\/b> → <b>Pantalla de inicio<\/b>. ¿Preferís bajarla de Google Play? Está en prueba: <a href=\"testers.html\">sumate como tester<\/a>.": ["In <b>Chrome<\/b>, tap the <b>⋮<\/b> menu (top right) and choose <b>Install app<\/b> or <b>Add to Home screen<\/b>. In <b>Samsung Internet<\/b>: <b>☰<\/b> menu → <b>Add page to<\/b> → <b>Home screen<\/b>. Prefer Google Play? It is in testing: <a href=\"testers.html\">join as a tester<\/a>.", "No <b>Chrome<\/b>, toque no menu <b>⋮<\/b> (no canto superior direito) e escolha <b>Instalar app<\/b> ou <b>Adicionar à tela inicial<\/b>. No <b>Samsung Internet<\/b>: menu <b>☰<\/b> → <b>Adicionar página a<\/b> → <b>Tela inicial<\/b>. Prefere baixar pelo Google Play? Está em teste: <a href=\"testers.html\">entre como tester<\/a>."],
+  "No. BERSERKERMOD es una PWA (Progressive Web App). Entrás desde el navegador, tocás <b>Instalar app<\/b> y queda como cualquier otra app — con su ícono en el home, a pantalla completa, sin barra del navegador. Funciona igual en iPhone (Safari) y Android (Chrome). La versión de Google Play está en prueba: si tenés Android, podés <a href=\"testers.html\">sumarte como tester<\/a> y bajarla desde la tienda.": ["No. BERSERKERMOD is a PWA (Progressive Web App). Open it in your browser, tap <b>Install app<\/b> and it works like any other app — with its icon on your home screen, full screen, no browser bar. It works the same on iPhone (Safari) and Android (Chrome). The Google Play version is in testing: if you have Android, you can <a href=\"testers.html\">join as a tester<\/a> and get it from the store.", "Não. O BERSERKERMOD é um PWA (Progressive Web App). Você abre no navegador, toca em <b>Instalar app<\/b> e ele fica como qualquer outro app — com ícone na tela inicial, em tela cheia, sem a barra do navegador. Funciona igual no iPhone (Safari) e no Android (Chrome). A versão do Google Play está em teste: se você tem Android, pode <a href=\"testers.html\">entrar como tester<\/a> e baixar pela loja."],
   "La rutina de tu coach dentro de la app, con tu historial y tu progreso": ["Your coach's routine inside the app, with your history and your progress", "A rotina do seu coach dentro do app, com seu histórico e seu progresso"],
   "🎁 Testers de Android: Premium de por vida a los primeros 25 →": ["🎁 Android testers wanted: lifetime Premium for the first 25 →", "🎁 Testers de Android: Premium vitalício para os primeiros 25 →"],
   "¿Dudas? Escribinos a <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>": ["Questions? Email us at <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>", "Dúvidas? Escreva para <a href=\"mailto:berserkermod3@gmail.com\">berserkermod3@gmail.com<\/a>"],
@@ -2260,6 +2276,7 @@
   "App de gimnasio gratis · Hecha en Argentina": ["Free gym app · Made in Argentina", "App de academia grátis · Feito na Argentina"],
   "Sabés qué entrenar hoy.<br> Y <span class=\"accent\">cuánto levantar.<\/span>": ["Know what to train today.<br> And <span class=\"accent\">how much to lift.<\/span>", "Saiba o que treinar hoje.<br> E <span class=\"accent\">quanto levantar.<\/span>"],
   "Te arma la rutina según tu nivel, tus días y tu objetivo. Anotás cada serie con el descanso en marcha y te dice cuándo subir el peso, con saltos que existen en tu gimnasio.": ["It builds your routine from your level, your schedule and your goal. You log every set with the rest timer running, and it tells you when to add weight, in jumps your gym actually has.", "Monta o treino de acordo com seu nível, seus dias e seu objetivo. Você registra cada série com o descanso correndo e ele avisa quando aumentar o peso, com saltos que existem na sua academia."],
+  "¿Tenés Android? Sumate a la prueba en Google Play: Premium de por vida a los primeros 25 →": ["Got Android? Join the test on Google Play: lifetime Premium for the first 25 →", "Tem Android? Entre no teste no Google Play: Premium vitalício para os primeiros 25 →"],
   "¿Sos entrenador? Mirá el plan para tus alumnos →": ["Are you a trainer? See the plan for your clients →", "É personal trainer? Veja o plano para seus alunos →"],
   "Olvidate de los Excels y los grupos de WhatsApp. Le armás la rutina a cada alumno, se la mandás con un link y ves cómo entrena, serie por serie. Incluye todo Premium y no pagás extra por alumno.": ["Forget spreadsheets and WhatsApp groups. You build each client's routine, send it with a link and see how they train, set by set. Includes all of Premium, with no extra cost per client.", "Esqueça as planilhas e os grupos de WhatsApp. Você monta o treino de cada aluno, manda por um link e vê como ele treina, série por série. Inclui todo o Premium e não tem custo extra por aluno."],
   "Armás y mandás en minutos": ["Build it and send it in minutes", "Monte e envie em minutos"],
@@ -2627,8 +2644,7 @@
 (function () {
     try {
         var evt = null, help = document.getElementById('install-help');
-        var ua = navigator.userAgent;
-        var plat = (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) ? 'ios' : /Android/i.test(ua) ? 'android' : 'desktop';
+        var plat = window.__bmPlat || 'desktop';
         var standalone = function () { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; };
         var track = function (n) { try { if (window.bmTrack) window.bmTrack('cta', n); } catch (e) { } };
         var sync = function () { var hide = standalone(); document.querySelectorAll('.js-install').forEach(function (b) { b.hidden = hide; }); };
