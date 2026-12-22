@@ -21,7 +21,7 @@ Dos productos, dos canales (cada uno donde mejor rinde).
 
 ## Premium — planes por duración (1/3/6/12 meses), por Mercado Pago
 
-- **Producto**: features premium de la app (Oracle IA, plan nutricional, rutinas custom, importar PDF, stats avanzadas, idiomas, etc.). NO incluye modo Coach.
+- **Producto**: features premium de la app (Oracle IA, plan nutricional, rutinas custom, importar PDF, stats avanzadas, etc.). NO incluye modo Coach.
 - **Canal (IMPLEMENTADO jul 2026)**: Mercado Pago Checkout Pro desde la landing, igual que el Coach. No es suscripción recurrente: son **compras únicas de un período** — el usuario compra 1, 3, 6 o 12 meses y el código vence.
 - **Mecánica**: el webhook genera un código con `duration_days` (31/92/183/366 — con changüí); **el reloj arranca cuando el usuario ACTIVA el código**, no al comprar. Re-activar o cambiar de teléfono no extiende. Vencido, la app degrada sola a Free (misma maquinaria que los trials). Renovación: comprar otro código — la app muestra el vencimiento en Perfil y, en los últimos 7 días, el input para renovar.
 
