@@ -10,6 +10,29 @@ const PLAN = [day('Día A', ['Sentadilla', 'Press de banca']), day('Día B', ['S
 const VIEW = '#view-routines', EMPTY = 'Aún no creaste rutinas';
 const LAST = `((state.alumnoSessions||[])[0]||{}).at||''`;   // cambia cuando el servidor confirma el registro
 
+// El día con un ejercicio y un cardio repetidos, y el link de un alumno abierto en su teléfono
+const lift = (name, sets, reps, kg = '') => ({ name, kind: 'strength', sets, reps, kg }), tread = (duration_min) => ({ name: 'Cinta', kind: 'cardio', duration_min });
+const TWICE = [{ name: 'Día A', exercises: [tread(5), lift('Press de banca', 2, '5'), lift('Remo con barra', 2, '8'), lift('Press de banca', 2, '12'), tread(5)] }];
+const press = (l) => ({ name: 'Press de banca', sets: l.map(([kg, reps]) => ({ kg, reps })) }), row = { name: 'Remo con barra', sets: [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }] }, run = (min) => ({ name: 'Cinta', kind: 'cardio', min });
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), show = (l) => (l || []).map((e) => e.name + ' ' + (e.sets ? e.sets.map((s) => s.kg + 'x' + s.reps).join(' ') : e.min)).join(' | ');
+async function link(plan) {
+    const env = makeEnv(), { shares: [s] } = await makeCoach(b, env, 'Ana', ['Prueba'], plan), url = APP + '?r=' + s.token;
+    const p = await b.phone({ env }), t = await p.tab(), ready = `state.viewMode==='alumno' && Array.isArray(state.alumnoLocalPlan)`;
+    const reload = async () => { await t.go(url); await t.until(ready); };
+    await t.go(url); await t.eval(`localStorage.setItem('bm-lang','es');localStorage.setItem('bm-terms-ok',TERMS_VERSION)`); await reload();
+    const rows = `[...document.querySelectorAll('.fv-modal .fv-card > div > div')].filter(x=>x.querySelector('input'))`;
+    return {
+        t, reload,
+        post: async (body) => { await call(env, 'POST', '/api/shares/' + s.token + '/sessions', { date: await t.eval('todayStr()'), ...body }); await reload(); },
+        day: async () => ((await call(env, 'GET', '/api/shares/' + s.token)).body.sessions || [])[0],
+        open: () => t.eval(`openAlumnoSessionSheet(state.alumnoLocalPlan[0])`),
+        save: async () => { const at = await t.eval(LAST); await t.tap('Guardar'); await t.until(`(${LAST})!=='${at}'`); },
+        cards: () => t.eval(`${rows}.map(x=>x.firstChild.textContent+': '+(x.querySelector('button')?[...x.children].filter(l=>l.querySelector('input')).map(l=>[...l.querySelectorAll('input')].map(i=>i.value).join('x')).join(' '):[...x.querySelectorAll('input')].map(i=>i.value).join(','))).join(' | ')`),
+        write: (i, vals) => t.eval(`(()=>{const c=${rows}[${i}],l=c.querySelector('button')?[...c.children].filter(x=>x.querySelector('input')):[c];${JSON.stringify(vals)}.forEach((v,r)=>[...l[r].querySelectorAll('input')].slice(0,v.length).forEach((e,k)=>{e.value=String(v[k]);e.dispatchEvent(new Event('input',{bubbles:true}))}))})()`),
+        addSet: (i) => t.eval(`${rows}[${i}].querySelector('button').click()`)
+    };
+}
+
 await Promise.all([
     group('A-15: el panel sin conexión no dice que no hay alumnos', async (ok) => {
         const env = makeEnv(), names = ['Alumna Uno', 'Alumno Dos', 'Alumna Tres'];
@@ -76,6 +99,66 @@ await Promise.all([
         ok('el detalle del primero sigue', d.length === 1 && (d[0].exercises || []).length === 1 && d[0].exercises[0].name === 'Prensa', d);
         const marks = await t.eval(`[...document.querySelectorAll('.alumno-day-block')].map(x=>x.querySelector('button').className.includes('btn-secondary'))`);
         ok('con nombres largos los dos figuran como hechos', marks.length === 2 && marks.every(Boolean), [marks, d[0].day_name]);
+    }),
+
+    // ── A-28: el mismo ejercicio dos veces en el día. Al coach le llega de dos formas: una entrada por tarjeta
+    // (desde el link) o una sola con todas las series en orden (desde la app)
+    group('A-28: guardar el día sin tocar nada deja al coach exactamente lo mismo', async (ok) => {
+        const FORMS = {
+            'dos entradas (desde el link)': [run(10), press([[70, 5], [70, 5]]), row, press([[50, 12], [50, 12]]), run(20)],
+            'una sola con todas las series (desde la app)': [press([[70, 5], [70, 5], [50, 12], [50, 12]]), row, run(10), run(20)],
+            'con series y cardio de más': [press([[70, 5], [70, 5], [50, 12], [50, 12], [50, 10], [50, 9]]), row, run(10), run(20), run(5)],
+            'con ejercicios que ya no están en el plan': [run(10), { name: 'Fondos', sets: [{ kg: 0, reps: 12 }] }, press([[70, 5], [70, 5], [50, 12], [50, 12]]), { name: 'Bici', kind: 'cardio', min: 15, km: 6 }],
+            'con un ejercicio del plan sin hacer': [press([[70, 5]]), press([[50, 12], [50, 12]])],
+            'con un cardio que se llama igual que uno de fuerza': [{ name: 'Remo con barra', kind: 'cardio', min: 12 }, press([[70, 5], [70, 5], [50, 12]])]
+        };
+        for (const [form, exercises] of Object.entries(FORMS)) {
+            const l = await link(TWICE);
+            await l.post({ day_name: 'Día A', exercises, rpe: 8, note: 'Me sentí bien' });
+            const was = await l.day(); await l.open(); await l.save(); const now = await l.day();
+            ok(form, same(was.exercises, now.exercises), [show(was.exercises), show(now.exercises)]);
+            ok('   y el nombre del día, el esfuerzo y la nota', now.day_name === 'Día A' && now.rpe === 8 && now.note === 'Me sentí bien', now);
+            if (l.t.errors.length) ok('   sin errores en la página', false, l.t.errors);
+        }
+        // El servidor corta el nombre en 60 letras: uno más largo también se reconoce
+        const name = 'Press de banca con mancuernas en banco inclinado a treinta grados, agarre neutro', l = await link([{ name: 'Día A', exercises: [lift(name, 2, '8')] }]);
+        await l.open(); await l.save(); const was = await l.day(); await l.open(); await l.save(); const now = await l.day();
+        ok('un nombre de más de 60 letras no se duplica', was.exercises.length === 1 && same(was.exercises, now.exercises), show(now.exercises));
+    }),
+
+    group('A-28: cada tarjeta muestra y cambia solo lo suyo', async (ok) => {
+        const l = await link(TWICE);
+        await l.post({ day_name: 'Día A', exercises: [press([[70, 5], [70, 5], [50, 12], [50, 12]]), run(10), run(20)] });
+        await l.open(); let c = await l.cards();
+        ok('las series se reparten según el plan', c === 'Cinta: 10, | Press de banca: 70x5 70x5 | Remo con barra: x x | Press de banca: 50x12 50x12 | Cinta: 20,', c);
+        await l.write(3, [[52.5, 12]]); await l.write(4, [[25]]); await l.save(); let d = await l.day();
+        ok('cambiar la liviana no toca la pesada, y cada cardio queda en su lugar', show(d.exercises) === 'Press de banca 70x5 70x5 52.5x12 50x12 | Cinta 10 | Cinta 25', show(d.exercises));
+        await l.open(); await l.write(2, [[60, 8], [60, 8]]); await l.save(); d = await l.day();
+        ok('lo que faltaba se suma sin repetir el resto', show(d.exercises) === 'Press de banca 70x5 70x5 52.5x12 50x12 | Remo con barra 60x8 60x8 | Cinta 10 | Cinta 25', show(d.exercises));
+        // Con una sola hecha, la otra queda vacía: al anotarla va aparte y las dos siguen en su tarjeta
+        const l2 = await link(TWICE);
+        await l2.post({ day_name: 'Día A', exercises: [press([[70, 5], [70, 5]])] });
+        await l2.open(); await l2.write(3, [[50, 12], [50, 12]]); await l2.save(); await l2.open(); c = await l2.cards();
+        ok('anotar la que faltaba no mezcla las dos', c.includes('Press de banca: 70x5 70x5 |') && c.includes('Press de banca: 50x12 50x12 |'), c);
+        // El servidor guarda hasta 12 series por ejercicio: si no entran en una entrada, van en dos
+        const l3 = await link([{ name: 'Día A', exercises: [lift('Press de banca', 5, '5'), lift('Press de banca', 5, '12')] }]);
+        await l3.post({ day_name: 'Día A', exercises: [press(Array.from({ length: 10 }, (_, i) => [i < 5 ? 70 : 50, i < 5 ? 5 : 12]))] });
+        await l3.open(); for (let i = 0; i < 4; i++) await l3.addSet(0); await l3.save(); d = await l3.day();
+        const n = d.exercises.reduce((a, e) => a + e.sets.length, 0);
+        ok('con más de 12 series al coach le llegan todas', n === 14, show(d.exercises));
+        await l3.open(); c = await l3.cards();
+        ok('y al volver a abrir, las que agregó siguen en su tarjeta', c === 'Press de banca: ' + Array(9).fill('70x5').join(' ') + ' | Press de banca: ' + Array(5).fill('50x12').join(' '), c);
+        ok('sin errores en la página', [l, l2, l3].every((x) => !x.t.errors.length), [l, l2, l3].flatMap((x) => x.t.errors));
+    }),
+
+    group('A-28: lo que se precarga otro día', async (ok) => {
+        const FORMS = { 'desde el link': [run(10), press([[70, 5], [70, 5]]), row, press([[50, 12], [50, 12]]), run(20)], 'desde la app': [press([[70, 5], [70, 5], [50, 12], [50, 12]]), row, run(10), run(20)] };
+        for (const [form, exercises] of Object.entries(FORMS)) {
+            const l = await link(TWICE);
+            await l.post({ date: await l.t.eval(`perfAddDays(todayStr(),-3)`), day_name: 'Día A', exercises }); await l.reload();
+            await l.open(); const c = await l.cards();
+            ok('la última vez llegó ' + form + ': cada tarjeta trae lo suyo', c === 'Cinta: 10, | Press de banca: 70x5 70x5 | Remo con barra: 60x8 60x8 | Press de banca: 50x12 50x12 | Cinta: 20,', c);
+        }
     }),
 ]);
 

@@ -1299,19 +1299,101 @@
         return Math.round(208 - 0.7 * a);
     }
 
+    // ── El día del alumno desde su link: lo que ya mandó ↔ las tarjetas del plan ──
+    // Un ejercicio que está dos veces en el día le llega al coach de dos formas: una entrada por tarjeta (desde
+    // el link) o una sola con todas las series en orden (desde la app). El servidor guarda hasta 12 series por
+    // entrada y corta el nombre en 60 letras.
+    var LOG_SETS_MAX = 12;
+    function logKey(e) { return (e && e.kind === 'cardio' ? 'c|' : 's|') + String((e && e.name) || '').trim().slice(0, 60).trim().toLowerCase(); }
+    function plannedSets(ex) { return Math.min(Math.max(parseInt(ex && ex.sets, 10) || 3, 1), LOG_SETS_MAX); }
+
+    // Qué le toca a cada tarjeta. Con tantas entradas como tarjetas (o más), una con una; con menos, las series se
+    // reparten según el plan. Lo que sobra va a la última, para que se vea; un cardio de más no tiene dónde ir y
+    // queda como está. from: de qué entradas salió y cuántas series de cada una, para volver a guardarlas en el
+    // mismo lugar. null = sin anotar.
+    function logRows(plan, logged) {
+        var cards = plan || [], log = logged || [];
+        return cards.map(function (ex, i) {
+            var key = logKey(ex), before = [], found = [], count = 0, from = {};
+            cards.forEach(function (x, j) { if (logKey(x) === key) { count++; if (j < i) before.push(x); } });
+            log.forEach(function (e, j) { if (logKey(e) === key) found.push(j); });
+            var k = before.length, last = k === count - 1;
+            if (ex.kind === 'cardio') {
+                if (found[k] === undefined) return null;
+                from[found[k]] = 1;
+                return { from: from, min: log[found[k]].min, km: log[found[k]].km };
+            }
+            var sets = [], add = function (j) { (log[j].sets || []).forEach(function (s) { sets.push({ kg: s.kg, reps: s.reps, from: j }); }); };
+            if (found.length >= count) found.slice(k, last ? undefined : k + 1).forEach(add);
+            else {
+                found.forEach(add);
+                var start = before.reduce(function (a, x) { return a + plannedSets(x); }, 0);
+                sets = sets.slice(start, last ? undefined : start + plannedSets(ex));
+            }
+            sets.forEach(function (s) { from[s.from] = (from[s.from] || 0) + 1; });
+            return sets.length ? { from: from, sets: sets } : null;
+        });
+    }
+
+    // Lo mandado, con lo que quedó en las tarjetas: cada serie en su entrada y en su orden; lo que no está en el
+    // plan, intacto; lo que se anotó ahora por primera vez, aparte y en el orden del plan. Las tarjetas vacías no
+    // van. Si dos tarjetas compartían una entrada y cambió cuántas series tiene la primera (o ya no entran juntas),
+    // va una entrada por tarjeta: al volver a abrir, cada serie sigue donde se anotó.
+    function logMerge(logged, rows) {
+        var log = logged || [], shown = {}, fresh = {}, at = -1, out = [];
+        (rows || []).forEach(function (r) {
+            var from = Object.keys(r.from || {}).map(Number);
+            from.forEach(function (j) { (shown[j] = shown[j] || []).push(r); });
+            if (from.length) at = from[from.length - 1]; else (fresh[at] = fresh[at] || []).push(r);
+        });
+        var cardio = function (name, c) {
+            var x = { name: name, kind: 'cardio' };
+            if (Number(c.min) > 0) x.min = c.min;
+            if (Number(c.km) > 0) x.km = c.km;
+            if (x.min || x.km) out.push(x);
+        };
+        var done = function (sets, j) {
+            return (sets || []).filter(function (s) { return Number(s.reps) > 0 && (j === undefined || s.from === j); }).map(function (s) { return { kg: s.kg, reps: s.reps }; });
+        };
+        var put = function (name, sets) { if (sets.length) out.push({ name: name, sets: sets }); };
+        var added = function (j) { (fresh[j] || []).forEach(function (r) { if (r.kind === 'cardio') cardio(r.name, r); else put(r.name, done(r.sets)); }); };
+        added(-1);
+        log.forEach(function (e, j) {
+            var own = shown[j];
+            if (e.kind === 'cardio') cardio(e.name, own ? own[0] : e);
+            else if (!own) put(e.name, done(e.sets));
+            else {
+                var parts = own.map(function (r) { return done(r.sets, j); }), all = [].concat.apply([], parts);
+                var apart = parts.length > 1 && (all.length > LOG_SETS_MAX || parts.slice(0, -1).some(function (p, n) { return p.length !== own[n].from[j]; }));
+                (apart ? parts : [all]).forEach(function (sets) { put(e.name, sets); });
+            }
+            added(j);
+        });
+        return out;
+    }
+
+    // Más de 12 series en una entrada no entran: las que sobran van en otra igual, para que no se corten.
+    function logLimit(list) {
+        var out = [];
+        (list || []).forEach(function (e) {
+            if (!e.sets || e.sets.length <= LOG_SETS_MAX) { out.push(e); return; }
+            for (var i = 0; i < e.sets.length; i += LOG_SETS_MAX) out.push({ name: e.name, sets: e.sets.slice(i, i + LOG_SETS_MAX) });
+        });
+        return out;
+    }
+
     // Series para precargar al registrar: las de la última vez que hizo ese
     // ejercicio o, si nunca lo registró, las del plan (series × reps @ kg; '8-12' → 8).
-    function prefillSets(name, sessions, plan) {
-        var list = sessions || [];
-        for (var i = 0; i < list.length; i++) {
-            var exs = (list[i] && list[i].exercises) || [];
-            for (var j = 0; j < exs.length; j++) {
-                if (sameExercise(exs[j].name, name) && exs[j].sets && exs[j].sets.length) {
-                    return exs[j].sets.map(function (s) { return { kg: Number(s.kg) || 0, reps: Number(s.reps) || 0 }; });
-                }
-            }
+    // day e i: el día completo y cuál de sus tarjetas es, para el ejercicio que está repetido.
+    function prefillSets(name, sessions, plan, day, i) {
+        var list = sessions || [], cards = day || [{ name: name, sets: plan && plan.sets }];
+        for (var j = 0; j < list.length; j++) {
+            var row = logRows(cards, list[j] && list[j].exercises)[i || 0];
+            if (!row) continue;
+            // De una vez con más entradas que tarjetas, solo la suya
+            return row.sets.filter(function (s) { return s.from === row.sets[0].from; }).map(function (s) { return { kg: Number(s.kg) || 0, reps: Number(s.reps) || 0 }; });
         }
-        var n = Math.min(Math.max(parseInt(plan && plan.sets, 10) || 3, 1), 12);
+        var n = plannedSets(plan);
         var m = String((plan && plan.reps) || '').match(/\d+/);
         var reps = m ? parseInt(m[0], 10) : 0, kg = Number(plan && plan.kg) || 0;
         var out = [];
@@ -1358,6 +1440,10 @@
         topSet: topSet,
         exerciseTrend: exerciseTrend,
         prefillSets: prefillSets,
+        plannedSets: plannedSets,
+        logRows: logRows,
+        logMerge: logMerge,
+        logLimit: logLimit,
         cardioWeek: cardioWeek,
         cardioMinuteWeight: cardioMinuteWeight,
         cardioDailyAvg: cardioDailyAvg,

@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-64', pt: 'app/i18n-pt.js?v=2-64', health: 'app/health.js?v=2-64' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-65', pt: 'app/i18n-pt.js?v=2-65', health: 'app/health.js?v=2-65' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-64" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-64" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-65" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-65" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2450,8 +2450,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-64"></script>
-    <script src="core/i18n-data.js?v=2-64"></script>
+    <script src="core/calc.js?v=2-65"></script>
+    <script src="core/i18n-data.js?v=2-65"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -2757,7 +2757,7 @@
                 coach_sessions_title: "ACTIVIDAD DEL ALUMNO",
                 coach_no_sessions: "El alumno aún no registró entrenamientos",
                 coach_sessions_summary: "🔥 {w} esta semana · {t} en los últimos 30 días",
-                al_log_title: "Registrá tu entrenamiento", rt_plan_box: "Tu plan: crear, importar y por qué esta rutina", home_in_progress: "EN CURSO", home_continue: "SEGUIR ENTRENANDO →", home_sets_done: "{n} de {t} series hechas", al_adjust_btn: "Ajustar mi rutina", al_adjust_done: "Listo", al_adjust_hint: "Esto cambia tu rutina y le llega a tu coach. Para anotar lo que hiciste hoy, usá «Entrené hoy».", food_tab_recent: "Recientes", food_recent_hint: "Un toque lo agrega con la misma porción.", btn_confirm: "Confirmar", undo_date_del: "Fecha borrada", oracle_offline: "Sin conexión: el análisis necesita internet. Todo lo demás de la app funciona sin señal.", al_log_sub_first: "Anotá lo que hiciste en cada serie.", al_log_sub: "Precargado con tu última vez: cambiá lo que hiciste distinto.",
+                al_log_title: "Registrá tu entrenamiento", rt_plan_box: "Tu plan: crear, importar y por qué esta rutina", home_in_progress: "EN CURSO", home_continue: "SEGUIR ENTRENANDO →", home_sets_done: "{n} de {t} series hechas", al_adjust_btn: "Ajustar mi rutina", al_adjust_done: "Listo", al_adjust_hint: "Esto cambia tu rutina y le llega a tu coach. Para anotar lo que hiciste hoy, usá «Entrené hoy».", food_tab_recent: "Recientes", food_recent_hint: "Un toque lo agrega con la misma porción.", btn_confirm: "Confirmar", undo_date_del: "Fecha borrada", oracle_offline: "Sin conexión: el análisis necesita internet. Todo lo demás de la app funciona sin señal.", al_log_sub_first: "Anotá lo que hiciste en cada serie.", al_log_sub_edit: "Lo que registraste hoy. Lo que está vacío no se cargó.", al_log_sub: "Precargado con tu última vez: cambiá lo que hiciste distinto.",
                 al_log_add_set: "+ serie", al_log_rm_set: "− serie", al_log_min: "min",
                 al_log_rpe: "¿QUÉ TAN DURO FUE?", al_log_sec: "seg", coach_since: "Alumno desde el {date}", al_rpe_6: "Fácil", al_rpe_7: "Moderado", al_rpe_8: "Duro", al_rpe_9: "Muy duro", al_rpe_10: "Al límite",
                 al_log_note_ph: "Nota para tu coach (opcional)", al_log_save: "Guardar entrenamiento", al_log_quick: "Solo marcar que entrené", al_trained_edit: "Registrado hoy · editar",
@@ -17818,19 +17818,21 @@
             const sent = all.find(s => s.date === today);   // lo que ya mandó hoy: este día, otro de la rutina o los dos
             const todays = sent && hasDayName(sent.day_name, day.name) ? sent : null;
             const hist = all.filter(s => s.date !== today);
-            const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
-            const rows = (day.exercises || []).map(ex => {
-                normalizeExercise(ex);
-                const done = todays && (todays.exercises || []).find(e => same(e.name, ex.name));
+            const plan = day.exercises || []; plan.forEach(normalizeExercise);
+            // Editar lo de hoy: cada tarjeta con lo suyo, y vacía si no se anotó (guardar sin tocar no cambia nada)
+            const edit = !!(todays && (todays.exercises || []).length), mine = logRows(plan, edit ? todays.exercises : []);
+            const rows = plan.map((ex, i) => {
+                const done = mine[i], from = done ? done.from : {};
                 if (ex.kind === 'cardio') {
-                    const prev = done || hist.map(s => (s.exercises || []).find(e => e.kind === 'cardio' && same(e.name, ex.name))).find(Boolean);
-                    return { name: ex.name, kind: 'cardio', min: prev ? prev.min : (ex.duration_min || ''), km: prev ? prev.km : (ex.distance_km || '') };
+                    const prev = done || (edit ? {} : hist.map(s => logRows(plan, s.exercises)[i]).find(Boolean) || { min: ex.duration_min, km: ex.distance_km });
+                    return { name: ex.name, kind: 'cardio', from, min: prev.min || '', km: prev.km || '' };
                 }
                 const timed = isTimedReps(ex.reps);
-                if (done && done.sets) return { name: ex.name, timed, sets: done.sets.map(s => ({ kg: s.kg, reps: s.reps })) };
-                const base = prefillSets(ex.name, hist, ex);
+                if (done) return { name: ex.name, timed, from, sets: done.sets };
+                if (edit) return { name: ex.name, timed, from, sets: Array.from({ length: plannedSets(ex) }, () => ({ kg: timed ? 0 : '', reps: '' })) };
+                const base = prefillSets(ex.name, hist, ex, plan, i);
                 const pk = parseFloat(String(ex.kg || '').replace(',', '.'));
-                return { name: ex.name, timed, sets: timed ? base.map(s => ({ kg: 0, reps: s.reps })) : pk > 0 ? base.map(s => ({ kg: pk, reps: s.reps })) : base.map(s => ({ kg: s.kg > 0 ? s.kg : '', reps: s.reps })) };
+                return { name: ex.name, timed, from, sets: timed ? base.map(s => ({ kg: 0, reps: s.reps })) : pk > 0 ? base.map(s => ({ kg: pk, reps: s.reps })) : base.map(s => ({ kg: s.kg > 0 ? s.kg : '', reps: s.reps })) };
             });
             let rpe = (todays && todays.rpe) || null;
 
@@ -17838,7 +17840,7 @@
             const card = h('div', { className: 'fv-card' });
             const close = () => ov.remove();
             card.appendChild(h('p', { className: 'fv-title' }, t('al_log_title')));
-            card.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text3)', marginBottom: '8px' } }, (day.name ? day.name + ' · ' : '') + t(hist.some(s => (s.exercises || []).length) ? 'al_log_sub' : 'al_log_sub_first')));
+            card.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text3)', marginBottom: '8px' } }, (day.name ? day.name + ' · ' : '') + t(edit ? 'al_log_sub_edit' : hist.some(s => (s.exercises || []).length) ? 'al_log_sub' : 'al_log_sub_first')));
             const unit = { fontSize: '11px', color: 'var(--text3)' };
             const numInp = (val, ph, step, onv) => {
                 const i = h('input', { type: 'number', inputmode: 'decimal', step: step, min: '0', className: 'alumno-ex-input', placeholder: ph });
@@ -17870,7 +17872,7 @@
                         const ctr = h('div', { style: { display: 'flex', gap: '6px', marginTop: '4px' } });
                         ctr.appendChild(h('button', {
                             className: 'btn btn-secondary btn-sm', disabled: r.sets.length >= 12,
-                            onclick: () => { const last = r.sets[r.sets.length - 1] || { kg: '', reps: '' }; r.sets.push({ kg: last.kg, reps: last.reps }); drawRows(); }
+                            onclick: () => { r.sets.push(Object.assign({ kg: '', reps: '' }, r.sets[r.sets.length - 1])); drawRows(); }
                         }, t('al_log_add_set')));
                         ctr.appendChild(h('button', { className: 'btn btn-secondary btn-sm', disabled: r.sets.length <= 1, onclick: () => { r.sets.pop(); drawRows(); } }, t('al_log_rm_set')));
                         blk.appendChild(ctr);
@@ -17899,22 +17901,21 @@
 
             const send = async (detail, btn) => {
                 const payload = { day_name: day.name || '' };
+                let out = detail ? logMerge(todays && todays.exercises, rows) : [];
                 if (detail) {
-                    payload.exercises = rows.map(r => r.kind === 'cardio'
-                        ? { name: r.name, kind: 'cardio', min: r.min, km: r.km }
-                        : { name: r.name, sets: r.sets.map(s => ({ kg: s.kg, reps: s.reps })) });
                     if (rpe) payload.rpe = rpe;
                     if (note.value.trim()) payload.note = note.value.trim();
                 }
                 // El servidor guarda una sesión por fecha: si hoy ya mandó otro día de la rutina, van juntos
-                if (sent) {
-                    const mine = payload.exercises || [], norm = (n) => String(n || '').trim().toLowerCase();
-                    const out = (sent.exercises || []).map(e => Object.assign({}, e, e.sets ? { sets: e.sets.slice() } : {})).filter(e => !(todays && mine.some(m => norm(m.name) === norm(e.name))));
-                    mine.forEach(m => { const e = m.sets && out.find(x => x.sets && norm(x.name) === norm(m.name)); if (e) e.sets = e.sets.concat(m.sets); else out.push(m); });
-                    if (out.length) payload.exercises = out;
-                    payload.day_name = todays ? sent.day_name : joinDayNames([sent.day_name, day.name]);
-                    if (!todays) { if (!payload.rpe && sent.rpe) payload.rpe = sent.rpe; if (sent.note) payload.note = [sent.note, payload.note].filter(Boolean).join(' · ').slice(0, 280); }
+                if (sent && !todays) {
+                    const same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase(), add = out;
+                    out = (sent.exercises || []).map(e => Object.assign({}, e));
+                    add.forEach(m => { const e = m.sets && out.find(x => x.sets && same(x.name, m.name)); if (e) e.sets = e.sets.concat(m.sets); else out.push(m); });
+                    if (!payload.rpe && sent.rpe) payload.rpe = sent.rpe;
+                    if (sent.note) payload.note = [sent.note, payload.note].filter(Boolean).join(' · ').slice(0, 280);
                 }
+                if (sent) payload.day_name = todays ? sent.day_name : joinDayNames([sent.day_name, day.name]);
+                if (out.length) payload.exercises = logLimit(out);
                 btn.disabled = true;
                 try {
                     const res = await apiPostShareSession(state.alumnoToken, payload);

@@ -7,7 +7,7 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const calc = require(path.join(here, '..', 'core', 'calc.js'));
-const { sessionPerf, performanceSignals, planMuscleSets, adjustMuscleVolume, strengthKcal, proteinWeight, calcTDEE, calcMacros, formatPortion, calcDailyBalance, calc1RM, cardioKcal, platesPerSide, warmupSets, weightTrend, adaptiveTDEE, maintenanceOf, muscleTargets, muscleSets, isoWeek, topSet, exerciseTrend, prefillSets, localDateStr, cardioWeek } = calc;
+const { logRows, logMerge, logLimit, sessionPerf, performanceSignals, planMuscleSets, adjustMuscleVolume, strengthKcal, proteinWeight, calcTDEE, calcMacros, formatPortion, calcDailyBalance, calc1RM, cardioKcal, platesPerSide, warmupSets, weightTrend, adaptiveTDEE, maintenanceOf, muscleTargets, muscleSets, isoWeek, topSet, exerciseTrend, prefillSets, localDateStr, cardioWeek } = calc;
 
 let pass = 0, fail = 0;
 function ok(name, cond, extra) { if (cond) { pass++; console.log('  ✓ ' + name); } else { fail++; console.log('  ✗ ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra) : '')); } }
@@ -236,6 +236,32 @@ console.log('Modo Coach: semana ISO, mejor serie, progreso y precarga');
     ok('precarga: lo último que registró', eq(prefillSets('press', ses, { sets: 4, reps: '10', kg: 40 }), [{ kg: 60, reps: 6 }]));
     ok('precarga sin historial: el plan (8-12 → 8)', eq(prefillSets('Curl', ses, { sets: 3, reps: '8-12', kg: 12.5 }), [{ kg: 12.5, reps: 8 }, { kg: 12.5, reps: 8 }, { kg: 12.5, reps: 8 }]));
     ok('precarga sin plan: 3 series vacías; tope 12', prefillSets('X', [], null).length === 3 && prefillSets('X', [], { sets: 40 }).length === 12);
+}
+
+console.log('Link del alumno: repartir lo enviado entre las tarjetas y volver a armarlo (A-28)');
+{
+    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const L = (sets) => ({ name: 'Press', kind: 'strength', sets }), RUN = { name: 'Cinta', kind: 'cardio' }, S = (n, kg) => Array.from({ length: n }, () => ({ kg, reps: 8 }));
+    // Abrir y guardar sin tocar: para todos los planes de hasta 3 tarjetas y todo lo enviado de hasta 3 entradas
+    const seqs = (abc) => { let all = [[]], last = [[]]; for (let i = 0; i < 3; i++) { last = last.flatMap((l) => abc.map((x) => l.concat(x))); all = all.concat(last); } return all; };
+    const plans = seqs([L(1), L(3), { name: 'Remo', kind: 'strength', sets: 2 }, RUN]);
+    const logs = seqs([{ name: 'Press', sets: S(1, 70) }, { name: 'Press', sets: S(4, 50) }, { name: 'press ', sets: S(2, 60) }, { name: 'Fondos', sets: S(2, 0) }, { name: 'Cinta', kind: 'cardio', min: 10 }, { name: 'Cinta', kind: 'cardio', min: 20, km: 3 }]);
+    let n = 0, changed = 0, hidden = 0;
+    for (const plan of plans) for (const log of logs) {
+        n++;
+        const rows = logRows(plan, log).map((r, i) => Object.assign({ name: plan[i].name, kind: plan[i].kind, sets: [{ kg: '', reps: '' }] }, r));
+        if (!eq(logMerge(log, rows), log)) changed++;
+        const has = (k) => plan.some((x) => x.name.toLowerCase() === k), count = (l) => l.reduce((a, e) => a + (e.sets || []).filter((s) => s.reps > 0).length, 0);
+        if (count(rows) !== count(log.filter((e) => has(e.name.trim().toLowerCase())))) hidden++;
+    }
+    ok('sin tocar nada queda igual, en los ' + n + ' casos', n > 20000 && changed === 0, changed);
+    ok('y ninguna serie de un ejercicio del plan queda escondida', hidden === 0, hidden);
+    const two = [L(2), L(2)], app = [{ name: 'Press', sets: S(2, 70).concat(S(3, 50)) }];
+    ok('una sola entrada: según el plan, y lo que sobra a la última', eq(logRows(two, app).map((r) => r.sets.map((s) => s.kg)), [[70, 70], [50, 50, 50]]));
+    ok('dos entradas: una con una, aunque tengan más series que el plan', eq(logRows(two, [{ name: 'Press', sets: S(3, 70) }, { name: 'Press', sets: S(1, 50) }]).map((r) => r.sets.map((s) => s.kg)), [[70, 70, 70], [50]]));
+    ok('otro día se precarga igual', eq([0, 1].map((i) => prefillSets('Press', [{ exercises: app }], two[i], two, i).map((s) => s.kg)), [[70, 70], [50, 50, 50]]));
+    ok('con una sola tarjeta y dos entradas, se precarga la primera', eq(prefillSets('Press', [{ exercises: [{ name: 'Press', sets: S(2, 70) }, { name: 'Press', sets: S(2, 50) }] }], L(2), [L(2)], 0).map((s) => s.kg), [70, 70]));
+    ok('más de 12 series van en dos entradas', eq(logLimit([{ name: 'Press', sets: S(14, 70) }, { name: 'Remo', sets: S(3, 60) }]).map((e) => e.name + e.sets.length), ['Press12', 'Press2', 'Remo3']));
 }
 
 console.log('Ajuste por rendimiento (fatiga, progreso y volumen)');
