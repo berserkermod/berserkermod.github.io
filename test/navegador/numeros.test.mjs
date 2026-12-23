@@ -1,4 +1,4 @@
-// Que los números queden como se escribieron (auditoría dic 2026: A-13, A-14, A-6, A-7 y A-12).
+// Que los números queden como se escribieron (auditoría dic 2026: A-13, A-14, A-6, A-7 y A-12) y el nombre del plan (A-24).
 import { browser, call, makeCoach, makeEnv, ready, sleep, suite } from './banco.mjs';
 
 const b = await browser();
@@ -410,6 +410,22 @@ await Promise.all([
         await t.eval(`setTrainingUnit('kg')`); const kg = (await t.eval(SESSIONS))[0].exercises[0].sets.map((x) => x.kg).join(' ');
         ok('y al volver a kilos no reaparece el peso viejo', kg === '61.25 62.5 40', kg);
         ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('El nombre del plan entra completo a 360 px, en los tres idiomas', async (ok) => {
+        // El renglón entre "Anterior" y "Siguiente": si se corta, cuántos renglones usa y si parte alguna palabra
+        const name = (t) => t.eval(`(()=>{const c=[...document.querySelectorAll('#view-routines .card')].find(x=>x.children.length===3&&x.querySelectorAll('button').length===2&&x.querySelector('span.label')),e=c.querySelector('span.label'),r=document.createRange(),tx=e.firstChild;let from=0;const words=tx.data.split(' ').map(w=>{r.setStart(tx,from);r.setEnd(tx,from+=w.length);from++;return new Set([...r.getClientRects()].map(q=>Math.round(q.top))).size});r.selectNodeContents(e);return{text:e.textContent,cut:e.scrollWidth>e.clientWidth||e.scrollHeight>e.clientHeight+1,lines:new Set([...r.getClientRects()].map(q=>Math.round(q.top))).size,whole:words.every(n=>n===1),high:Math.round(c.getBoundingClientRect().height),page:document.documentElement.scrollWidth}})()`);
+        const long = 'Fuerza e hipertrofia de cuatro días para la temporada de verano 2027 con foco en espalda';
+        await Promise.all(['es', 'en', 'pt'].map(async (lang) => {
+            const { t } = await ready(b, { env: makeEnv(), width: 360, lang }, 1, lang); await t.eval(`switchTab('routines')`);
+            const x = await name(t);
+            ok(lang + ': entra completo, en uno o dos renglones y sin partir palabras', !x.cut && x.lines <= 2 && x.whole && x.page <= 360, x);
+            if (lang !== 'es') return;
+            await t.eval(put('bm-routines', [{ name: long, plan: [{ name: 'Día A', exercises: [lift('Remo con barra', 3, '8')] }] }])); await t.go(); await openMine(t);
+            const y = await name(t);
+            ok('uno propio muy largo ocupa dos renglones y no agranda la tarjeta', y.text === long && y.high <= x.high + 1 && y.page <= 360, [x.high, y]);
+            ok('sin errores en la página', t.errors.length === 0, t.errors);
+        }));
     })
 ]);
 

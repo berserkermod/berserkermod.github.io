@@ -584,6 +584,9 @@
             margin-bottom: 8px
         }
 
+        /* Nombre del plan entre "Anterior" y "Siguiente": hasta dos renglones */
+        .plan-name { flex: 1; min-width: 0; margin: 0; padding: 0 6px; text-align: center; line-height: 1.4; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+
         .section-title {
             font-size: 16px;
             font-weight: 700;
@@ -7857,7 +7860,7 @@
             // Nav (prev/next day)
             const navCard = h('div', { className: 'card fade-in', style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 12px' } });
             navCard.appendChild(h('button', { className: 'btn btn-secondary btn-sm', style: { padding: '8px 12px' }, onclick: () => { state.activeRoutineIdx = Math.max(0, state.activeRoutineIdx - 1); renderRoutines(); } }, t('nav_prev')));
-            navCard.appendChild(h('span', { className: 'label', style: { marginBottom: 0, flex: 1, textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', padding: '0 8px' } }, activePlanObj.name));
+            navCard.appendChild(h('span', { className: 'label plan-name' }, activePlanObj.name));
             navCard.appendChild(h('button', { className: 'btn btn-secondary btn-sm', style: { padding: '8px 12px' }, onclick: () => { state.activeRoutineIdx++; renderRoutines(); } }, t('nav_next')));
             v.appendChild(navCard);
 
