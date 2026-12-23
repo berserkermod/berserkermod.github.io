@@ -717,5 +717,22 @@ console.log('\nPesos que perdieron la coma (auditoría dic 2026, A-13)');
     ok('una serie sin original queda igual, sin campos nuevos', JSON.stringify(plain) === '{"kg":72.5,"reps":8}', plain);
 }
 
+console.log('Volver a lo guardado sin cambiar de objeto (A-8)');
+{
+    const { graft, listKeys } = calc, J = JSON.stringify;
+    const a = [{ id: 1, n: 'uno', x: { y: 1 } }, { id: 2, n: 'dos' }], first = a[0], inner = a[0].x;
+    const r = graft(a, [{ id: 3, n: 'tres' }, { id: 1, z: 0, n: 'UNO', x: { y: 2 } }]);
+    ok('la lista y cada elemento siguen siendo los mismos', r === a && a[1] === first && first.x === inner && inner.y === 2, a);
+    ok('con el contenido nuevo, y los campos en su orden', J(a) === '[{"id":3,"n":"tres"},{"id":1,"z":0,"n":"UNO","x":{"y":2}}]', J(a));
+    ok('si no había nada, o cambia de forma, vale lo nuevo', J(graft(null, { a: 1 })) === '{"a":1}' && graft({ a: 1 }, null) === null && J(graft([1], { a: 1 })) === '{"a":1}');
+    ok('se puede reconocer por otra cosa que el id', (() => { const l = [{ name: 'A', v: 1 }], x = l[0]; graft(l, [{ name: 'B' }, { name: 'A', v: 2 }], (e) => e.name); return l[1] === x && x.v === 2; })());
+    ok('los repetidos no se confunden', J(listKeys([{ id: 1 }, { id: 1 }, 'a', 'a', null])) === J(['k1', 'k1\n2', 'j"a"', 'j"a"\n2', 'jnull']), listKeys([{ id: 1 }, { id: 1 }, 'a', 'a', null]));
+    // Casos al azar: queda siempre igual que lo guardado
+    let seed = 7, bad = 0; const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n;
+    const any = (d) => { const k = rnd(d > 2 ? 4 : 7); return k === 0 ? rnd(5) : k === 1 ? 'abc'[rnd(3)] : k === 2 ? null : k === 3 ? rnd(2) > 0 : k < 6 ? Object.fromEntries(Array.from({ length: rnd(4) }, () => [['id', 'a', 'b', 'kg'][rnd(4)], any(d + 1)])) : Array.from({ length: rnd(4) }, () => any(d + 1)); };
+    for (let i = 0; i < 4000; i++) { const x = any(0), y = any(0), want = J(y); if (J(graft(x, y)) !== want) bad++; }
+    ok('4.000 casos al azar: queda igual que lo guardado', bad === 0, bad);
+}
+
 console.log('\n=== ' + pass + ' passed, ' + fail + ' failed ===\n');
 process.exit(fail === 0 ? 0 : 1);

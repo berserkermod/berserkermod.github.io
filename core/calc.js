@@ -1401,6 +1401,35 @@
         return out;
     }
 
+    // ── Lo guardado y lo que está en pantalla ──
+    // Con qué se reconoce cada elemento de una lista: su id (o lo que diga key) y, si se repite, qué repetición
+    // es. Lo que no tiene id se reconoce por su contenido.
+    function listKeys(list, key) {
+        var seen = Object.create(null);
+        return (list || []).map(function (x) {
+            var k = key ? key(x) : x && x.id;
+            k = k === undefined || k === null || k === '' ? 'j' + JSON.stringify(x) : 'k' + k;
+            seen[k] = (seen[k] || 0) + 1;
+            return seen[k] > 1 ? k + '\n' + seen[k] : k;
+        });
+    }
+
+    // Deja a igual que b sin cambiar de objeto: las ventanas abiertas siguen apuntando a lo mismo.
+    function graft(a, b, key) {
+        if (a === b || !a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return b;
+        var old = Object.create(null);
+        if (Array.isArray(b)) {
+            listKeys(a, key).forEach(function (k, i) { old[k] = a[i]; });
+            var next = listKeys(b, key).map(function (k, i) { return graft(old[k], b[i]); });
+            a.length = 0;
+            next.forEach(function (x) { a.push(x); });
+            return a;
+        }
+        Object.keys(a).forEach(function (k) { old[k] = a[k]; delete a[k]; });
+        Object.keys(b).forEach(function (k) { a[k] = graft(old[k], b[k]); });
+        return a;
+    }
+
     // ── Registro del período (opcional, solo mujeres; los datos quedan en el teléfono) ──
     // No cambia el entrenamiento: entrenar según la fase no dio ventaja en músculo ni
     // fuerza (D'Souza…Phillips, MSSE 2026; Colenso-Semple 2023). Sirve para la salud:
@@ -1444,6 +1473,8 @@
         logRows: logRows,
         logMerge: logMerge,
         logLimit: logLimit,
+        listKeys: listKeys,
+        graft: graft,
         cardioWeek: cardioWeek,
         cardioMinuteWeight: cardioMinuteWeight,
         cardioDailyAvg: cardioDailyAvg,

@@ -2914,6 +2914,9 @@
                 boot_fail_sub: "Tus datos siguen guardados en el dispositivo. Probá recargar; si sigue fallando, descargá un backup de tus datos.",
                 boot_reload: "🔄 Recargar",
                 boot_backup: "📦 Descargar backup",
+                full_title: "No se pudo guardar",
+                full_body: "No hay más lugar para los datos de la app en este teléfono. Lo que anotaste sigue en pantalla, sin guardar.\n\nDescargá una copia ahora: incluye eso y todo lo demás. Para seguir, borrá algo que no uses (una sesión vieja, por ejemplo) y volvé a guardar.",
+                full_copy: "Descargar una copia",
                 eq_bodyweight: "peso corporal",
                 eq_barbell: "barra",
                 eq_bench: "banco",
@@ -3662,27 +3665,82 @@
         };
 
         // STORAGE
+        // Dónde vive en memoria cada dato guardado, cómo es vacío y, si sus elementos no tienen id, con qué se reconocen.
+        const STORE = {
+            'bm-user': ['user', 'null'], 'bm-sessions': ['sessions', '[]'], 'bm-cardio': ['cardioSessions', '[]'],
+            'bm-custom': ['customEx', '[]'], 'bm-routines': ['customRoutines', '[]', (r) => r && (coachRefOf(r) || r.name)],
+            'bm-food': ['foodLog', '[]'], 'bm-water': ['waterLog', '[]'], 'bm-custom-foods': ['customFoods', '[]'],
+            'bm-prog-history': ['progHistory', '[]', (p) => p && [p.date, p.exercise, p.suggestedKg].join('|')],
+            'bm-nutri-plan': ['nutritionPlan', 'null'], 'bm-nutri-history': ['nutritionHistory', '[]', (p) => p && p.archived_at],
+            'bm-fav-exercises': ['favExercises', '[]'], 'bm-custom-yt-videos': ['customVideos', '{}'], 'bm-custom-gifs': ['customGifs', '{}'],
+            'bm-coach-templates': ['coachTemplates', '[]', (x) => x && String(x.name || '').toLowerCase()]
+        };
+        function readStore(k) {
+            const empty = STORE[k][1];
+            try { return JSON.parse(localStorage.getItem(k) || empty) || JSON.parse(empty); } catch { return JSON.parse(empty); }
+        }
+        // ── Guardar, y saber si se pudo (auditoría dic 2026, A-8) ──
+        // Pares [clave, texto], con null para borrarla: se escriben todos o ninguno.
+        function writeAll(pairs) {
+            const done = [];
+            try {
+                pairs.forEach(([k, v]) => {
+                    const was = localStorage.getItem(k);
+                    if (was === v) return;
+                    if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
+                    done.push([k, was]);
+                });
+                return true;
+            } catch {
+                done.reverse().forEach(([k, was]) => { try { if (was === null) localStorage.removeItem(k); else localStorage.setItem(k, was); } catch { } });
+                return false;
+            }
+        }
+        // Lo que no entró en el teléfono, para que vaya en la copia: lo que se quiso guardar y el entreno en curso
+        const _unsaved = {}, _lost = new WeakSet();
+        // Cada cosa a guardar es una clave de STORE (lo que hay en memoria) o un par [clave, valor]
+        function savePairs(what) { return what.map(w => Array.isArray(w) ? [w[0], w[1] === null ? null : JSON.stringify(w[1])] : [w, JSON.stringify(state[STORE[w][0]])]); }
+        // Dice si pudo, sin avisar: para lo que la app hace sola
+        function trySave(...what) {
+            const pairs = savePairs(what);
+            if (pairs.some(([k]) => k === 'bm-sessions' || k === 'bm-coma')) _comma = null;
+            if (!writeAll(pairs)) return false;
+            pairs.forEach(([k]) => { delete _unsaved[k]; });
+            return true;
+        }
+        // Para lo que hace el usuario. Si no hay lugar avisa, y lo que está en memoria vuelve a ser lo guardado
+        // (los mismos objetos: puede haber ventanas abiertas con ellos). El que llama no cierra ni dice "guardado".
+        function save(...what) {
+            if (trySave(...what)) return true;
+            savePairs(what).forEach(([k, v]) => { _unsaved[k] = v; });
+            what.filter(w => !Array.isArray(w)).forEach(k => { const [f, , id] = STORE[k]; state[f] = graft(state[f], readStore(k), id); });
+            tellFull();
+            return false;
+        }
+        // Lo que se está anotando se guarda con cada número: si no entra avisa una sola vez, y sigue intentando
+        const _draftTold = {};
+        function saveDraft(k, v, live) {
+            const ok = writeAll([[k, v ? JSON.stringify(v) : null]]);
+            if (!ok) { if (live) _lost.add(live); if (!_draftTold[k]) tellFull(); }
+            _draftTold[k] = !ok;
+            return ok;
+        }
+        // No se borra nada para hacer lugar: lo decide el usuario
+        let _fullOpen = false;
+        async function tellFull() {
+            if (_fullOpen) return;
+            _fullOpen = true;
+            const copy = await bmConfirm(t('full_title') + '\n\n' + t('full_body'), { danger: false, ok: t('full_copy'), no: t('pg_close') });
+            _fullOpen = false;
+            if (copy) exportBackup();
+        }
         function load() {
             migrateSchema();
-            try { state.user = JSON.parse(localStorage.getItem('bm-user')); } catch { state.user = null; }
-            try { state.sessions = JSON.parse(localStorage.getItem('bm-sessions') || '[]'); } catch { state.sessions = []; }
+            Object.keys(STORE).forEach(k => { state[STORE[k][0]] = readStore(k); });
             try { state.unit = localStorage.getItem('bm-unit') === 'lbs' ? 'lbs' : 'kg'; } catch { state.unit = 'kg'; }
-            try { state.cardioSessions = JSON.parse(localStorage.getItem('bm-cardio') || '[]'); } catch { state.cardioSessions = []; }
+            try { state.foodSearchCache = JSON.parse(localStorage.getItem('bm-food-search-cache') || '{}'); } catch { state.foodSearchCache = {}; }
             loadCardioRun();
             loadRunGuided();
-            try { state.customEx = JSON.parse(localStorage.getItem('bm-custom') || '[]'); } catch { state.customEx = []; }
-            try { state.customRoutines = JSON.parse(localStorage.getItem('bm-routines') || '[]'); } catch { state.customRoutines = []; }
-            try { state.foodLog = JSON.parse(localStorage.getItem('bm-food') || '[]'); } catch { state.foodLog = []; }
-            try { state.waterLog = JSON.parse(localStorage.getItem('bm-water') || '[]'); } catch { state.waterLog = []; }
-            try { state.progHistory = JSON.parse(localStorage.getItem('bm-prog-history') || '[]'); } catch { state.progHistory = []; }
-            try { state.customFoods = JSON.parse(localStorage.getItem('bm-custom-foods') || '[]'); } catch { state.customFoods = []; }
-            try { state.foodSearchCache = JSON.parse(localStorage.getItem('bm-food-search-cache') || '{}'); } catch { state.foodSearchCache = {}; }
-            try { state.nutritionPlan = JSON.parse(localStorage.getItem('bm-nutri-plan') || 'null'); } catch { state.nutritionPlan = null; }
-            try { state.nutritionHistory = JSON.parse(localStorage.getItem('bm-nutri-history') || '[]'); } catch { state.nutritionHistory = []; }
-            try { state.favExercises = JSON.parse(localStorage.getItem('bm-fav-exercises') || '[]'); } catch { state.favExercises = []; }
-            try { state.customVideos = JSON.parse(localStorage.getItem('bm-custom-yt-videos') || '{}'); } catch { state.customVideos = {}; }
-            try { state.customGifs = JSON.parse(localStorage.getItem('bm-custom-gifs') || '{}'); } catch { state.customGifs = {}; }
-            try { state.coachTemplates = JSON.parse(localStorage.getItem('bm-coach-templates') || '[]'); } catch { state.coachTemplates = []; }
             loadWatchPref();
             // Restore an in-progress free-training session so it survives reloads /
             // the PWA being killed by the OS. The resume prompt (showTrainDraftPrompt)
@@ -3710,20 +3768,10 @@
         }
 
         // In-progress free-training session draft (survives reload / app kill).
-        function saveTrainDraft() {
-            try {
-                if (state.sessionSets && state.sessionSets.length) {
-                    localStorage.setItem('bm-train-draft', JSON.stringify({
-                        sessionSets: state.sessionSets,
-                        sessionStart: state.sessionStart,
-                        sessionDate: state.sessionDate || todayStr(),
-                        selDay: state.selDay
-                    }));
-                } else {
-                    localStorage.removeItem('bm-train-draft');
-                }
-            } catch { }
+        function trainDraft() {
+            return state.sessionSets && state.sessionSets.length ? { sessionSets: state.sessionSets, sessionStart: state.sessionStart, sessionDate: state.sessionDate || todayStr(), selDay: state.selDay } : null;
         }
+        function saveTrainDraft() { return saveDraft('bm-train-draft', trainDraft(), state.sessionSets); }
         function loadTrainDraft() {
             try { const r = localStorage.getItem('bm-train-draft'); return r ? JSON.parse(r) : null; } catch { return null; }
         }
@@ -3743,12 +3791,12 @@
             const card = h('div', { style: { background: 'var(--sf1)', border: '1px solid var(--border)', borderRadius: '16px', padding: '24px', maxWidth: '380px', width: '100%' } });
             card.appendChild(h('p', { style: { fontSize: '18px', fontWeight: 900, marginBottom: '10px' } }, '💪 ' + t('draft_title')));
             card.appendChild(h('p', { style: { fontSize: '14px', color: 'var(--text2)', lineHeight: '1.5', marginBottom: '20px' } }, t('draft_msg').replace('{ex}', exCount).replace('{sets}', setCount)));
-            card.appendChild(h('button', { className: 'btn btn-primary btn-full', style: { marginBottom: '8px' }, onclick: () => finish(() => { finishSession(); }) }, t('draft_save')));
+            card.appendChild(h('button', { className: 'btn btn-primary btn-full', style: { marginBottom: '8px' }, onclick: () => finish(() => { finishSession(); if (state.sessionSets.length) switchTab('train'); }) }, t('draft_save')));   // si no se pudo guardar, queda a la vista
             card.appendChild(h('button', { className: 'btn btn-secondary btn-full', style: { marginBottom: '8px' }, onclick: () => finish(() => { switchTab('train'); }) }, t('draft_continue')));
             card.appendChild(h('button', { className: 'btn btn-danger btn-full', onclick: () => finish(() => {
-                const snap = { sets: JSON.parse(JSON.stringify(state.sessionSets)), start: state.sessionStart, date: state.sessionDate, raw: (() => { try { return localStorage.getItem('bm-train-draft'); } catch { return null; } })() };
+                const snap = { sets: JSON.parse(JSON.stringify(state.sessionSets)), start: state.sessionStart, date: state.sessionDate };
                 state.sessionSets = []; state.sessionStart = null; state.sessionDate = null; clearTrainDraft(); setWorkoutAwake(false); if (state.tab === 'train') renderTrain();
-                undoBar(t('draft_discarded'), () => { state.sessionSets = snap.sets; state.sessionStart = snap.start; state.sessionDate = snap.date; try { if (snap.raw) localStorage.setItem('bm-train-draft', snap.raw); else saveTrainDraft(); } catch { } if (state.tab === 'train') renderTrain(); });
+                undoBar(t('draft_discarded'), () => { state.sessionSets = snap.sets; state.sessionStart = snap.start; state.sessionDate = snap.date; saveTrainDraft(); if (state.tab === 'train') renderTrain(); });
             }) }, t('draft_discard')));
             ov.appendChild(card);
             document.body.appendChild(ov);
@@ -3770,10 +3818,10 @@
                 state.hrZones.maxHr = w.maxHr || null;
             } catch { }
         }
-        function saveFavExercises() { try { localStorage.setItem('bm-fav-exercises', JSON.stringify(state.favExercises || [])); } catch {} }
-        function saveCustomVideos() { try { localStorage.setItem('bm-custom-yt-videos', JSON.stringify(state.customVideos || {})); } catch {} }
-        function saveCustomGifs() { try { localStorage.setItem('bm-custom-gifs', JSON.stringify(state.customGifs || {})); } catch {} }
-        function saveUser() { try { localStorage.setItem('bm-user', JSON.stringify(state.user)); } catch { } }
+        function saveFavExercises() { return save('bm-fav-exercises'); }
+        function saveCustomVideos() { return save('bm-custom-yt-videos'); }
+        function saveCustomGifs() { return save('bm-custom-gifs'); }
+        function saveUser() { return save('bm-user'); }
         function saveLang() { try { localStorage.setItem('bm-lang', state.lang); } catch { } syncSWPrefs(); applyStaticI18n(); }
         // El SW no puede leer state/localStorage, así que el idioma para la
         // notificación push se guarda en el Cache API ('bm-prefs'), que el SW
@@ -3785,7 +3833,7 @@
                 await c.put('./bm-prefs.json', new Response(JSON.stringify({ lang: state.lang }), { headers: { 'Content-Type': 'application/json' } }));
             } catch { }
         }
-        function saveSessions() { _comma = null; try { localStorage.setItem('bm-sessions', JSON.stringify(state.sessions)); } catch { } }
+        function saveSessions() { return save('bm-sessions'); }
         // ── Pesos que pudieron perder la coma (auditoría dic 2026, A-13) ──
         // core/calc.js los señala y la tarjeta de Inicio pregunta: nada cambia hasta que el usuario toca.
         // Se mira lo anotado antes de la 2-64, y solo en teléfonos con punto decimal (donde pasaba) o si
@@ -3796,7 +3844,7 @@
         const DOT_PHONE = new Intl.NumberFormat().format(1.5) === '1.5';
         let _comma = null;   // { of, unit, sets, trusted }: se rehace cuando cambia el historial o una respuesta
         function commaState() { try { return JSON.parse(localStorage.getItem('bm-coma') || 'null') || {}; } catch { return {}; } }
-        function saveCommaState(c) { _comma = null; try { localStorage.setItem('bm-coma', JSON.stringify(c)); } catch { } }
+        function saveCommaState(c) { return save(['bm-coma', c]); }
         function commaFind() {
             const list = state.sessions || [];
             if (_comma && _comma.of === list && _comma.unit === state.unit) return _comma;
@@ -3821,8 +3869,8 @@
             const c = commaState(); if (c.closed) return;
             if (!c.until) c.until = id;
             if (DOT_PHONE) c.dot = true;
-            saveCommaState(c);
-            if (!commaFind().sets.length) { c.closed = true; saveCommaState(c); }
+            trySave(['bm-coma', c]);
+            if (!commaFind().sets.length) { c.closed = true; trySave(['bm-coma', c]); }
         }
         // Unidad de las cargas (kg o lb), en Perfil. Se guarda y convierte todo lo anotado
         // (historial y lo que esté a medio cargar), así nada se mezcla. Cada serie recuerda su
@@ -3830,15 +3878,20 @@
         function setTrainingUnit(u) {
             const to = u === 'lbs' ? 'lbs' : 'kg', from = state.unit === 'lbs' ? 'lbs' : 'kg';
             if (to === from) return;
+            const rs = state.routineSession, was = JSON.parse(JSON.stringify([state.sessionSets, (rs && rs.exercises) || {}]));
             convertSessionsUnit(state.sessions || [], from, to);
             (state.sessionSets || []).forEach(e => (e.sets || []).forEach(st => { st.kg = convertLoad(st.kg, from, to); st.unit = to; }));
-            const rs = state.routineSession;
             if (rs && rs.exercises) Object.values(rs.exercises).forEach(arr => (Array.isArray(arr) ? arr : []).forEach(st => {
                 if (st && st.kg !== '' && st.kg != null) st.kg = String(convertLoad(st.kg, from, to));
             }));
-            state.unit = to;
-            try { localStorage.setItem('bm-unit', to); } catch { }
-            saveSessions(); saveTrainDraft(); if (rs && rs.date) saveRoutineDraft();
+            state.unit = to; _comma = null;
+            // Todo junto o nada: con una parte en la unidad de antes, los pesos se leerían mal
+            const live = [['bm-train-draft', trainDraft()], ['bm-routine-draft', routineDraft()]].filter(([, d]) => d);
+            if (!writeAll([...savePairs(['bm-sessions']), ['bm-unit', to], ...savePairs(live)])) {
+                state.unit = from; state.sessions = graft(state.sessions, readStore('bm-sessions'));
+                state.sessionSets = graft(state.sessionSets, was[0]); if (rs && rs.exercises) graft(rs.exercises, was[1]);
+                tellFull(); return;
+            }
             flash(t(to === 'lbs' ? 'unit_now_lbs' : 'unit_now_kg'));
         }
         // Peso del cuerpo y altura en la unidad de Perfil (kg/cm o lb/pies). Se guardan siempre en
@@ -3854,14 +3907,12 @@
             const inch = Math.round(Number(cm) / 2.54);
             return Math.floor(inch / 12) + ' ft ' + (inch % 12) + ' in';
         }
-        function saveCardio() { try { localStorage.setItem('bm-cardio', JSON.stringify(state.cardioSessions)); } catch { } }
+        function saveCardio() { return save('bm-cardio'); }
         // Cronómetro de cardio en curso: se guarda en el teléfono para que no se pierda si el sistema
         // cierra la app en medio de la sesión (pasa seguido con la pantalla apagada).
         function saveCardioRun() {
-            try {
-                if (!state.cardioSport || (!state.cardioRunning && !(state.cardioTimer > 0))) { localStorage.removeItem('bm-cardio-run'); return; }
-                localStorage.setItem('bm-cardio-run', JSON.stringify({ sport: state.cardioSport, level: state.cardioLevel, running: state.cardioRunning, start: state.cardioStartTime, timer: state.cardioTimer, other: state.cardioOtherName || '' }));
-            } catch { }
+            const on = state.cardioSport && (state.cardioRunning || state.cardioTimer > 0);
+            return saveDraft('bm-cardio-run', on ? { sport: state.cardioSport, level: state.cardioLevel, running: state.cardioRunning, start: state.cardioStartTime, timer: state.cardioTimer, other: state.cardioOtherName || '' } : null);
         }
         function loadCardioRun() {
             try {
@@ -3875,8 +3926,8 @@
                 state.cardioTimer = state.cardioRunning ? Math.max(0, Math.floor((Date.now() - r.start) / 1000)) : Math.max(0, r.timer | 0);
             } catch { }
         }
-        function saveCustom() { try { localStorage.setItem('bm-custom', JSON.stringify(state.customEx)); } catch { } }
-        function saveRoutines() { try { localStorage.setItem('bm-routines', JSON.stringify(state.customRoutines)); } catch { } }
+        function saveCustom() { return save('bm-custom'); }
+        function saveRoutines() { return save('bm-routines'); }
         function saveTier() { try { localStorage.setItem('bm-tier', state.tier); } catch { } }
 
         // ── Licencias (Premium / Coach) ──
@@ -4343,10 +4394,10 @@
             ov.appendChild(card);
             document.body.appendChild(ov);
         }
-        function saveFoodLog() { try { localStorage.setItem('bm-food', JSON.stringify(state.foodLog)); } catch { } }
-        function saveProgHistory() { try { localStorage.setItem('bm-prog-history', JSON.stringify(state.progHistory)); } catch { } }
-        function saveCoachTemplates() { try { localStorage.setItem('bm-coach-templates', JSON.stringify(state.coachTemplates || [])); } catch { } }
-        function saveCustomFoods() { try { localStorage.setItem('bm-custom-foods', JSON.stringify(state.customFoods)); } catch { } }
+        function saveFoodLog() { return save('bm-food'); }
+        function saveProgHistory() { return save('bm-prog-history'); }
+        function saveCoachTemplates() { return save('bm-coach-templates'); }
+        function saveCustomFoods() { return save('bm-custom-foods'); }
         function saveFoodSearchCache() { try { localStorage.setItem('bm-food-search-cache', JSON.stringify(state.foodSearchCache)); } catch { } }
 
         // ── Backup / restore ──
@@ -4384,6 +4435,13 @@
                 if (!k || !k.startsWith('bm-') || BACKUP_EXCLUDE.includes(k)) continue;
                 data[k] = localStorage.getItem(k);
             }
+            // Lo que no entró en el teléfono también va, y el entreno a medio hacer como uno más
+            try {
+                Object.keys(_unsaved).forEach((k) => { if (!BACKUP_EXCLUDE.includes(k)) data[k] = _unsaved[k]; });
+                const rs = state.routineSession, add = (k, items) => { if (items.length) data[k] = JSON.stringify(items.concat(JSON.parse(data[k] || '[]'))); };
+                if (_lost.has(rs) && routineHasData(rs)) { const r = routineToSession(rs); add('bm-cardio', r.cardio.reverse()); add('bm-sessions', r.sess ? [r.sess] : []); }
+                if (_lost.has(state.sessionSets) && state.sessionSets.length) add('bm-sessions', [freeSession()]);
+            } catch (e) { logAppError('backup', e); }
             const out = { app: 'BERSERKERMOD', schema: SCHEMA_VERSION, exportedAt: new Date().toISOString(), data };
             const code = backupLicenseCode();
             if (code) out.license = { code };
@@ -5525,14 +5583,12 @@
             const day = plan.days[_swapCtx.dayIdx];
             day.total = day.meals.reduce((a, m) => ({ kcal: a.kcal + m.actual.kcal, p: a.p + m.actual.p, c: a.c + m.actual.c, f: a.f + m.actual.f }), { kcal: 0, p: 0, c: 0, f: 0 });
 
-            saveNutritionPlan();
+            if (!save('bm-nutri-plan')) return;
             closeSwapFoodModal();
             renderProfile();
             flash('✓ ' + foodName(newFood));
         }
 
-        function saveNutritionPlan() { try { localStorage.setItem('bm-nutri-plan', JSON.stringify(state.nutritionPlan || null)); } catch {} }
-        function saveNutritionHistory() { try { localStorage.setItem('bm-nutri-history', JSON.stringify(state.nutritionHistory || [])); } catch {} }
 
         // ─────────────────────────────────────────
         // ROUTINE: education + auto-regen + PDF
@@ -5559,8 +5615,7 @@
             u.routinePlan = sel.plan;
             u.routinePlanGen = ROUTINE_GEN;
             u.routinePlanHash = currentHash;
-            saveUser();
-            if (state.tab === 'routines' || state.tab === 'home') flash(t('plan_updated_goals'));
+            if (trySave('bm-user') && (state.tab === 'routines' || state.tab === 'home')) flash(t('plan_updated_goals'));
         }
 
         function getRoutineRationale(goal, days, level) {
@@ -5757,7 +5812,7 @@
             if (!id) { flash(t('lib_custom_video_invalid'), 'var(--red)'); return; }
             state.customVideos = state.customVideos || {};
             state.customVideos[exerciseId] = id;
-            saveCustomVideos();
+            if (!saveCustomVideos()) return;
             state.libCustomInputOpen = false;
             flash(t('lib_custom_video_saved'));
             renderLibraryDetail();
@@ -5800,7 +5855,7 @@
             if (!isValidImageUrl(raw)) { flash(t('lib_gif_invalid'), 'var(--red)'); return; }
             state.customGifs = state.customGifs || {};
             state.customGifs[exerciseId] = raw;
-            saveCustomGifs();
+            if (!saveCustomGifs()) return;
             state.libGifInputOpen = false;
             flash(t('lib_gif_saved'));
             renderLibraryDetail();
@@ -5824,9 +5879,8 @@
         function toggleFavExercise(id) {
             state.favExercises = state.favExercises || [];
             const idx = state.favExercises.indexOf(id);
-            if (idx >= 0) { state.favExercises.splice(idx, 1); flash(t('lib_removed_fav')); }
-            else { state.favExercises.push(id); flash(t('lib_added_fav')); }
-            saveFavExercises();
+            if (idx >= 0) state.favExercises.splice(idx, 1); else state.favExercises.push(id);
+            if (saveFavExercises()) flash(t(idx >= 0 ? 'lib_removed_fav' : 'lib_added_fav'));
             if (state.libDetailId === id) renderLibraryDetail();
             else renderLibrary();
         }
@@ -6192,13 +6246,11 @@
                 state.nutritionHistory = state.nutritionHistory || [];
                 state.nutritionHistory.unshift({ ...existing, archived_at: new Date().toISOString() });
                 if (state.nutritionHistory.length > 5) state.nutritionHistory = state.nutritionHistory.slice(0, 5);
-                saveNutritionHistory();
             }
             const macros = myMacros(u);
             const plan = generateNutritionPlan(u, macros);
             state.nutritionPlan = plan;
-            saveNutritionPlan();
-            if (existing) flash(t('plan_updated_goal'));
+            if (trySave(...(existing ? ['bm-nutri-history'] : []), 'bm-nutri-plan') && existing) flash(t('plan_updated_goal'));
             return plan;
         }
 
@@ -7180,10 +7232,11 @@
             // edited) onboarding plan as current and does NOT overwrite the user's
             // manual edits the first time they open the Rutinas/Home tab.
             state.user.routinePlanHash = routineInputHash(state.user);
+            if (!saveUser()) return;   // sigue en la última pantalla, con todo lo que eligió
             onbEditPlan = null; onbEditPlanKey = null;
             try { if (!localStorage.getItem('bm-lang')) localStorage.setItem('bm-lang', state.lang); } catch { }
             if (state.lang === 'en' && onbData.imperial && state.unit !== 'lbs') { state.unit = 'lbs'; try { localStorage.setItem('bm-unit', 'lbs'); } catch { } }
-            saveUser(); commaMark(Date.now()); $('onboarding').style.display = 'none'; $('app').style.display = 'block';
+            commaMark(Date.now()); $('onboarding').style.display = 'none'; $('app').style.display = 'block';
             initApp();
             goTrainToday();
         }
@@ -7506,16 +7559,14 @@
         }
         // Lo que se va anotando queda guardado: sobrevive a recargas y a que el sistema cierre la app.
         // planIdx y routineIdx son para la versión anterior de la app (si hubiera que volver atrás).
-        function saveRoutineDraft() {
-            try {
-                const rs = state.routineSession;
-                if (rs && rs.date && routineHasData(rs)) {
-                    const i = sessionPlanIdx(rs);
-                    if (i >= 0) rs.planIdx = i;
-                    localStorage.setItem('bm-routine-draft', JSON.stringify(Object.assign({}, rs, { routineIdx: rs.dayIdx || 0 })));
-                } else localStorage.removeItem('bm-routine-draft');
-            } catch { }
+        function routineDraft() {
+            const rs = state.routineSession;
+            if (!(rs && rs.date && routineHasData(rs))) return null;
+            const i = sessionPlanIdx(rs);
+            if (i >= 0) rs.planIdx = i;
+            return Object.assign({}, rs, { routineIdx: rs.dayIdx || 0 });
         }
+        function saveRoutineDraft() { return saveDraft('bm-routine-draft', routineDraft(), state.routineSession); }
         function clearRoutineDraft() { try { localStorage.removeItem('bm-routine-draft'); } catch { } }
         // La sesión en curso guarda su propio plan (planKey) y día (dayIdx): lo que se está mirando en
         // pantalla (activeRoutinePlanIdx / activeRoutineIdx) puede ser otro plan u otro día.
@@ -7597,13 +7648,11 @@
             try { return (JSON.parse(localStorage.getItem('bm-supersets') || '{}')[planName + '|' + dayIdx]) || []; } catch { return []; }
         }
         function toggleSuperset(planName, dayIdx, exName) {
-            try {
-                const all = JSON.parse(localStorage.getItem('bm-supersets') || '{}');
-                const key = planName + '|' + dayIdx, list = all[key] || [];
-                all[key] = list.includes(exName) ? list.filter(n => n !== exName) : list.concat(exName);
-                if (!all[key].length) delete all[key];
-                localStorage.setItem('bm-supersets', JSON.stringify(all));
-            } catch { }
+            let all = {}; try { all = JSON.parse(localStorage.getItem('bm-supersets') || '{}'); } catch { }
+            const key = planName + '|' + dayIdx, list = all[key] || [];
+            all[key] = list.includes(exName) ? list.filter(n => n !== exName) : list.concat(exName);
+            if (!all[key].length) delete all[key];
+            save(['bm-supersets', all]);
         }
         // Básicos (los que piden calentamiento) y los que van con barra olímpica (los que llevan discos).
         function isCompoundLift(name) {
@@ -7897,9 +7946,9 @@
                 if (canGo) dc.appendChild(h('button', { className: 'btn btn-primary btn-full', style: { marginBottom: '8px' }, onclick: goTrainToday }, t('home_continue')));
                 dc.appendChild(h('button', { className: 'btn btn-full ' + (canGo ? 'btn-secondary' : 'btn-primary'), style: { marginBottom: '8px' }, onclick: () => finishRoutineSession() }, t('draft_save')));
                 dc.appendChild(h('button', { className: 'btn btn-danger btn-full', onclick: () => {
-                    const snap = JSON.parse(JSON.stringify(state.routineSession)); let raw = null; try { raw = localStorage.getItem('bm-routine-draft'); } catch { }
+                    const snap = JSON.parse(JSON.stringify(state.routineSession));
                     state.routineSession = {}; clearRoutineDraft(); setWorkoutAwake(false); renderRoutines();
-                    undoBar(t('draft_discarded'), () => { state.routineSession = snap; try { if (raw) localStorage.setItem('bm-routine-draft', raw); else saveRoutineDraft(); } catch { } renderRoutines(); });
+                    undoBar(t('draft_discarded'), () => { state.routineSession = snap; saveRoutineDraft(); renderRoutines(); });
                 } }, t('draft_discard')));
                 v.appendChild(dc);
                 if (!isOld) {
@@ -8153,8 +8202,9 @@
         // Persist a finished workout. It is saved right away as its own session; if another one exists
         // that day, the prompt then offers to merge them (closing the app at that point loses nothing).
         // onSaved() runs as soon as it is stored; afterSave(savedSession, wasMerged) runs once, after
-        // the choice (sync if no conflict).
-        function saveWorkoutSession(sess, afterSave, onSaved) {
+        // the choice (sync if no conflict). cardio = el que se hizo en ese entreno, lo último primero: se
+        // guarda junto. Devuelve false si no hubo lugar: no guardó nada y el entreno sigue en curso.
+        function saveWorkoutSession(sess, afterSave, onSaved, cardio) {
             const wasFirst = !state.sessions.length;
             const done = (saved, merged) => {
                 afterSave && afterSave(saved, merged);
@@ -8164,7 +8214,10 @@
             };
             // Dos rutinas de coaches distintos no se unen: cada uno ve solo la suya
             const existing = state.sessions.find(s => s.date === sess.date && !(s.coachRef && sess.coachRef && s.coachRef !== sess.coachRef));
-            state.sessions.unshift(sess); saveSessions(); commaMark(sess.id);
+            state.sessions.unshift(sess);
+            if (cardio && cardio.length) state.cardioSessions.unshift(...cardio);
+            if (!save('bm-sessions', ...(cardio && cardio.length ? ['bm-cardio'] : []))) return false;
+            commaMark(sess.id);
             if (onSaved) onSaved();
             if (existing) {
                 showSessionMergePrompt(
@@ -8172,12 +8225,15 @@
                         mergeIntoSession(existing, sess);
                         if (sess.coachRef) existing.coachRef = sess.coachRef;
                         state.sessions = state.sessions.filter(s => s !== sess);
-                        saveSessions(); done(existing, true);
+                        if (saveSessions()) done(existing, true); else done(sess, false);
                     },
                     () => done(sess, false)
                 );
             } else done(sess, false);
+            return true;
         }
+        // No se pudo guardar: el entreno sigue en curso y va en la copia como está en pantalla
+        function keepLive(live) { _lost.add(live); delete _unsaved['bm-sessions']; delete _unsaved['bm-cardio']; }
 
         // Series con las reps o los kilos sin anotar: no se guardan, así que se pregunta antes de terminar
         function askHalfSets(rs, n) {
@@ -8204,68 +8260,62 @@
             const est = mins >= 1 && mins <= 240 ? strengthKcal(mins, state.user && state.user.weight) : null;
             if (est) sess.kcalEst = est.kcal;
         }
-        function finishRoutineSession(skipHalf) {
-            if (!state.routineSession.date) return;
-            const rs = state.routineSession;
-            const half = Object.values(rs.exercises).flat().filter(s => (s.kg === '') !== (s.reps === '')).length;
-            let validSets = 0;
-            const exData = [];
-
-            const isFull = (s) => s.kg !== '' && s.reps !== '';
-            Object.keys(rs.exercises).forEach(exName => {
+        // Lo anotado en la rutina, como queda en el historial: sess (null si no hay pesas) y cardio, en orden
+        function routineToSession(rs) {
+            const exData = [], isFull = (s) => s.kg !== '' && s.reps !== '', ref = coachRefOf(sessionCoach(rs));
+            Object.keys(rs.exercises || {}).forEach(exName => {
                 const sets = rs.exercises[exName].filter(isFull);
                 if (sets.length > 0) {
-                    validSets += sets.length;
                     const e = { exercise: exName, sets: sets.map(s => ({ kg: parseFloat(s.kg), reps: parseInt(s.reps) })) };
                     let at = 0; const parts = (rs.parts || {})[exName];   // cuántas quedaron de cada tarjeta
                     if (parts) e.parts = parts.map(n => rs.exercises[exName].slice(at, at += n).filter(isFull).length);
                     exData.push(e);
                 }
             });
-
             // Cardio de la rutina (minutos y km anotados): va al registro de cardio, suma a la meta y al balance
-            const cardioDone = routineCardioSessions(rs);
-            if (validSets === 0 && !cardioDone.length) {
+            const cardio = routineCardioSessions(rs);
+            cardio.forEach(c => { c.coachRef = ref; c.routineDay = rs.dayName || ''; });
+            if (!exData.length) return { sess: null, cardio };
+            const sess = { id: Date.now(), date: rs.date, day: rs.dayName || DAYS[0], exercises: exData };
+            // Duración real si se fue tildando en vivo; si se cargó todo al final, 60 min como antes.
+            timeWorkout(sess, rs.startedAt, Object.values(rs.exercises).flat().filter(isFull), 60);
+            if (ref) sess.coachRef = ref;   // para saber qué le toca ver a cada coach
+            return { sess, cardio };
+        }
+        function finishRoutineSession(skipHalf) {
+            if (!state.routineSession.date) return;
+            const rs = state.routineSession, coachR = sessionCoach(rs), { sess, cardio: cardioDone } = routineToSession(rs);
+            const half = Object.values(rs.exercises).flat().filter(s => (s.kg === '') !== (s.reps === '')).length;
+            if (!sess && !cardioDone.length) {
                 flash(half ? needValues() : t('routines_no_series'), 'var(--orange)');
                 if (half && rs.date === todayStr()) goHalfSet();
                 return;
             }
             if (half && skipHalf !== true) { askHalfSets(rs, half); return; }
-            const coachR = sessionCoach(rs);
-            cardioDone.forEach(c => { c.coachRef = coachRefOf(coachR); c.routineDay = rs.dayName || ''; });
-            if (cardioDone.length) { state.cardioSessions.unshift(...cardioDone.slice().reverse()); saveCardio(); }   // lo último, primero
-            if (validSets === 0) {
+            // Recién cuando quedó guardado: se borra el borrador, avanza el día y se corta el descanso
+            const close = () => { advanceAfterSession(rs); state.routineSession = {}; clearRoutineDraft(); stopRestTimer(); setWorkoutAwake(false); };
+            const latest = cardioDone.slice().reverse();   // lo último, primero
+            if (!sess) {
                 // Día de solo cardio: no se guarda una sesión de pesas vacía, pero al coach le llega igual
+                state.cardioSessions.unshift(...latest);
+                if (!saveCardio()) { keepLive(rs); return; }
                 sendRoutineToCoach(coachR, rs.date);
-                advanceAfterSession(rs);
-                state.routineSession = {};
-                clearRoutineDraft(); stopRestTimer(); setWorkoutAwake(false);
+                close();
                 if (cardioDone.some(c => c.date === todayStr())) pushTrainedToday();
                 flash(t('rt_cardio_saved').replace('{n}', cardioDone.length));
                 renderRoutines();
                 return;
             }
 
-            const sess = {
-                id: Date.now(),
-                date: rs.date,
-                day: rs.dayName || DAYS[0],
-                exercises: exData
-            };
-            // Duración real si se fue tildando en vivo; si se cargó todo al final, 60 min como antes.
-            timeWorkout(sess, rs.startedAt, Object.values(rs.exercises).flat().filter(isFull), 60);
-            if (coachR) sess.coachRef = coachRefOf(coachR);   // para saber qué le toca ver a cada coach
-            advanceAfterSession(rs);
-            state.routineSession = {};
-            stopRestTimer(); setWorkoutAwake(false);
-            // Primero se guarda, después se borra el borrador. El envío al coach queda en cola antes de
-            // preguntar si se une con otra sesión del día, y sale una sola vez cuando ya eligió.
-            saveWorkoutSession(sess, (saved, merged) => {
+            // El envío al coach queda en cola antes de preguntar si se une con otra sesión del día, y sale
+            // una sola vez cuando ya eligió.
+            const ok = saveWorkoutSession(sess, (saved, merged) => {
                 _coachAsking = '';
                 flash(merged ? t('session_merged') : t('routines_saved_ok'));
                 openShareModal(saved);
                 sendRoutineToCoach(coachR, saved.date);
-            }, () => { clearRoutineDraft(); if (canSendToCoach(coachR)) { _coachAsking = sess.date; queueCoachSession(coachR.coach.token, coachDayPayload(coachR, sess.date)); } });
+            }, () => { close(); if (canSendToCoach(coachR)) { _coachAsking = sess.date; queueCoachSession(coachR.coach.token, coachDayPayload(coachR, sess.date)); } }, latest);
+            if (!ok) keepLive(rs);
         }
 
         // Manda al coach lo que hizo el alumno con la rutina que le armó (o lo deja en cola hasta que
@@ -8524,11 +8574,10 @@
             });
             if (anyMissing) wrap.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--orange)', marginTop: '6px' } }, t('routine_import_missing')));
             wrap.appendChild(h('button', { className: 'btn btn-primary btn-full', style: { marginTop: '12px', marginBottom: '8px' }, onclick: () => {
-                _closePdfOverlay();
                 // Si el import se lanzó desde el creador de rutinas (flujo coach),
                 // la rutina llena el creador en vez de guardarse como rutina propia.
-                if (_pdfImportTarget === 'creator' && routineCreator.open) applyImportedToCreator(routine);
-                else saveImportedRoutine(routine);
+                if (_pdfImportTarget === 'creator' && routineCreator.open) { _closePdfOverlay(); applyImportedToCreator(routine); }
+                else if (saveImportedRoutine(routine)) _closePdfOverlay();
             } }, t('routine_import_save')));
             wrap.appendChild(h('button', { className: 'btn btn-secondary btn-full', onclick: _closePdfOverlay }, t('btn_cancel')));
             _pdfOverlay(wrap);
@@ -8564,12 +8613,12 @@
                     state.customEx.push(e.name); added++;
                 }
             }));
-            if (added) saveCustom();
-            return { plan, added };
+            return { plan, added };   // los ejercicios nuevos los guarda el que llama
         }
         // C3: el PDF importado llena el creador de rutina (coach → asignar a alumno).
         function applyImportedToCreator(routine) {
             const { plan, added } = importedRoutineToPlan(routine);
+            if (added) saveCustom();
             routineCreator.plan = plan;
             routineCreator.days = plan.length;
             if (!(routineCreator.name || '').trim()) routineCreator.name = routine.name || '';
@@ -8580,14 +8629,15 @@
         function saveImportedRoutine(routine) {
             const { plan, added } = importedRoutineToPlan(routine);
             state.customRoutines.push({ name: routine.name, plan });
+            if (!save('bm-routines', ...(added ? ['bm-custom'] : []))) return false;
             // Cambiar al plan recién importado (igual que el flujo de crear rutina),
             // si no la rutina queda guardada pero invisible.
             state.activeRoutinePlanIdx = (state.user?.routinePlan ? 1 : 0) + state.customRoutines.length - 1;
             state.activeRoutineIdx = 0;
             resetIdleSession();
-            saveRoutines();
             flash('✅ ' + t('routine_import_done') + (added ? ' (+' + added + ')' : ''));
             renderRoutines();
+            return true;
         }
 
         function renderExerciseRow(day, ex, exIdx, dayIdx) {
@@ -8844,7 +8894,7 @@
                         const idx = state.coachTemplates.findIndex(x => x.name.toLowerCase() === tplName.toLowerCase());
                         const tpl = { name: tplName, plan: JSON.parse(JSON.stringify(routineCreator.plan)), created: todayStr() };
                         if (idx >= 0) state.coachTemplates[idx] = tpl; else state.coachTemplates.push(tpl);
-                        saveCoachTemplates();
+                        if (!saveCoachTemplates()) return;
                         flash('💾 ' + t('coach_tpl_saved').replace('{name}', tplName));
                     }
                 }, '💾 ' + t('coach_tpl_save')));
@@ -8901,10 +8951,10 @@
                     }
 
                     state.customRoutines.push({ name: routineCreator.name, plan: routineCreator.plan });
+                    if (!saveRoutines()) return;   // el creador sigue abierto, como estaba
                     state.activeRoutinePlanIdx = (state.user?.routinePlan ? 1 : 0) + state.customRoutines.length - 1;
                     state.activeRoutineIdx = 0;
                     resetIdleSession();
-                    saveRoutines();
                     routineCreator.open = false;
                     flash(t('routines_saved'));
                     renderRoutines();
@@ -8956,7 +9006,7 @@
                 ec.appendChild(ci);
                 ec.appendChild(h('button', {
                     className: 'btn btn-secondary btn-sm btn-full', style: { marginTop: '6px' }, onclick: () => {
-                        const val = ci.value.trim(); if (!val) return; state.customEx.push(val); saveCustom();
+                        const val = ci.value.trim(); if (!val) return; state.customEx.push(val); if (!saveCustom()) return;
                         state.selEx = val; state.exListOpen = false; renderTrain();
                     }
                 }, t('train_add_custom')));
@@ -9072,12 +9122,16 @@
             keepAboveRest(document.querySelector('#view-train .input-grid + button'));
         }
 
-        function finishSession() {
-            if (!state.sessionSets.length) return;
+        // Lo anotado en Libre, como queda en el historial
+        function freeSession() {
             const sess = { id: Date.now(), date: state.sessionDate || todayStr(), day: state.selDay, exercises: state.sessionSets.map(e => ({ ...e, sets: e.sets.map(({ at, ...s }) => s) })) };
             timeWorkout(sess, state.sessionStart, state.sessionSets.flatMap(e => e.sets), 0);
-            state.sessionSets = []; state.sessionStart = null; state.sessionDate = null; stopRestTimer(); setWorkoutAwake(false);
-            saveWorkoutSession(sess, (saved, merged) => {
+            return sess;
+        }
+        function finishSession() {
+            if (!state.sessionSets.length) return;
+            const sess = freeSession(), live = state.sessionSets;
+            const ok = saveWorkoutSession(sess, (saved, merged) => {
                 if (merged) {
                     flash(t('session_merged'), 'var(--accent)');
                 } else {
@@ -9086,7 +9140,8 @@
                     else flash(t('train_sess_saved') + (sess.duration ? ' · ' + sess.duration + 'min' : ''), 'var(--accent)');
                 }
                 openShareModal(saved);
-            }, clearTrainDraft);
+            }, () => { state.sessionSets = []; state.sessionStart = null; state.sessionDate = null; clearTrainDraft(); stopRestTimer(); setWorkoutAwake(false); });
+            if (!ok) keepLive(live);
         }
 
         function getPrevSets(exName, day, hist = trustedSessions()) {
@@ -9136,7 +9191,8 @@
             u.routinePlan = selectWorkoutPlan(u.days, u.level, u.goal, u.focus).plan;
             u.routinePlanGen = ROUTINE_GEN;
             u.routinePlanHash = routineInputHash(u);
-            saveUser(); resetRoutineView();
+            if (!saveUser()) return;
+            resetRoutineView();
             flash(t('rup_done'));
             renderRoutines();
         }
@@ -9223,23 +9279,23 @@
                 c.fixed = (c.fixed || []).filter(f => !(f.exercise === r.exercise && f.kg === r.kg && f.unit === r.unit)).concat(fix ? { exercise: r.exercise, kg: r.kg, unit: r.unit, maybe: r.maybe } : []);
                 if (fix && (state.customRoutines || []).some(canSendToCoach)) {   // cómo estaba el día, para comparar con lo que tiene el coach
                     c.days = c.days || {};
-                    r.dates.forEach(d => { if (!c.days[d]) c.days[d] = { unit: state.unit, list: state.sessions.filter(s => s.date === d).map(s => ({ coachRef: s.coachRef, exercises: s.exercises })) }; });
+                    r.dates.forEach(d => { if (!c.days[d]) c.days[d] = { unit: state.unit, list: JSON.parse(JSON.stringify(state.sessions.filter(s => s.date === d).map(s => ({ coachRef: s.coachRef, exercises: s.exercises })))) }; });
                 }
-                saveCommaState(c);
-                sets.forEach(st => setTypedLoad(st, v, r.unit, state.unit)); saveSessions(); after();
+                sets.forEach(st => setTypedLoad(st, v, r.unit, state.unit));
+                const ok = save(['bm-coma', c], 'bm-sessions'); after();
+                return ok;
             };
-            put(r.maybe);
-            commaAnswered(t('cma_fixed').replace('{ex}', trD(r.exercise)).replace('{w}', commaKg(r.maybe, r.unit)), () => put(r.kg));
+            if (put(r.maybe)) commaAnswered(t('cma_fixed').replace('{ex}', trD(r.exercise)).replace('{w}', commaKg(r.maybe, r.unit)), () => put(r.kg));
         }
         function commaKeep(r, after) {
             const key = r.exercise + '|' + r.kg + '|' + r.unit;
-            const put = (on) => { const c = commaState(); c.ok = (c.ok || []).filter(k => k !== key).concat(on ? key : []); saveCommaState(c); after(); };
-            put(true);
-            commaAnswered(t('cma_kept').replace('{ex}', trD(r.exercise)).replace('{w}', commaKg(r.kg, r.unit)), () => put(false));
+            const put = (on) => { const c = commaState(); c.ok = (c.ok || []).filter(k => k !== key).concat(on ? key : []); const ok = saveCommaState(c); after(); return ok; };
+            if (put(true)) commaAnswered(t('cma_kept').replace('{ex}', trD(r.exercise)).replace('{w}', commaKg(r.kg, r.unit)), () => put(false));
         }
         function commaAllOk(after) {
-            const c = commaState(); c.closed = true; saveCommaState(c); after();
-            commaAnswered(t('cma_closed'), after);
+            const c = commaState(); c.closed = true;
+            const ok = saveCommaState(c); after();
+            if (ok) commaAnswered(t('cma_closed'), after);
         }
         function openCommaReview() {
             const ov = h('div', { className: 'rup-overlay', onclick: (e) => { if (e.target === ov) ov.remove(); } });
@@ -9317,7 +9373,8 @@
             u.routinePlan = sel.plan; u.days = sel.actualDays; u.level = sel.actualLevel;
             u.routinePlanGen = ROUTINE_GEN;
             u.routinePlanHash = routineInputHash(u);
-            saveUser(); resetRoutineView();
+            if (!saveUser()) return false;
+            resetRoutineView();
             flash(t('plan_edit_done'));
             renderProfile();
             return true;
@@ -9335,14 +9392,13 @@
             } catch { }
             return { on: false, starts: [], noBleed: false, snooze: null };
         }
-        function saveCycle(d) { try { localStorage.setItem('bm-cycle', JSON.stringify(d)); } catch { } }
+        function saveCycle(d) { return save(['bm-cycle', d]); }
         function addCycleStart(date) {
             const d = cycleData();
             if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '') || date > todayStr()) return;
             d.starts = [date].concat(d.starts.filter(x => x !== date)).sort().reverse().slice(0, 24);
             d.snooze = null;
-            saveCycle(d);
-            flash(t('cyc_saved'));
+            if (saveCycle(d)) flash(t('cyc_saved'));
         }
         // Alerta: 90 días sin período anotado (si no usa un anticonceptivo que lo frena)
         function cycleAlert() {
@@ -9494,7 +9550,8 @@
             u.routinePlan = selectWorkoutPlan(u.days, u.level, u.goal, k).plan;
             u.routinePlanGen = ROUTINE_GEN;
             u.routinePlanHash = routineInputHash(u);
-            saveUser(); resetRoutineView();
+            if (!saveUser()) return;
+            resetRoutineView();
             flash(t('focus_done').replace('{name}', t('focus_' + k)));
             renderRoutines();
         }
@@ -9512,7 +9569,8 @@
                     u.routinePlanHash = routineInputHash(u);
                     u.routineUpgradeDismissed = ROUTINE_GEN;
                     delete u.routinePlanPrev;
-                    saveUser(); resetRoutineView();
+                    if (!saveUser()) return;
+                    resetRoutineView();
                     flash(t('rup_undo_done'));
                     renderRoutines();
                 } }, t('rup_undo_btn')));
@@ -9550,9 +9608,9 @@
             return deloadActive() ? Math.max(1, Math.ceil(n / 2)) : n;
         }
         function perfPatch(changes) {
-            const u = state.user; if (!u) return;
+            const u = state.user; if (!u) return false;
             u.perf = Object.assign({}, u.perf || {}, changes);
-            saveUser();
+            return saveUser();
         }
         function perfAddDays(iso, n) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return localDateStr(d); }
         function perfDate(iso) { return new Date(iso + 'T12:00:00').toLocaleDateString(appLocale(), { weekday: 'long', day: 'numeric', month: 'short' }); }
@@ -9601,8 +9659,7 @@
                 }
                 const start = (cut) => {
                     if (cut) muscles.forEach(m => adjustMuscleVolume(u.routinePlan, m, -2));
-                    perfPatch({ deloadUntil: perfAddDays(today, 6), lastDeload: today });
-                    flash(t(cut ? 'perf_cut_done' : 'perf_deload_started'));
+                    if (perfPatch({ deloadUntil: perfAddDays(today, 6), lastDeload: today })) flash(t(cut ? 'perf_cut_done' : 'perf_deload_started'));
                     renderHome();
                 };
                 const row = h('div', { className: 'perf-actions' });
@@ -9631,8 +9688,7 @@
                 const row = h('div', { className: 'perf-actions' });
                 row.appendChild(h('button', { className: 'btn btn-primary btn-sm', onclick: () => {
                     const n = adjustMuscleVolume(u.routinePlan, m, 2, 28);
-                    perfPatch({ upSnoozeUntil: perfAddDays(today, 27) });
-                    flash(t('perf_up_done').replace('{n}', n).replace('{muscle}', t('mus_' + m)));
+                    if (perfPatch({ upSnoozeUntil: perfAddDays(today, 27) })) flash(t('perf_up_done').replace('{n}', n).replace('{muscle}', t('mus_' + m)));
                     renderHome();
                 } }, t('perf_btn_up')));
                 row.appendChild(h('button', { className: 'btn btn-secondary btn-sm', onclick: () => { perfPatch({ upSnoozeUntil: perfAddDays(today, 27) }); renderHome(); } }, t('perf_btn_keep')));
@@ -10614,7 +10670,7 @@
             };
             minInp.oninput = paint; distInp.oninput = paint;
             paint();
-            const save = () => {
+            const submit = () => {
                 const { minutes, km } = nums();
                 if (minutes <= 0) { flash(t('cardio_manual_invalid'), 'var(--orange)'); return; }
                 if (minutes > CARDIO_MAX_MIN) { flash(t('cardio_manual_max'), 'var(--orange)'); return; }
@@ -10623,32 +10679,35 @@
                 if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayStr()) { flash(t('cardio_bad_date'), 'var(--orange)'); return; }
                 const dur = Math.round(minutes * 60);
                 const changed = !isEdit || dur !== s.duration || km !== (Number(s.distance) || 0) || (levelTouched && level !== s.level);
+                const rec = Object.assign({}, s);   // aparte: si no hay lugar, la hoja sigue abierta como estaba
                 if (changed) {
                     const c = cardioCalc(s.sport, level, minutes, km, metFix);
-                    Object.assign(s, { duration: dur, level, met: c.met, calories: c.kcal });
-                    if (km > 0) s.distance = Math.round(km * 100) / 100; else delete s.distance;
+                    Object.assign(rec, { duration: dur, level, met: c.met, calories: c.kcal });
+                    if (km > 0) rec.distance = Math.round(km * 100) / 100; else delete rec.distance;
                 }
-                s.date = date;
-                if (!isEdit || rpeTouched || Number(s.rpe) >= 1) s.rpe = rpe;
+                rec.date = date;
+                if (!isEdit || rpeTouched || Number(s.rpe) >= 1) rec.rpe = rpe;
                 if (isEdit) {
-                    saveCardio(); close(); renderCardio();
+                    const i = state.cardioSessions.findIndex(x => x === s || (s.id != null && x.id === s.id));
+                    if (i >= 0) state.cardioSessions[i] = rec;
+                    if (!saveCardio()) return;
+                    close(); renderCardio();
                     flash('✓ ' + t('cardio_edit_saved'));
                     return;
                 }
-                s.id = Date.now();
-                const planInfo = s.plan ? Object.assign({}, s.plan) : null;
-                delete s.metOverride; delete s.dup;
-                if (planInfo) { s.metFixed = true; s.plan = { id: planInfo.id, week: planInfo.week, day: planInfo.day }; }
-                state.cardioSessions.unshift(s);
-                saveCardio();
+                rec.id = Date.now();
+                const planInfo = s.plan ? Object.assign({}, s.plan) : null, mark = planInfo ? runPlanMarkDone(planInfo) : {};
+                delete rec.metOverride; delete rec.dup;
+                if (planInfo) { rec.metFixed = true; rec.plan = { id: planInfo.id, week: planInfo.week, day: planInfo.day }; }
+                state.cardioSessions.unshift(rec);
+                if (!save('bm-cardio', ...(mark.rp ? [['bm-run-plan', mark.rp]] : []))) return;
                 if (mode === 'timer') { state.cardioTimer = 0; state.cardioStartTime = 0; saveCardioRun(); }
-                const recs = cardioNewRecords(s);
-                const planMsg = planInfo ? runPlanMarkDone(planInfo) : '';
+                const recs = cardioNewRecords(rec);
                 close(); renderCardio();
-                if (date === todayStr()) { pushTrainedToday(); flashCardioResult(s.calories); }
-                else flash('🔥 ' + s.calories + ' ' + t('cardio_cals_burned'), 'var(--orange)');
+                if (date === todayStr()) { pushTrainedToday(); flashCardioResult(rec.calories); }
+                else flash('🔥 ' + rec.calories + ' ' + t('cardio_cals_burned'), 'var(--orange)');
                 const later = [];
-                if (planMsg) later.push(planMsg);
+                if (mark.msg) later.push(mark.msg);
                 if (recs.length) {
                     const key = { km: 'cardio_rec_km', min: 'cardio_rec_min', pace5: 'cardio_rec_pace5', pace10: 'cardio_rec_pace10', speed20: 'cardio_rec_speed20' }[recs[0]];
                     later.push(t('cardio_new_record').replace('{r}', t(key)));
@@ -10664,7 +10723,7 @@
             const btns = h('div', { style: { display: 'flex', gap: '8px', marginTop: '14px' } });
             if (isEdit) btns.appendChild(h('button', { className: 'btn btn-secondary', style: { flex: 1, color: 'var(--red)' }, onclick: del }, t('cardio_delete')));
             btns.appendChild(h('button', { className: 'btn btn-secondary', style: { flex: 1 }, onclick: close }, t('fv_cancel')));
-            btns.appendChild(h('button', { className: 'btn btn-primary', style: { flex: 1.4 }, onclick: save }, t('cardio_edit_save')));
+            btns.appendChild(h('button', { className: 'btn btn-primary', style: { flex: 1.4 }, onclick: submit }, t('cardio_edit_save')));
             card.appendChild(btns);
             ov.appendChild(card);
             ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
@@ -10677,7 +10736,7 @@
         // y el resto es Premium. La sesión en curso vive en state.rg (y en bm-run-guided, para que una
         // recarga o el cierre de la app no la corte): cuenta con la hora real, como el cronómetro.
         function loadRunPlan() { try { const r = JSON.parse(localStorage.getItem('bm-run-plan') || 'null'); return r && RUN_PLANS[r.id] ? Object.assign({ done: [] }, r) : null; } catch { return null; } }
-        function saveRunPlan(r) { try { if (r) localStorage.setItem('bm-run-plan', JSON.stringify(r)); else localStorage.removeItem('bm-run-plan'); } catch { } }
+        function saveRunPlan(r) { return save(['bm-run-plan', r]); }
         function rpName(id) { return t('rplan_' + id + '_name'); }
         function rpDur(sec) { const m = Math.floor(sec / 60), x = sec % 60; return x ? m + "'" + String(x).padStart(2, '0') + '"' : m + "'"; }
         function rpSegTxt(g) { return rpDur(g[1]) + ' ' + t('rplan_k_' + g[0]); }
@@ -10692,16 +10751,17 @@
             return parts.join(' + ');
         }
         function rpLocked(week) { return week > 1 && !isPremium(); }
-        // Marca la sesión del plan (si se hizo al menos el 80 %). Devuelve un mensaje para mostrar, o ''.
+        // Marca la sesión del plan (si se hizo al menos el 80 %): rp es el avance para guardar junto con el
+        // cardio, y msg lo que hay para avisar.
         function runPlanMarkDone(info) {
             const rp = loadRunPlan();
-            if (!rp || rp.id !== info.id) return '';
-            if (!info.ok) return t('rplan_not_counted').replace('{m}', Math.max(1, Math.round((info.missing || 0) / 60)));
+            if (!rp || rp.id !== info.id) return {};
+            if (!info.ok) return { msg: t('rplan_not_counted').replace('{m}', Math.max(1, Math.round((info.missing || 0) / 60))) };
             const key = info.week + '-' + info.day;
             if (!rp.done.includes(key)) rp.done.push(key);
-            if (!runPlanNext(rp.id, rp.done)) { rp.finished = todayStr(); saveRunPlan(rp); return t('rplan_completed').replace('{plan}', rpName(rp.id)); }
-            saveRunPlan(rp);
-            return '';
+            if (runPlanNext(rp.id, rp.done)) return { rp };
+            rp.finished = todayStr();
+            return { rp, msg: t('rplan_completed').replace('{plan}', rpName(rp.id)) };
         }
 
         function runPlanCard() {
@@ -10717,7 +10777,7 @@
                 ['5k', '10k'].forEach(id => c.appendChild(h('div', { className: 'rp-opt' },
                     h('p', { className: 'rp-name' }, rpName(id)),
                     h('p', { className: 'rp-desc' }, t('rplan_' + id + '_desc')),
-                    h('button', { className: 'btn btn-primary btn-sm', onclick: () => { saveRunPlan({ id, started: todayStr(), done: [] }); state.rpShowPlans = false; renderCardio(); } }, t('rplan_start_plan')))));
+                    h('button', { className: 'btn btn-primary btn-sm', onclick: () => { if (!saveRunPlan({ id, started: todayStr(), done: [] })) return; state.rpShowPlans = false; renderCardio(); } }, t('rplan_start_plan')))));
                 if (!isPremium()) c.appendChild(h('p', { className: 'rp-week', style: { marginTop: '10px' } }, t('rplan_free_week')));
                 c.appendChild(h('button', { className: 'rp-link', style: { marginTop: '10px' }, onclick: () => { state.rpShowPlans = false; renderCardio(); } }, t('rplan_hide')));
                 return c;
@@ -10792,11 +10852,8 @@
             return Math.max(0, Math.floor(((g.pausedAt || Date.now()) - g.start - (g.pausedMs || 0)) / 1000));
         }
         function saveRunGuided() {
-            try {
-                const g = state.rg;
-                if (g) localStorage.setItem('bm-run-guided', JSON.stringify({ planId: g.planId, week: g.week, day: g.day, start: g.start, pausedAt: g.pausedAt, pausedMs: g.pausedMs }));
-                else localStorage.removeItem('bm-run-guided');
-            } catch { }
+            const g = state.rg;
+            return saveDraft('bm-run-guided', g ? { planId: g.planId, week: g.week, day: g.day, start: g.start, pausedAt: g.pausedAt, pausedMs: g.pausedMs } : null);
         }
         // Al abrir la app, retoma la sesión guiada que había quedado a medias
         function loadRunGuided() {
@@ -11267,7 +11324,7 @@
                 // Mismo día: completa lo que ya había.
                 const prev = list.find(x => x.date === rec.date) || {};
                 const next = list.filter(x => x.date !== rec.date).concat([Object.assign({}, prev, rec)]).sort((a, b) => (a.date < b.date ? -1 : 1));
-                try { localStorage.setItem('bm-measures', JSON.stringify(next)); } catch { }
+                if (!save(['bm-measures', next])) return;
                 flash(t('ms_saved')); renderStats();
             } }, t('ms_save')));
             container.appendChild(card);
@@ -11701,8 +11758,8 @@
                     if (hole) { hole.focus(); flash(needValues(), 'var(--orange)'); return; }
                     const idx = state.sessions.findIndex(s => s.id === sess.id);
                     if (idx >= 0) {
-                        state.sessions[idx] = sess;
-                        saveSessions();
+                        state.sessions[idx] = JSON.parse(JSON.stringify(sess));   // una copia: si no hay lugar, lo corregido sigue en pantalla
+                        if (!saveSessions()) return;
                         flash(t('stats_sess_upd'));
                     }
                     state.editSessId = null; state.editData = null; renderStats();
@@ -11998,7 +12055,7 @@
                 const on = u.sex === sx;
                 sexPills.appendChild(h('button', {
                     style: { padding: '4px 12px', minHeight: '36px', borderRadius: '999px', fontSize: '12px', fontWeight: 700, cursor: 'pointer', border: '1px solid ' + (on ? 'var(--accent)' : 'var(--border)'), background: on ? 'rgba(0,212,170,.12)' : 'transparent', color: on ? 'var(--accent)' : 'var(--text2)' },
-                    onclick: () => { if (u.sex === sx) return; u.sex = sx; saveUser(); flash(t('prof_sex_changed')); renderProfile(); }
+                    onclick: () => { if (u.sex === sx) return; u.sex = sx; if (saveUser()) flash(t('prof_sex_changed')); renderProfile(); }
                 }, sx === 'M' ? t('prof_male') : t('prof_female')));
             });
             dc.appendChild(h('div', { className: 'profile-item' }, h('span', { style: { color: 'var(--text3)', fontSize: '13px' } }, t('prof_sex')), sexPills));
@@ -12545,7 +12602,7 @@
         }
 
         // ── Water / hydration tracker ──
-        function saveWater() { try { localStorage.setItem('bm-water', JSON.stringify(state.waterLog || [])); } catch { } }
+        function saveWater() { return save('bm-water'); }
         function todayWaterMl() {
             const today = todayStr();
             return (state.waterLog || []).filter(w => w.date === today).reduce((a, w) => a + (w.ml || 0), 0);
@@ -12558,7 +12615,7 @@
         function addWater(ml) {
             if (!ml) return;
             state.waterLog.unshift({ id: Date.now() + '', date: todayStr(), ml });
-            saveWater();
+            if (!saveWater()) return;
             const total = todayWaterMl();
             if (total >= waterGoalMl()) flash(t('water_done'), 'var(--accent)');
             if (state.tab === 'home') renderHome();
@@ -12809,7 +12866,7 @@
         function addRecentFood(e) {
             const entry = Object.assign({}, e, { id: Date.now() + '', date: todayStr(), meal: _foodModal.meal || 1 });
             state.foodLog.unshift(entry);
-            saveFoodLog();
+            if (!saveFoodLog()) return;
             closeFoodAddModal();
             if (state.tab === 'home') renderHome();
             undoBar('✓ ' + e.name, () => {
@@ -13052,7 +13109,7 @@
                 const edit = h('button', { className: 'food-card-edit', 'aria-label': t('fe_edit_title'), onclick: (e) => {
                     e.stopPropagation();
                     openFoodEditor(f, {
-                        onSave: (v) => { Object.assign(f, v, { name: v.name || f.name }); if (!v.portion_g) delete f.portion_g; saveCustomFoods(); setFoodTab('mine'); },
+                        onSave: (v) => { Object.assign(f, v, { name: v.name || f.name }); if (!v.portion_g) delete f.portion_g; if (!saveCustomFoods()) return false; setFoodTab('mine'); },
                         onDelete: () => { state.customFoods = state.customFoods.filter(x => x.id !== f.id); saveCustomFoods(); setFoodTab('mine'); }
                     });
                 } }, '✏️');
@@ -13108,7 +13165,7 @@
                 // Save to customFoods for reuse
                 const food = { id: 'cf_' + Date.now(), name, kcal, protein, carbs, fat, icon, created_at: Date.now() };
                 state.customFoods.unshift(food);
-                saveCustomFoods();
+                if (!saveCustomFoods()) return;
                 // Open portion modal to add to today
                 openPortionModal({ name, kcal_100g: kcal, protein_100g: protein, carbs_100g: carbs, fat_100g: fat, icon, source: t('fv_src_mine'), id: food.id });
             } }, t('food_save_add'));
@@ -13262,7 +13319,7 @@
                 fat: +((_portionFood.fat_100g || 0) * m).toFixed(1)
             };
             state.foodLog.unshift(entry);
-            saveFoodLog();
+            if (!saveFoodLog()) return;   // la ventana sigue abierta
             closePortionModal();
             closeFoodAddModal();
             if (state.tab === 'home') renderHome();
@@ -13416,7 +13473,8 @@
                 const out = { name: nameInp.value.trim(), kcal: Math.round(k), protein: Math.round((num(fields.protein.value) || 0) * 10) / 10,
                     carbs: Math.round((num(fields.carbs.value) || 0) * 10) / 10, fat: Math.round((num(fields.fat.value) || 0) * 10) / 10 };
                 const pg = num(portInp.value); out.portion_g = pg > 0 ? Math.round(pg) : null;
-                close(); o.onSave && o.onSave(out);
+                if (o.onSave && o.onSave(out) === false) return;   // no hubo lugar: sigue abierto
+                close();
             };
             const card = h('div', { className: 'fv-card' },
                 h('p', { className: 'fv-title' }, o.review ? t('fe_review_title') : t('fe_edit_title')),
@@ -13579,7 +13637,7 @@
                         const food = { id: 'cf_' + Date.now(), name, kcal: v.kcal, protein: v.protein, carbs: v.carbs, fat: v.fat, icon: '🏷️', created_at: Date.now() };
                         if (v.portion_g) food.portion_g = v.portion_g;
                         if (scan && scan.code) { food.barcode = scan.code; state.customFoods = state.customFoods.filter(x => x.barcode !== scan.code); }
-                        state.customFoods.unshift(food); saveCustomFoods();
+                        state.customFoods.unshift(food); if (!saveCustomFoods()) return false;
                         customFoodPortion(food, t('fv_label_source'));
                     }
                 });
@@ -13769,7 +13827,8 @@
                     state.foodLog.unshift({ id: base + '-' + i, date: d, name: r.name + ' · ' + Math.round(r.grams) + ' g', meal,
                         kcal: Math.round(val(r, 'kcal')), protein: +val(r, 'protein').toFixed(1), carbs: +val(r, 'carbs').toFixed(1), fat: +val(r, 'fat').toFixed(1) });
                 });
-                saveFoodLog(); close();
+                if (!saveFoodLog()) return;
+                close();
                 if (state.tab === 'home') renderHome();
                 flash('✓ ' + t('fv_meal_added').replace('{n}', add.length));
             } }, t('fv_add')));
@@ -13787,11 +13846,12 @@
         function logBodyweight(kg) {
             const d = todayStr();
             const list = loadBodyweight().filter(e => e.date !== d).concat([{ date: d, kg }]).sort((a, b) => (a.date < b.date ? -1 : 1)).slice(-400);
-            try { localStorage.setItem('bm-bodyweight', JSON.stringify(list)); } catch { }
             // El perfil sigue a la tendencia (cambia proteína y calorías), pero solo si se
             // movió 1 kg o más: así el plan de comidas no se rehace todos los días.
             const tr = weightTrend(list), cur = tr.length ? tr[tr.length - 1].trend : kg;
-            if (state.user && Math.abs(cur - (Number(state.user.weight) || 0)) >= 1) { state.user.weight = Math.round(cur * 10) / 10; saveUser(); }
+            const moved = state.user && Math.abs(cur - (Number(state.user.weight) || 0)) >= 1;
+            if (moved) state.user.weight = Math.round(cur * 10) / 10;
+            return save(['bm-bodyweight', list], ...(moved ? ['bm-user'] : []));
         }
         function renderWeightCard(container) {
             const u = state.user;
@@ -13821,7 +13881,7 @@
                 const kg = bwFromShown(inp.value);
                 if (!bwOk(kg)) { inp.focus(); return; }
                 // En libras se guarda con 2 decimales en kg: así 176 lb vuelve a verse 176.0 y no 175.9
-                logBodyweight(state.unit === 'lbs' ? Math.round(kg * 100) / 100 : Math.round(kg * 10) / 10);
+                if (!logBodyweight(state.unit === 'lbs' ? Math.round(kg * 100) / 100 : Math.round(kg * 10) / 10)) return;
                 flash(t('bw_saved'));
                 renderHome();
             } }, todayRec ? t('bw_update') : t('bw_save')));
@@ -13886,7 +13946,7 @@
             card.appendChild(h('p', { style: { fontSize: '14px', fontWeight: 800, color: 'var(--accent)', marginBottom: '12px' } }, t('ci_target').replace('{old}', oldT).replace('{new}', newT)));
             const btns = h('div', { style: { display: 'flex', gap: '8px' } });
             btns.appendChild(h('button', { className: 'btn btn-secondary', style: { flex: 1 }, onclick: () => { u.tdeeCheckin = todayStr(); saveUser(); renderHome(); } }, t('ci_skip')));
-            btns.appendChild(h('button', { className: 'btn btn-primary', style: { flex: 2 }, onclick: () => { u.tdeeAdaptive = a.tdee; u.tdeeCardioAvg = cardioDailyAvg(state.cardioSessions, todayStr(), 21); u.tdeeCheckin = todayStr(); saveUser(); flash(t('ci_applied')); renderHome(); } }, t('ci_apply')));
+            btns.appendChild(h('button', { className: 'btn btn-primary', style: { flex: 2 }, onclick: () => { u.tdeeAdaptive = a.tdee; u.tdeeCardioAvg = cardioDailyAvg(state.cardioSessions, todayStr(), 21); u.tdeeCheckin = todayStr(); if (saveUser()) flash(t('ci_applied')); renderHome(); } }, t('ci_apply')));
             card.appendChild(btns);
             container.appendChild(card);
         }
@@ -14260,7 +14320,7 @@
             return r && r.coach ? r : null;
         }
         function setPlanPref(r) { try { if (r && r.coach) localStorage.setItem('bm-plan-pref', 'coach:' + r.coach.token); else localStorage.removeItem('bm-plan-pref'); } catch { } }
-        // routine = el objeto "routine" de GET /api/shares/{token}
+        // routine = el objeto "routine" de GET /api/shares/{token}. Devuelve su posición, o -1 si no hubo lugar.
         function linkCoachRoutine(routine, intakeDone, share) {
             const token = String(routine.share_token || state.alumnoToken || '').toLowerCase();
             const entry = {
@@ -14281,10 +14341,10 @@
             if (i < 0) {
                 // La misma rutina con el link nuevo que le dio el coach: se actualiza, sin duplicarla
                 const same = coachLinkedIndexByRoutine(routine.id);
-                if (same >= 0) { relinkCoachRoutine(same, token, { routine }); setPlanPref(state.customRoutines[same]); return same; }
+                if (same >= 0) { if (!relinkCoachRoutine(same, token, { routine })) return -1; setPlanPref(state.customRoutines[same]); return same; }
             }
             if (i >= 0) state.customRoutines[i] = entry; else { state.customRoutines.push(entry); i = state.customRoutines.length - 1; }
-            saveRoutines();
+            if (!saveRoutines()) return -1;
             setPlanPref(entry);
             claimCoachPremium(token);
             return i;
@@ -14307,15 +14367,17 @@
         // (la sincronización baja después lo último del coach, con sus reglas de siempre).
         function relinkCoachRoutine(i, token, share) {
             const r = state.customRoutines[i];
-            if (!r || !r.coach) return;
-            if (r.coach.token !== token) moveCoachToken(r.coach.token, token);
+            if (!r || !r.coach) return false;
+            const old = r.coach.token;
             r.coach.token = token;
             r.coach.routineId = (share && share.routine && share.routine.id) || r.coach.routineId || '';
             delete r.coach.moved; delete r.coach.gone;
             r.coach.syncedAt = 0;
-            saveRoutines();
+            if (!saveRoutines()) return false;
+            if (old !== token) moveCoachToken(old, token);
             claimCoachPremium(token);
             syncCoachRoutines(true);   // primero reenvía lo que quedó pendiente, ya con el link nuevo
+            return true;
         }
         // Si el Premium activo es un código que repartió el coach, queda atado a este alumno
         // (así, si lo da de baja, se anula ese y no otro). Un Premium comprado no se ata.
@@ -14475,7 +14537,7 @@
             todo.forEach(d => { if (!wait.has(d) && c.days) delete c.days[d]; });
             if (c.days && !Object.keys(c.days).length) delete c.days;
             Object.keys(tell).forEach(n => { c.tell = c.tell || {}; c.tell[n] = [...new Set((c.tell[n] || []).concat(tell[n]))].sort().reverse(); });
-            saveCommaState(c);
+            trySave(['bm-coma', c]);
             if (sent) flash(t('cma_coach_ok'));
             if (Object.keys(tell).length && state.tab === 'home' && state.viewMode !== 'alumno') renderHome();
         }
@@ -14554,8 +14616,7 @@
                     try { localStorage.setItem('bm-coach-gone', JSON.stringify({ coach: removed[0].coach.coachName || '', premium: lic === 'revoked' })); } catch { }
                 }
                 if (changed) {
-                    saveRoutines();
-                    if (updated) flash(t('alumno_coach_updated'));
+                    if (trySave('bm-routines') && updated) flash(t('alumno_coach_updated'));
                     if (state.tab === 'routines') renderRoutines();
                     if (state.tab === 'home' && state.viewMode !== 'alumno') renderHome();
                 }
@@ -14585,7 +14646,7 @@
                 if (rel && rel.coach.routineId && rid && rel.coach.routineId !== rid) { go.disabled = false; flash(t('nl_other_routine'), 'var(--orange)'); return; }
                 const same = rel ? state.customRoutines.indexOf(rel) : coachLinkedIndexByRoutine(rid);
                 if (same >= 0 && state.customRoutines[same].coach.token !== token) {
-                    relinkCoachRoutine(same, token, share);
+                    if (!relinkCoachRoutine(same, token, share)) { go.disabled = false; return; }
                     ov.remove();
                     flash(t('nl_relinked'));
                     renderRoutines();
@@ -14593,6 +14654,7 @@
                 }
                 const doLink = () => {
                     const i = linkCoachRoutine(Object.assign({ share_token: token }, share.routine), !!share.intake, share);
+                    if (i < 0) { go.disabled = false; return; }
                     state.activeRoutinePlanIdx = planIdxOfCustom(i);
                     state.activeRoutineIdx = nextRoutineDayIdx(state.customRoutines[i].plan);
                     resetIdleSession();
@@ -14735,10 +14797,9 @@
             if (coachLinkedIndex(state.alumnoToken) >= 0) { goToAppWithCoach(); return; }
             // Ya la tenía en la app con el link anterior: pasa al nuevo (no pide Premium otra vez)
             const prev = coachLinkedIndexByRoutine(state.alumnoData && state.alumnoData.id);
-            if (prev >= 0) { relinkCoachRoutine(prev, state.alumnoToken, { routine: state.alumnoData }); goToAppWithCoach(); return; }
+            if (prev >= 0) { if (relinkCoachRoutine(prev, state.alumnoToken, { routine: state.alumnoData })) goToAppWithCoach(); return; }
             if (!isPremium()) { openAlumnoPremiumSheet(); return; }
-            linkCoachRoutine(state.alumnoData);
-            goToAppWithCoach();
+            if (linkCoachRoutine(state.alumnoData) >= 0) goToAppWithCoach();
         }
         // Sin Premium: activar el código que le dio el coach, ahí mismo
         function openAlumnoPremiumSheet() {
@@ -14756,8 +14817,7 @@
                 if (!r.ok) { go.disabled = false; flash('⚠️ ' + r.error, 'var(--red)'); return; }
                 ov.remove();
                 flash('👑 ' + t('lic_activated'));
-                linkCoachRoutine(state.alumnoData);
-                setTimeout(goToAppWithCoach, 700);
+                if (linkCoachRoutine(state.alumnoData) >= 0) setTimeout(goToAppWithCoach, 700);
             } }, t('al_app_activate'));
             card.appendChild(go);
             card.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text3)', lineHeight: 1.5, marginTop: '10px' } }, t('al_app_no_code')));
