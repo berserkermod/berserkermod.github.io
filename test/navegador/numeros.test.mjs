@@ -21,6 +21,10 @@ const BAD = [
 // Contesta en la tarjeta o en la lista y deja quietos los 5 segundos de "Deshacer": la prueba no depende del reloj
 const answer = (t, text) => t.eval(`(()=>{const b=[...document.querySelectorAll('.rup-sheet button, .comma-card button')].filter(x=>x.getClientRects().length&&x.textContent.includes(${JSON.stringify(text)})).pop();if(!b)return false;b.click();clearTimeout(_undoTimer);clearTimeout(_fixTimer);return true})()`);
 const kgs = (ss, ex) => ss.map((s) => (s.exercises.find((e) => e.exercise === ex) || { sets: [] }).sets.map((x) => x.kg).join('/')).filter(Boolean).join(' · ');
+const lift = (name, sets, reps) => ({ name, kind: 'strength', sets, reps }), treadmill = (min) => ({ name: 'Cinta', kind: 'cardio', duration_min: min, intensity: 'medium' });
+// Lo que se ve en cada tarjeta de Rutinas: "Press de banca: 70x5 70x5 x" (en el cardio, minutos x km)
+const cards = (t) => t.eval(`[...document.querySelectorAll('#view-routines .rt-ex-card')].map(c=>c.querySelector('p').textContent+': '+[...c.querySelectorAll('.rt-set-row')].map(r=>[...r.querySelectorAll('input')].map(i=>Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').get.call(i)).join('x')).join(' '))`);
+const writeCard = (t, i, rows) => t.eval(`(()=>{const c=[...document.querySelectorAll('#view-routines .rt-ex-card')][${i}];${JSON.stringify(rows)}.forEach((v,r)=>[...c.querySelectorAll('.rt-set-row')[r].querySelectorAll('input')].forEach((e,k)=>{e.value=String(v[k]);e.dispatchEvent(new Event('input',{bubbles:true}))}))})()`);
 async function badPhone(sessions = BAD, opts = {}) {
     const { p, t } = await ready(b, { env: makeEnv(), locale: DOT, ...opts }, 0);
     await t.eval(put('bm-sessions', sessions)); await t.go();
@@ -271,6 +275,69 @@ await Promise.all([
         await t.eval(`document.querySelector('.rup-overlay').remove();const i=h('input',{type:'number',inputmode:'decimal',id:'peso-x'});document.body.appendChild(i)`); await type('#peso-x', '72.500');
         ok('un peso se lee como siempre: "72.500" es 72,5', parseFloat(await t.eval(`document.getElementById('peso-x').value`)) === 72.5);
         ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Ejercicio repetido en el día: cada tarjeta con sus series', async (ok) => {
+        const env = makeEnv(), plan = [{ name: 'Día A', exercises: [treadmill(10), lift('Press de banca', 3, '5'), lift('Remo con barra', 2, '8'), lift('Press de banca', 2, '12'), treadmill(20)] }, { name: 'Día B', exercises: [lift('Sentadilla', 3, '5')] }];
+        const ana = await makeCoach(b, env, 'Ana', ['Prueba'], plan), A = ana.shares[0];
+        const { t } = await ready(b, { env }, 0);
+        await t.eval(`{const s=await apiGetShareByToken('${A.token}');linkCoachRoutine(Object.assign({share_token:'${A.token}'},s.routine),true,s)}`);
+        await t.eval(`switchTab('routines')`); await t.eval(`(()=>{const s=document.querySelector('#view-routines select');if(s&&s.value!=='1'){s.value='1';s.dispatchEvent(new Event('change',{bubbles:true}))}})()`);
+        ok('la segunda tarjeta tiene sus propias series', (await cards(t)).join(' | ') === 'Cinta: x | Press de banca: x x x | Remo con barra: x x | Press de banca: x x | Cinta: x', await cards(t));
+        const linked = () => t.eval(`document.querySelector('#view-routines .rt-ss-link').click();[...document.querySelectorAll('#view-routines .rt-ex-card')].map(c=>c.classList.contains('rt-ss')?1:0).join('')`);
+        ok('unir la primera en superserie no une también la segunda', await linked() === '01100' && await linked() === '00000');
+        await writeCard(t, 1, [[70, 5], [70, 5], [70, 5]]);
+        ok('lo que se anota en la primera no aparece en la segunda', (await cards(t))[3] === 'Press de banca: x x', await cards(t));
+        ok('ni como ejemplo', !(await t.eval(`[...document.querySelectorAll('#view-routines .rt-ex-card')][3].querySelector('input').placeholder`)).includes('70'));
+        await writeCard(t, 3, [[50, 12], [50, 12]]); await writeCard(t, 0, [[10, 1.2]]); await writeCard(t, 4, [[20, 2.5]]);
+        const full = 'Cinta: 10x1,2 | Press de banca: 70x5 70x5 70x5 | Remo con barra: x x | Press de banca: 50x12 50x12 | Cinta: 20x2,5';
+        const shown = async () => (await cards(t)).join(' | ');
+        ok('y la segunda no pisa la primera, tampoco en el cardio', await shown() === full, await shown());
+        await t.go(); await t.eval(`switchTab('routines')`);
+        ok('al recargar sigue todo en su tarjeta', await shown() === full, await shown());
+        const flat = await t.eval(`JSON.parse(localStorage.getItem('bm-routine-draft')).exercises['Press de banca'].map(s=>s.kg+'x'+s.reps).join(' ')`);
+        ok('el borrador guarda una sola lista, como la lee la versión anterior', flat === '70x5 70x5 70x5 50x12 50x12', flat);
+        await t.eval(`finishRoutineSession()`); await t.until('!coachOutbox().length', 9000);
+        const saved = (await t.eval(SESSIONS))[0];
+        ok('en el historial va una sola vez, con todas las series en orden', saved.exercises.length === 1 && saved.exercises[0].exercise === 'Press de banca' && saved.exercises[0].sets.map((x) => x.kg + 'x' + x.reps).join(' ') === flat, saved);
+        const cardio = await t.eval(`state.cardioSessions.map(c=>c.customName+' '+c.duration/60).sort().join(' | ')`);
+        ok('y los dos cardios, cada uno con lo suyo', cardio === 'Cinta 10 | Cinta 20', cardio);
+        const coach = (await call(env, 'GET', '/api/shares/' + A.token)).body.sessions;
+        const seen = coach[0].exercises.map((e) => e.name + ' ' + (e.kind === 'cardio' ? e.min : e.sets.map((x) => x.kg + 'x' + x.reps).join(' '))).join(' | ');
+        ok('al coach le llega igual', coach.length === 1 && seen === 'Press de banca ' + flat + ' | Cinta 10 | Cinta 20', seen);
+        // La vez siguiente: cada tarjeta mira sus propias series
+        await t.eval(`(()=>{const l=${SESSIONS};l[0].date='${dayOf(4)}';l[0].id-=4*864e5;localStorage.setItem('bm-sessions',JSON.stringify(l))})()`);
+        await t.go(); await t.eval(`switchTab('routines');state.activeRoutineIdx=0;state.routineDayPicked=true;renderRoutines()`);
+        const sugs = await t.eval(`[1,3].map(i=>{const e=[...document.querySelectorAll('#view-routines .rt-ex-card')][i].querySelector('.rt-sug');return e?e.textContent:''})`);
+        ok('la próxima vez cada una sugiere según lo suyo', sugs[0].includes('72,5') && sugs[1].includes('52,5'), sugs);
+        await t.eval(`[...document.querySelectorAll('#view-routines .rt-ex-card')][3].querySelector('.rt-set-check').click()`);
+        ok('y el ✓ de la segunda carga su peso, no el de la primera', (await cards(t))[3] === 'Press de banca: 52,5x12 x' && (await cards(t))[1] === 'Press de banca: x x x', await cards(t));
+        // Con una serie salteada en la primera, las demás no se corren de tarjeta
+        await writeCard(t, 1, [[72.5, 5], ['', ''], [72.5, 5]]); await writeCard(t, 3, [[52.5, 12], [52.5, 12]]);
+        await t.eval(`stopRestTimer();finishRoutineSession()`); await t.until('!coachOutbox().length', 9000);
+        const two = await t.eval(`[0,1].map(k=>getPrevSets('Press de banca',null,cardHistory('Press de banca',k)).map(s=>s.kg+'x'+s.reps).join(' '))`);
+        ok('una serie salteada no corre las demás de tarjeta', two.join(' | ') === '72.5x5 72.5x5 | 52.5x12 52.5x12', two);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Un entreno a medio hacer de la versión anterior, con un ejercicio repetido', async (ok) => {
+        // Hasta la 2-63 las dos tarjetas compartían una lista, con el largo de la última
+        const old = async (n1, n2, sets) => {
+            const { t } = await ready(b, { env: makeEnv() }, 0);
+            await t.eval(put('bm-routines', [{ name: 'Mía', plan: [{ name: 'Día A', exercises: [treadmill(10), lift('Press de banca', n1, '5'), lift('Press de banca', n2, '12'), treadmill(20)] }] }]));
+            await t.eval(`(()=>{const x=${JSON.stringify({ dayIdx: 0, plan: 'Mía', planKey: 'custom', planIdx: 1, dayName: 'Día A', exercises: { Cinta: [], 'Press de banca': sets.map(([kg, reps]) => ({ kg: String(kg), reps: String(reps) })) }, cardio: { Cinta: { min: '10', km: '', done: true, sport: 'running', level: 1 } }, routineIdx: 0 })};x.date=todayStr();localStorage.setItem('bm-routine-draft',JSON.stringify(x))})()`);
+            const raw = `localStorage.getItem('bm-routine-draft')`, before = await t.eval(raw);
+            await t.go(); await t.eval(`switchTab('routines')`);
+            const now = await cards(t), same = await t.eval(raw) === before;
+            await t.eval(`finishRoutineSession()`); await sleep(50);
+            return { now: now.join(' | '), same, saved: (await t.eval(SESSIONS))[0].exercises.map((e) => e.exercise + ' ' + e.sets.map((x) => x.kg + 'x' + x.reps).join(' ')).join(' | '), errors: t.errors };
+        };
+        const [x, y] = await Promise.all([old(4, 3, [[70, 5], [70, 5], ['', '']]), old(2, 4, [[70, 5], [70, 5], [50, 12], [50, 12]])]);
+        ok('lo anotado queda en la primera y la segunda está para completar', x.now === 'Cinta: 10x | Press de banca: 70x5 70x5 x x | Press de banca: x x x | Cinta: x', x.now);
+        ok('si había más series de las que entran en la primera, siguen en la segunda', y.now === 'Cinta: 10x | Press de banca: 70x5 70x5 | Press de banca: 50x12 50x12 x x | Cinta: x', y.now);
+        ok('abrirlo no cambia lo guardado', x.same && y.same);
+        ok('y al terminar no falta ninguna serie', x.saved === 'Press de banca 70x5 70x5' && y.saved === 'Press de banca 70x5 70x5 50x12 50x12', [x.saved, y.saved]);
+        ok('sin errores en la página', !x.errors.length && !y.errors.length, [x.errors, y.errors]);
     })
 ]);
 

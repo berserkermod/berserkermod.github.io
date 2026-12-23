@@ -5606,14 +5606,14 @@
         }
 
         // Last weight used for a given exercise (max kg across all logged sessions).
-        function getLastWeightFor(exName, day) {
+        function getLastWeightFor(exName, day, hist = trustedSessions()) {
             if (day) {   // mismo ejercicio con otro rango otro día: solo la última vez en este
-                const e = lastExerciseEntry(trustedSessions(), exName, day);
+                const e = lastExerciseEntry(hist, exName, day);
                 if (!e || e.otherDay) return null;
                 const m = Math.max(...e.sets.map(set => parseFloat(set.kg) || 0));
                 return m > 0 ? { kg: m, date: e.date } : null;
             }
-            for (const s of trustedSessions()) {
+            for (const s of hist) {
                 const ex = (s.exercises || []).find(e => e.exercise === exName);
                 if (ex) {
                     const m = Math.max(...ex.sets.map(set => parseFloat(set.kg) || 0));
@@ -7555,6 +7555,40 @@
             }
             return 0;
         }
+        // ── Ejercicio repetido en el día (pesado al principio, liviano al final) ──
+        // Cada tarjeta tiene sus series, pero el entreno guarda una sola lista por ejercicio, en orden: así
+        // va al historial y al coach, y así la lee la versión anterior de la app si hay que volver atrás.
+        // parts dice cuántas series son de cada tarjeta: rs.parts[ejercicio] en el entreno, .parts en el historial.
+        const sumOf = (l) => l.reduce((a, n) => a + n, 0);
+        function cardPos(list, i) { return list.slice(0, i).filter(e => e.name === list[i].name).length; }   // 0 = la primera
+        function cardKey(list, i) { const k = cardPos(list, i); return list[i].name + (k ? ' · ' + (k + 1) : ''); }
+        // Las series de una tarjeta. Si el entreno viene de la 2-63 (una lista para todas) o cambió el plan, lo
+        // anotado llena las tarjetas en orden y lo que falta se agrega vacío: no se pierde ninguna serie.
+        function cardSets(rs, list, i) {
+            const name = list[i].name, same = list.filter(e => e.name === name), sets = rs.exercises[name] || (rs.exercises[name] = []);
+            const blank = (n) => { for (; n > 0; n--) sets.push({ kg: '', reps: '' }); };
+            if (same.length < 2) { if (!sets.length) blank(planSets(list[i])); return sets; }
+            let parts = (rs.parts || {})[name];
+            if (!parts || parts.length !== same.length || sumOf(parts) !== sets.length) {
+                parts = same.map(planSets);
+                blank(sumOf(parts) - sets.length);
+                parts[parts.length - 1] += sets.length - sumOf(parts);
+                (rs.parts = rs.parts || {})[name] = parts;
+            }
+            const k = cardPos(list, i), from = sumOf(parts.slice(0, k));
+            return sets.slice(from, from + parts[k]);
+        }
+        // El historial como lo ve una tarjeta de un ejercicio repetido: solo sus series, para que el peso del
+        // día pesado no se sugiera en la liviana. Lo guardado sin parts le corresponde a la primera.
+        function cardHistory(name, k) {
+            return trustedSessions().map(s => {
+                const e = (s.exercises || []).find(x => x.exercise === name), all = (e && e.sets) || [];
+                if (!e) return s;
+                const p = e.parts && sumOf(e.parts) === all.length ? e.parts : [all.length], from = sumOf(p.slice(0, k));
+                const sets = all.slice(from, from + (p[k] || 0));
+                return Object.assign({}, s, { exercises: s.exercises.filter(x => x !== e).concat(sets.length ? { exercise: name, sets } : []) });
+            });
+        }
         // Superseries: lista de ejercicios unidos con el siguiente, por plan y día.
         function supersetLinks(planName, dayIdx) {
             try { return (JSON.parse(localStorage.getItem('bm-supersets') || '{}')[planName + '|' + dayIdx]) || []; } catch { return []; }
@@ -7879,9 +7913,7 @@
             // Exercises
             if (!pending.date || isOld || !isHere) {
                 state.routineSession = { date: todayStr(), dayIdx: dayIdx, plan: activePlanObj.name, planKey: planKeyAt(state.activeRoutinePlanIdx), planIdx: state.activeRoutinePlanIdx || 0, dayName: today.name, exercises: {} };
-                today.exercises.forEach(ex => {
-                    state.routineSession.exercises[ex.name] = Array.from({ length: planSets(ex) }, () => ({ kg: '', reps: '' }));
-                });
+                today.exercises.forEach((ex, i) => cardSets(state.routineSession, today.exercises, i));
                 saveRoutineDraft();
             }
 
@@ -7893,8 +7925,10 @@
                 normalizeExercise(ex);  // ensures rest_s, notes, kind defaults
                 const planKg = ex.kind === 'cardio' ? 0 : planKgOf(ex);
                 const coachKg = coachPlan && planKg > 0;
-                const linkedNext = ssLinks.includes(ex.name) && exIdx < today.exercises.length - 1;
-                const linkedPrev = exIdx > 0 && ssLinks.includes(today.exercises[exIdx - 1].name);
+                const key = cardKey(today.exercises, exIdx), pos = cardPos(today.exercises, exIdx);
+                const hist = today.exercises.filter(e => e.name === ex.name).length > 1 ? cardHistory(ex.name, pos) : undefined;
+                const linkedNext = ssLinks.includes(key) && exIdx < today.exercises.length - 1;
+                const linkedPrev = exIdx > 0 && ssLinks.includes(cardKey(today.exercises, exIdx - 1));
                 const ec = h('div', { className: 'card fade-in rt-ex-card' + (linkedNext || linkedPrev ? ' rt-ss' : '') });
                 if (linkedNext || linkedPrev) ec.appendChild(h('div', { className: 'rt-ss-badge' }, t('ss_badge')));
 
@@ -7932,7 +7966,7 @@
                 // la referencia es la última vez en ESTE día.
                 const dayPref = activePlanObj.plan.some((d, i) => i !== dayIdx && (d.exercises || []).some(e => e.name === ex.name && String(e.reps) !== String(ex.reps))) ? today.name : null;
                 // Last weight reminder
-                const last = getLastWeightFor(ex.name, dayPref);
+                const last = getLastWeightFor(ex.name, dayPref, hist);
                 if (last) {
                     ec.appendChild(h('p', { className: 'rt-last-weight' }, t('rt_last_weight') + ' ' + fmtKg(last.kg) + state.unit + ' · ' + relativeTime(last.date + 'T12:00:00')));
                 }
@@ -7945,7 +7979,7 @@
                 if (coachVid) ec.appendChild(h('a', { href: coachVid, target: '_blank', rel: 'noopener noreferrer', className: 'rt-note', style: { color: 'var(--accent)', fontWeight: 700, textDecoration: 'none' } }, '▶ ' + t('ex_coach_video')));
 
                 // Con el peso fijado por el coach no se sugiere otra carga (la decide él)
-                const rec = (deloadActive() || coachKg) ? null : checkProgression(ex.name);
+                const rec = (deloadActive() || coachKg) ? null : checkProgression(ex.name, hist);
                 if (rec) {
                     const recMsg = t('prog_recommend')
                         .replace('{newKg}', fmtKg(rec.newKg))
@@ -7958,15 +7992,16 @@
                     ec.appendChild(recDiv);
                 }
 
-                if (!rs.exercises[ex.name]) rs.exercises[ex.name] = Array.from({ length: planSets(ex) }, () => ({ kg: '', reps: '' }));
-                const setsArr = rs.exercises[ex.name];
+                const setsArr = cardSets(rs, today.exercises, exIdx);
                 // Cardio de la rutina: minutos y km en vez de series
-                if (ex.kind === 'cardio') { renderRoutineCardio(ec, ex, rs); v.appendChild(ec); return; }
+                if (ex.kind === 'cardio') { renderRoutineCardio(ec, ex, rs, key); v.appendChild(ec); return; }
 
                 // Sugerencia de doble progresión (si el banner de estancamiento no saltó).
                 // Tap → pre-carga el kg sugerido en las series vacías.
-                const sug = (rec || deloadActive() || coachKg) ? null : suggestNextLoad(ex, dayPref);
-                if (sug && sug.kind === 'first') {
+                const sug = (rec || deloadActive() || coachKg) ? null : suggestNextLoad(ex, dayPref, hist);
+                if (sug && sug.kind === 'first' && pos) {
+                    // Segunda tarjeta del mismo ejercicio, todavía sin historial propio: no es su primera vez
+                } else if (sug && sug.kind === 'first') {
                     // Primera vez: cómo elegir el peso (la próxima ya hay sugerencia)
                     const rirF = effectiveRir(ex.rir);
                     const fk = sug.gear === 'bodyweight' ? 'rt_first_bw' : (rirF ? 'rt_first' : 'rt_first_norir');
@@ -7992,11 +8027,11 @@
                 if (ex.kind !== 'cardio' && isCompoundLift(ex.name)) {
                     const typed = setsArr.map(st => parseFloat(st.kg) || 0).find(k => k > 0);
                     const work = typed || (sug && sug.kg) || (coachKg && planKg) || (last && last.kg) || planKg || 0;
-                    if (work > 0) renderWarmup(ec, 'rt:' + ex.name, ex.name, work);
+                    if (work > 0) renderWarmup(ec, 'rt:' + key, ex.name, work);
                 }
 
                 // Referencia de cada serie: la anterior de hoy o la misma serie del último entreno.
-                const prevSets = getPrevSets(ex.name, dayPref);
+                const prevSets = getPrevSets(ex.name, dayPref, hist);
                 // Reps del plan como última referencia ("8" → 8, "8-12" → 8); "30s" o "al fallo" no
                 const planReps = /^\s*\d+(\s*-\s*\d+)?\s*$/.test(String(ex.reps || '')) ? parseInt(String(ex.reps), 10) : '';
                 // Con sugerencia de carga (subir, bajar, repetir) el ejemplo y el ✓ usan ese peso (decisión del 15-dic-2026)
@@ -8070,7 +8105,7 @@
                 if (exIdx < today.exercises.length - 1 && ex.kind !== 'cardio' && today.exercises[exIdx + 1].kind !== 'cardio') {
                     v.appendChild(h('button', {
                         className: 'rt-ss-link' + (linkedNext ? ' on' : ''),
-                        onclick: () => { toggleSuperset(activePlanObj.name, dayIdx, ex.name); renderRoutines(); }
+                        onclick: () => { toggleSuperset(activePlanObj.name, dayIdx, key); renderRoutines(); }
                     }, ico('link'), noEmoji(linkedNext ? t('ss_linked') : t('ss_link'))));
                 }
             });
@@ -8161,14 +8196,15 @@
             let validSets = 0;
             const exData = [];
 
+            const isFull = (s) => s.kg !== '' && s.reps !== '';
             Object.keys(rs.exercises).forEach(exName => {
-                const sets = rs.exercises[exName].filter(s => s.kg !== '' && s.reps !== '');
+                const sets = rs.exercises[exName].filter(isFull);
                 if (sets.length > 0) {
                     validSets += sets.length;
-                    exData.push({
-                        exercise: exName,
-                        sets: sets.map(s => ({ kg: parseFloat(s.kg), reps: parseInt(s.reps) }))
-                    });
+                    const e = { exercise: exName, sets: sets.map(s => ({ kg: parseFloat(s.kg), reps: parseInt(s.reps) })) };
+                    let at = 0; const parts = (rs.parts || {})[exName];   // cuántas quedaron de cada tarjeta
+                    if (parts) e.parts = parts.map(n => rs.exercises[exName].slice(at, at += n).filter(isFull).length);
+                    exData.push(e);
                 }
             });
 
@@ -8182,7 +8218,7 @@
             if (half && skipHalf !== true) { askHalfSets(rs, half); return; }
             const coachR = sessionCoach(rs);
             cardioDone.forEach(c => { c.coachRef = coachRefOf(coachR); c.routineDay = rs.dayName || ''; });
-            if (cardioDone.length) { state.cardioSessions.unshift(...cardioDone); saveCardio(); }
+            if (cardioDone.length) { state.cardioSessions.unshift(...cardioDone.slice().reverse()); saveCardio(); }   // lo último, primero
             if (validSets === 0) {
                 // Día de solo cardio: no se guarda una sesión de pesas vacía, pero al coach le llega igual
                 sendRoutineToCoach(coachR, rs.date);
@@ -9042,9 +9078,9 @@
             }, clearTrainDraft);
         }
 
-        function getPrevSets(exName, day) {
-            if (day) { const e = lastExerciseEntry(trustedSessions(), exName, day); return e && !e.otherDay ? e.sets : []; }
-            for (const s of trustedSessions()) {
+        function getPrevSets(exName, day, hist = trustedSessions()) {
+            if (day) { const e = lastExerciseEntry(hist, exName, day); return e && !e.otherDay ? e.sets : []; }
+            for (const s of hist) {
                 const ex = s.exercises.find(e => e.exercise === exName);
                 if (ex) return ex.sets;
             }
@@ -9613,15 +9649,15 @@
         // Carga sugerida para hoy: core/calc.js (nextLoad) decide con pesos que existen según el
         // equipo, vuelve atrás si quedó debajo del rango o pasó más de un mes, y con `day`
         // compara el día pesado con el pesado (mismo ejercicio con otro rango otro día).
-        function suggestNextLoad(ex, day) {
+        function suggestNextLoad(ex, day, hist) {
             const list = trustedSessions();
-            return nextLoad(list, ex, { today: todayStr(), unit: state.unit, day: day || null, dbGrid: dumbbellGrid(list) });
+            return nextLoad(hist || list, ex, { today: todayStr(), unit: state.unit, day: day || null, dbGrid: dumbbellGrid(list) });
         }
         function fmtKg(n) { return numFmt(2).format(Number(n)); }
 
-        function checkProgression(exName) {
+        function checkProgression(exName, hist = trustedSessions()) {
             const exSessions = [];
-            trustedSessions().forEach(sess => {
+            hist.forEach(sess => {
                 const found = sess.exercises.find(e => e.exercise === exName);
                 if (found) {
                     exSessions.push({ date: sess.date, entry: found });
@@ -10947,9 +10983,11 @@
             const hit = rules.find(([re]) => re.test(n));
             return hit ? hit[1] : 'other';
         }
-        function renderRoutineCardio(ec, ex, rs) {
+        // key: el nombre; si el día lo repite (cinta al empezar y al terminar), cada tarjeta tiene la suya
+        function renderRoutineCardio(ec, ex, rs, key) {
             if (!rs.cardio) rs.cardio = {};
-            const c = rs.cardio[ex.name] || (rs.cardio[ex.name] = { min: '', km: '', done: false });
+            const c = rs.cardio[key] || (rs.cardio[key] = { min: '', km: '', done: false });
+            if (key !== ex.name) c.name = ex.name;
             c.sport = cardioSportFor(ex.name);
             c.level = ({ low: 0, medium: 1, high: 2 })[ex.intensity] ?? 1;
             const row = h('div', { className: 'rt-set-row' + (c.done ? ' done' : '') });
@@ -10977,8 +11015,8 @@
         // Sesiones de cardio de la rutina: las que tienen minutos anotados (con o sin ✓, como las series)
         function routineCardioSessions(rs) {
             const out = [];
-            Object.keys((rs && rs.cardio) || {}).forEach((name, i) => {
-                const c = rs.cardio[name] || {};
+            Object.keys((rs && rs.cardio) || {}).forEach((key, i) => {
+                const c = rs.cardio[key] || {}, name = c.name || key;
                 const min = Math.min(parseFloat(c.min) || 0, CARDIO_MAX_MIN);
                 if (!(min > 0)) return;
                 const km = Math.min(Math.max(0, parseFloat(c.km) || 0), CARDIO_MAX_KM);
