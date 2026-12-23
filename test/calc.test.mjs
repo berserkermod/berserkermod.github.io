@@ -606,5 +606,76 @@ console.log('\nCampos con decimales: coma o punto');
     ok('vacío, null y texto suelto quedan vacíos', decimalValue('') === '' && decimalValue(null) === '' && decimalValue('kg') === '' && decimalValue(',') === '');
 }
 
+console.log('\nPesos que perdieron la coma (auditoría dic 2026, A-13)');
+{
+    const { commaSuspects, typedLoad, setTypedLoad, convertSessionsUnit, nextLoad } = calc;
+    // Cada número es una sesión de 3 series (un arreglo, series distintas), de la más vieja a la más nueva
+    const hist = (ex, days) => days.map((w, i) => ({ id: i + 1, date: '2026-11-' + String(i + 1).padStart(2, '0'), day: 'd', exercises: [{ exercise: ex, sets: (Array.isArray(w) ? w : [w, w, w]).map((kg) => ({ kg, reps: 8 })) }] })).reverse();
+    const see = (list, opts) => commaSuspects(list, opts);
+    const says = (r) => [...new Set(r.map((x) => x.kg + ' era ' + x.maybe))].sort().join(', ');
+    // Los 15 casos difíciles del informe: [nombre, ejercicio, pesos, series mal, qué propone]
+    [
+        ['prensa de 40 a 265 en meses', 'Prensa', [40, 60, 80, 100, 125, 150, 175, 200, 225, 245, 265], 0, ''],
+        ['cambió de máquina, 25 → 125', 'Máquina de pecho', [25, 25, 25, 25, 125, 125, 125], 0, ''],
+        ['calentamiento 20 y trabajo 105', 'Sentadilla', [[20, 60, 105], [20, 60, 105]], 0, ''],
+        ['barra vacía 20 y peso muerto 185', 'Peso muerto', [[20, 20, 185]], 0, ''],
+        ['dominadas sin peso y con 25', 'Dominadas', [[0, 0, 25], [5, 5, 25]], 0, ''],
+        ['principiante 15 → 65 en un año', 'Sentadilla', [15, 15, 20, 30, 40, 55, 65], 0, ''],
+        ['primera vez con 5, después 25', 'Press con mancuernas', [5, 25, 25], 0, ''],
+        ['única sesión en 725', 'Sentadilla', [725], 3, '725 era 72.5'],
+        ['única sesión en 425', 'Sentadilla', [425], 3, '425 era 42.5'],
+        ['laterales 7,5 → 75, sola', 'Elevaciones laterales', [75], 3, '75 era 7.5'],
+        ['curl 12,5 → 125 y otras de 12', 'Curl con mancuernas', [12, 12, 125], 3, '125 era 12.5'],
+        ['dominadas 3,75 → 375 con otras de 5', 'Dominadas', [5, 5, 375], 3, '375 era 3.75'],
+        ['72,50 → 7250', 'Sentadilla', [70, 7250], 3, '7250 era 72.5'],
+        ['única sesión en 325 (32,5)', 'Sentadilla', [325], 3, '325 era 32.5'],
+        // Este no se puede ver: 25 es un peso creíble y no hay otro con qué compararlo
+        ['laterales 2,5 → 25, sola: no se puede saber', 'Elevaciones laterales', [25], 0, '']
+    ].forEach(([name, ex, days, n, maybe]) => { const r = see(hist(ex, days)); ok(name, r.length === n && says(r) === maybe, says(r)); });
+
+    // Historias correctas que se parecen a un error
+    [
+        ['mancuernas pesadas de 60 a 75', 'Press con mancuernas', [60, 65, 70, 75]],
+        ['hip thrust en máquina propia, 220 a 265', 'Empuje de cadera', [220, 240, 265]],
+        ['día pesado 115 y liviano 45', 'Sentadilla', [115, 45, 115, 45, 115, 45]],
+        ['barra vacía y 125 en cada sesión', 'Peso muerto', [[20, 20, 125, 125, 125], [20, 20, 130, 130, 130], [20, 20, 135, 135, 135]]],
+        ['máquina con calentamiento de 20', 'Jalón al pecho', [[20, 20, 125, 125, 125]]],
+        ['placas de 7 en 7: 35 a 133', 'Extensión de cuádriceps', [[20, 35, 49, 63, 84, 133, 133], [20, 35, 49, 63, 84, 126, 126]]]
+    ].forEach(([name, ex, days]) => { const r = see(hist(ex, days)); ok('bien anotado, no avisa: ' + name, r.length === 0, says(r)); });
+
+    // Qué peso propone
+    ok('102,5 → 1025: propone 102,5 y no 10,25', says(see(hist('Press Banca Plano', [100, 100, 1025]))) === '1025 era 102.5' && says(see(hist('Press Banca Plano', [1025]))) === '1025 era 102.5');
+    ok('61,25 → 6125', says(see(hist('Press Militar', [60, 6125]))) === '6125 era 61.25');
+    ok('una serie sola entre las de siempre', see(hist('Sentadilla', [[70, 725, 70]])).length === 1);
+    ok('con toda la historia mal, lo que encuentra sirve para el resto', says(see(hist('Extensión de tríceps en polea', [225, 275, 325]))) === '225 era 22.5, 275 era 27.5, 325 era 32.5');
+    // La app sugiere a partir de lo anotado: 725 → 727,5. Eso tampoco puede quedar.
+    const bad = hist('Sentadilla', [70, 725]), up = nextLoad(bad, { name: 'Sentadilla', reps: '6-8' }, { today: '2026-11-03', day: 'd' });
+    ok('lo que la app sugirió desde un peso mal también se pregunta', up.kg === 727.5 && says(see(hist('Sentadilla', [70, 725, up.kg]))) === '725 era 72.5, 727.5 era 72.5', says(see(hist('Sentadilla', [70, 725, up.kg]))));
+
+    // Qué se mira
+    ok('dice qué serie es', JSON.stringify(see(hist('Sentadilla', [70, [70, 725, 70]]))[0]) === JSON.stringify({ exercise: 'Sentadilla', kg: 725, unit: 'kg', maybe: 72.5, id: 2, date: '2026-11-02', si: 0, ei: 0, ti: 1 }), see(hist('Sentadilla', [70, [70, 725, 70]]))[0]);
+    ok('solo lo anotado hasta la fecha que se le pasa', see(hist('Sentadilla', [70, 725, 725]), { until: 2 }).length === 3);
+    ok('lo confirmado no se vuelve a preguntar', see(hist('Sentadilla', [70, 725, 725]), { ok: ['Sentadilla|725|kg'] }).length === 0 && see(hist('Sentadilla', [70, 725, 675]), { ok: ['Sentadilla|725|kg'] }).length === 3);
+    const src = hist('Sentadilla', [70, 725]), before = JSON.stringify(src); see(src);
+    ok('no toca el historial', JSON.stringify(src) === before);
+    ok('sin historial, o con sesiones raras, no falla', see([]).length === 0 && see(null).length === 0 && see([null, {}, { exercises: [null, {}, { exercise: 'constructor', sets: [null, { kg: '', reps: '' }, { kg: 725, reps: 8 }] }] }]).length === 1);
+
+    // Con la app pasada a libras: 725 kg está guardado como 1.598,5 lb, y vale el original
+    const lb = hist('Sentadilla', [70, 725]); convertSessionsUnit(lb, 'kg', 'lbs');
+    const set = lb[0].exercises[0].sets[0], r = see(lb, { unit: 'lbs' });
+    ok('pasado a libras: compara con el original', set.kg === 1598.5 && r.length === 3 && says(r) === '725 era 72.5' && r[0].unit === 'kg', [set.kg, says(r)]);
+    setTypedLoad(set, 72.5, 'kg', 'lbs');
+    ok('al corregir cambia el peso y el original', set.kg === 160 && set.orig === 72.5 && set.origUnit === 'kg', set);
+    convertSessionsUnit(lb, 'lbs', 'kg');
+    ok('y el error no vuelve al pasar otra vez a kg', set.kg === 72.5, set);
+    // Escrito en libras: 132,5 lb → 1325
+    ok('escrito en libras, en libras', says(see(hist('Sentadilla', [130, 1325]), { unit: 'lbs' })) === '1325 era 132.5');
+    // Editada después de pasar a libras: vale lo editado, en libras
+    const ed = hist('Sentadilla', [70]); convertSessionsUnit(ed, 'kg', 'lbs'); const es = ed[0].exercises[0].sets[0]; es.kg = 155;
+    ok('si se editó después, vale lo editado', JSON.stringify([typedLoad(es, 'lbs'), typedLoad(ed[0].exercises[0].sets[1], 'lbs')]) === JSON.stringify([{ kg: 155, unit: 'lbs' }, { kg: 70, unit: 'kg' }]));
+    const plain = { kg: 725, reps: 8 }; setTypedLoad(plain, 72.5, 'kg', 'kg');
+    ok('una serie sin original queda igual, sin campos nuevos', JSON.stringify(plain) === '{"kg":72.5,"reps":8}', plain);
+}
+
 console.log('\n=== ' + pass + ' passed, ' + fail + ' failed ===\n');
 process.exit(fail === 0 ? 0 : 1);

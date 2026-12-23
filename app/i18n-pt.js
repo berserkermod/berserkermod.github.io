@@ -11,6 +11,7 @@
     onb_welcome_title: "Boas-vindas ao ", onb_welcome_sub: "Seu treinador pessoal inteligente. Vamos configurar seu perfil para criar a rotina perfeita para você.",
     onb_name_title: "Seus ", onb_name_title_span: "dados", onb_personal_sub: "Precisamos dessa info para calcular seu plano personalizado.",
     onb_name_ph: "Seu nome", onb_age_ph: "Idade", onb_weight_ph: "Peso (kg)", onb_height_ph: "Altura (cm)", onb_weight_ph_lb: "Peso (lb)", onb_height_ft_ph: "Altura (pés)", onb_height_in_ph: "(polegadas)",
+    onb_weight_range: "Confira o peso: precisa estar entre {a} e {b} {u}.",
     onb_level_title: "Seu ", onb_level_title_span: "nível", onb_level_sub: "Quanta experiência você tem treinando?",
     onb_goal_title: "Seu ", onb_goal_title_span: "objetivo", onb_goal_sub: "O que você quer alcançar?",
     onb_days_title: "Dias de ", onb_days_title_span: "treino", onb_days_sub: "Quantos dias por semana você treina?",

@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-63', pt: 'app/i18n-pt.js?v=2-63', health: 'app/health.js?v=2-63' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-64', pt: 'app/i18n-pt.js?v=2-64', health: 'app/health.js?v=2-64' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-63" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-63" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-64" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-64" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2443,8 +2443,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-63"></script>
-    <script src="core/i18n-data.js?v=2-63"></script>
+    <script src="core/calc.js?v=2-64"></script>
+    <script src="core/i18n-data.js?v=2-64"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -2528,6 +2528,7 @@
                 onb_welcome_title: "Te damos la bienvenida a ", onb_welcome_sub: "Tu entrenador personal inteligente. Configuremos tu perfil para crear la rutina perfecta para vos.",
                 onb_name_title: "Tus ", onb_name_title_span: "datos", onb_personal_sub: "Necesitamos esta info para calcular tu plan personalizado.",
                 onb_name_ph: "Tu nombre", onb_age_ph: "Edad", onb_weight_ph: "Peso (kg)", onb_height_ph: "Altura (cm)", onb_weight_ph_lb: "Peso (lb)", onb_height_ft_ph: "Altura (pies)", onb_height_in_ph: "(pulgadas)",
+                onb_weight_range: "Revisá el peso: tiene que estar entre {a} y {b} {u}.",
                 onb_level_title: "Tu ", onb_level_title_span: "nivel", onb_level_sub: "¿Cuánta experiencia tenés entrenando?",
                 onb_goal_title: "Tu ", onb_goal_title_span: "objetivo", onb_goal_sub: "¿Qué querés lograr con Berserkermod?",
                 onb_days_title: "Días de ", onb_days_title_span: "entrenamiento", onb_days_sub: "¿Cuántos días a la semana podés ir al gimnasio?",
@@ -3791,6 +3792,8 @@
         // Peso del cuerpo y altura en la unidad de Perfil (kg/cm o lb/pies). Se guardan siempre en
         // kg y cm: cambia solo lo que se muestra y lo que se escribe.
         const KG_PER_LB = 0.45359237;
+        const BW_MIN = 25, BW_MAX = 350;   // kg: fuera de esto es un error al escribir (72,5 → 725)
+        const bwOk = (kg) => kg >= BW_MIN && kg <= BW_MAX;
         function bwUnitLabel() { return state.unit === 'lbs' ? 'lb' : 'kg'; }
         function bwToShow(kg) { const v = state.unit === 'lbs' ? Number(kg) / KG_PER_LB : Number(kg); return Math.round(v * 10) / 10; }
         function bwFromShown(v) { const n = parseFloat(String(v).replace(',', '.')); return state.unit === 'lbs' ? n * KG_PER_LB : n; }
@@ -6308,9 +6311,11 @@
             s.appendChild(h('h1', { className: 'onb-title' }, t('onb_name_title'), h('span', {}, t('onb_name_title_span'))));
             s.appendChild(h('p', { className: 'onb-sub' }, t('onb_personal_sub')));
 
+            const num = (v) => parseFloat(String(v).replace(',', '.'));
+            const canNext = () => !!(onbData.name && onbData.age && bwOk(num(onbData.weight)) && onbData.height && onbData.country && onbData.sex);
             const checkNext = () => {
                 const btn = document.getElementById('onb-next-btn');
-                if (btn) btn.disabled = !(onbData.name && onbData.age && onbData.weight && onbData.height && onbData.country && onbData.sex);
+                if (btn) btn.disabled = !canNext();
             };
 
             // Rótulo fijo arriba de cada campo (el ejemplo adentro desaparecía al escribir)
@@ -6337,16 +6342,26 @@
                 }, lbl)));
                 s.appendChild(ur);
             }
-            const num = (v) => parseFloat(String(v).replace(',', '.'));
+            // Peso fuera de rango: se avisa por qué no se puede seguir. De más, al toque; de menos, al
+            // salir del campo (el "7" de 72 no es un error).
+            const wErr = h('p', { className: 'onb-weight-err', role: 'alert', style: { fontSize: '13px', color: 'var(--orange)', margin: '-6px 0 12px 2px' } });
+            const checkWeight = (left) => {
+                const kg = num(onbData.weight), bad = kg > BW_MAX || (left && kg < BW_MIN);
+                wErr.style.display = bad ? 'block' : 'none';
+                wErr.textContent = bad ? t('onb_weight_range').replace('{a}', imp ? Math.ceil(BW_MIN / KG_PER_LB) : BW_MIN).replace('{b}', imp ? Math.floor(BW_MAX / KG_PER_LB) : BW_MAX).replace('{u}', imp ? 'lb' : 'kg') : '';
+                checkNext();
+            };
             if (!imp) {
                 s.appendChild(field(t('onb_weight_ph'), h('input', { className: 'onb-input', type: 'number', inputmode: 'decimal', value: onbData.weight || '',
-                    oninput: e => { onbData.weight = e.target.value; checkNext(); } })));
+                    oninput: e => { onbData.weight = e.target.value; checkWeight(false); }, onchange: () => checkWeight(true) })));
+                s.appendChild(wErr);
                 s.appendChild(field(t('onb_height_ph'), h('input', { className: 'onb-input', type: 'number', inputmode: 'numeric', value: onbData.height || '',
                     oninput: e => { onbData.height = e.target.value; checkNext(); } })));
             } else {
                 const lb = onbData.weight ? Math.round(num(onbData.weight) / KG_PER_LB) : '';
                 s.appendChild(field(t('onb_weight_ph_lb'), h('input', { className: 'onb-input', type: 'number', inputmode: 'decimal', value: lb,
-                    oninput: e => { const v = num(e.target.value); onbData.weight = v > 0 ? String(Math.round(v * KG_PER_LB * 100) / 100) : ''; checkNext(); } })));
+                    oninput: e => { const v = num(e.target.value); onbData.weight = v > 0 ? String(Math.round(v * KG_PER_LB * 100) / 100) : ''; checkWeight(false); }, onchange: () => checkWeight(true) })));
+                s.appendChild(wErr);
                 const inch = onbData.height ? Math.round(num(onbData.height) / 2.54) : 0;
                 const hRow = h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' } });
                 const ftIn = h('input', { className: 'onb-input', type: 'number', inputmode: 'numeric', value: inch ? Math.floor(inch / 12) : '' });
@@ -6356,6 +6371,8 @@
                 hRow.appendChild(field(t('onb_height_ft_ph'), ftIn)); hRow.appendChild(field(t('onb_height_in_ph'), inIn));
                 s.appendChild(hRow);
             }
+
+            checkWeight(true);
 
             const cSel = h('select', { className: 'onb-input', onchange: e => { onbData.country = e.target.value; checkNext(); } });
             cSel.appendChild(h('option', { value: '', disabled: true, selected: !onbData.country }, t('onb_country_ph')));
@@ -6381,10 +6398,9 @@
                 }, ico(sx === 'M' ? 'male' : 'female'), h('b', {}, label)));
             });
             s.appendChild(row);
-            const canNext = onbData.name && onbData.age && onbData.weight && onbData.height && onbData.country && onbData.sex;
             s.appendChild(h('button', {
                 id: 'onb-next-btn',
-                className: 'onb-btn', disabled: !canNext, style: { marginTop: '20px' },
+                className: 'onb-btn', disabled: !canNext(), style: { marginTop: '20px' },
                 onclick: () => { onbStep = 3; renderOnboarding(); }
             }, t('onb_btn_next')));
         }
@@ -13579,7 +13595,7 @@
             row.appendChild(inp);
             row.appendChild(h('button', { className: 'btn btn-primary', style: { flex: 1, minHeight: '48px' }, onclick: () => {
                 const kg = bwFromShown(inp.value);
-                if (!(kg >= 25 && kg <= 350)) { inp.focus(); return; }
+                if (!bwOk(kg)) { inp.focus(); return; }
                 // En libras se guarda con 2 decimales en kg: así 176 lb vuelve a verse 176.0 y no 175.9
                 logBodyweight(state.unit === 'lbs' ? Math.round(kg * 100) / 100 : Math.round(kg * 10) / 10);
                 flash(t('bw_saved'));

@@ -11,6 +11,7 @@
     onb_welcome_title: "Welcome to ", onb_welcome_sub: "Your smart personal trainer. Let's set up your profile to create the perfect routine for you.",
     onb_name_title: "Your ", onb_name_title_span: "data", onb_personal_sub: "We need this info to calculate your personalized plan.",
     onb_name_ph: "Your name", onb_age_ph: "Age", onb_weight_ph: "Weight (kg)", onb_height_ph: "Height (cm)", onb_weight_ph_lb: "Weight (lb)", onb_height_ft_ph: "Height (ft)", onb_height_in_ph: "(in)",
+    onb_weight_range: "Check your weight: it should be between {a} and {b} {u}.",
     onb_level_title: "Your ", onb_level_title_span: "level", onb_level_sub: "How much training experience do you have?",
     onb_goal_title: "Your ", onb_goal_title_span: "goal", onb_goal_sub: "What do you want to achieve?",
     onb_days_title: "Training ", onb_days_title_span: "days", onb_days_sub: "How many days a week can you train?",

@@ -410,6 +410,117 @@
         return n;
     }
 
+    // ── Pesos que perdieron la coma (auditoría dic 2026, A-13) ─────────
+    // Hasta la 2-59, en un teléfono con punto decimal, Chrome descartaba la coma: 72,5 quedó 725.
+    // Peso como se escribió: si la app se pasó a libras, `kg` está convertido y vale el original.
+    function typedLoad(st, unit) {
+        var kg = Number(st && st.kg) || 0, from = st && st.orig != null && st.origUnit;
+        if (from && Math.abs(convertLoad(st.orig, from, unit) - kg) <= 0.01) return { kg: Number(st.orig), unit: from };
+        return { kg: kg, unit: unit };
+    }
+    // Corrige un peso en la unidad en que se escribió, con su original: si quedara el viejo, el
+    // error volvería al pasar de libras a kg.
+    function setTypedLoad(st, v, from, unit) {
+        st.kg = convertLoad(v, from, unit);
+        if (st.orig != null || from !== unit) { st.orig = v; st.origUnit = from; }
+    }
+    // Más que esto (kg) no es creíble en cada tipo de equipo.
+    var COMMA_MAX = { barbell: 300, plates: 450, dumbbell: 70, machine: 250, bodyweight: 120, other: 250 };
+    // Qué pudo ser antes de perder la coma: 725 → 72,5 · 7250 → 72,5 · 1025 → 102,5 o 10,25 · 600 → nada.
+    function commaOptions(v) {
+        if (v !== Math.round(v) || v < 15) return [];
+        var out = v % 10 ? [v / 10] : [];
+        if (v % 25 === 0 && v % 100 && v >= (v % 10 ? 100 : 1000)) out.push(v / 100);
+        return out;
+    }
+    // Series que pueden haber perdido la coma. No cambia nada: solo las señala, con el peso que
+    // propone (`maybe`), para que decida quien las anotó. Son dos señales: pasa lo creíble para ese
+    // equipo, o con la coma puesta se parece a lo que usa en ese ejercicio y sin ella no.
+    // sessions: de la más nueva a la más vieja. unit: la de la app. until: hasta qué id mirar.
+    // ok: lo que ya confirmó ('ejercicio|peso|unidad').
+    function commaSuspects(sessions, opts) {
+        var o = opts || {}, unit = o.unit === 'lbs' ? 'lbs' : 'kg', ok = o.ok || [], byEx = Object.create(null), out = [];
+        (sessions || []).forEach(function (s, si) {
+            ((s && s.exercises) || []).forEach(function (e, ei) {
+                var name = e && (e.exercise || e.name), day = [];
+                if (!name) return;
+                (e.sets || []).forEach(function (st, ti) {
+                    var w = typedLoad(st, unit), k = w.unit === 'lbs' ? 1 / 2.20462 : 1;
+                    if (!(w.kg > 0)) return;
+                    var sure = ok.indexOf(name + '|' + w.kg + '|' + w.unit) >= 0, skip = sure || (o.until && s.id > o.until);
+                    day.push({ exercise: name, kg: w.kg, unit: w.unit, id: s.id, date: s.date, si: si, ei: ei, ti: ti,
+                        k: k, n: w.kg * k, reps: Number(st.reps) || 1, sure: sure, skip: skip, opts: skip ? [] : commaOptions(w.kg) });
+                });
+                if (day.length) (byEx[name] = byEx[name] || []).push(day);
+            });
+        });
+        Object.keys(byEx).forEach(function (name) { out = out.concat(commaInExercise(name, byEx[name])); });
+        return out.sort(function (a, b) { return a.si - b.si || a.ei - b.ei || a.ti - b.ti; }).map(function (x) {
+            return { exercise: x.exercise, kg: x.kg, unit: x.unit, maybe: x.maybe, id: x.id, date: x.date, si: x.si, ei: x.ei, ti: x.ti };
+        });
+    }
+    // Lo mismo para un ejercicio. days: sus series, una lista por sesión. En kg: n, el peso anotado.
+    function commaInExercise(name, days) {
+        var list = [].concat.apply([], days), todo = list.filter(function (x) { return x.opts.length; }), found = [], seeds = [];
+        if (!todo.length) return found;
+        var gear = exerciseGear(name), max = COMMA_MAX[gear], bar = gear === 'barbell' || gear === 'plates', EPS = 1e-6;
+        var now = function (x) { return x.maybe ? x.maybe * x.k : x.n; };
+        // Creíble: no pasa el tope y no termina en 5, como los que pierden la coma
+        var sound = function (x) { return x.sure || !!x.maybe || (x.n <= max && !(x.opts.length && x.kg % 5 === 0)); };
+        var works, climbed, seen;
+        // Los 9 pesos de trabajo más cercanos en el tiempo, distintos del que se mira
+        var nearest = function (x, test) {
+            var l = [], i = x.day, j = i + 1;
+            while (l.length < 9 && (i >= 0 || j < works.length)) {
+                var y = j >= works.length || (i >= 0 && x.si - works[i].si <= works[j].si - x.si) ? works[i--] : works[j++];
+                if (test(y) && Math.abs(y.n - x.n) > EPS) l.push(y.n);
+            }
+            return l.sort(function (a, b) { return a - b; });
+        };
+        var look = function (x) {
+            var near = nearest(x, function (y) { return y.sound; });
+            if (!near.length) near = nearest(x, function (y) { return y.n <= max; });
+            var ref = near[near.length >> 1] || 0, v = x.opts[0], v2 = x.opts[1];
+            var far = function (w) { return Math.abs(Math.log(w * x.k / ref)); };
+            if (v2 && (ref ? far(v2) < far(v) : v * x.k > max)) v = v2;
+            var n = v * x.k;
+            if (x.n > max && n <= max) {
+                // Pasa el tope, pero si ya usó un peso creíble cercano es que llegó de verdad
+                if (climbed[x.n] === undefined) climbed[x.n] = list.some(function (y) { return !y.maybe && y.n <= max && y.n >= x.n / 4 && Math.abs(y.n - x.n) > EPS && !(commaOptions(y.kg).length && y.kg % 5 === 0); });
+                if (!climbed[x.n]) return v;
+            }
+            if (!ref || n < 0.6 * ref || n > 3 * ref) return 0;
+            // Con barra o discos tiene que ser una carga que se pueda armar, y no menos que la barra
+            var plate = v / (x.unit === 'lbs' ? 2.5 : 1.25);
+            return !bar || (Math.abs(plate - Math.round(plate)) < EPS && n >= Math.min(20, near[0]) - 0.5) ? v : 0;
+        };
+        days.forEach(function (d, i) { d.forEach(function (x) { x.day = i; }); });
+        for (var again = true; again;) {   // lo que se encuentra sirve de referencia para el resto
+            again = false; climbed = {}; seen = {};
+            // Peso de trabajo de cada sesión (no el calentamiento), con lo que ya se encontró corregido
+            works = days.map(function (d) {
+                var n = workingWeight(d.map(function (x) { return { kg: now(x), reps: x.reps }; }));
+                return { si: d[0].si, n: n, sound: sound(d.filter(function (x) { return now(x) === n; })[0] || d[0]) };
+            });
+            todo = todo.filter(function (x) { return !x.maybe; });
+            todo.map(function (x) {
+                var key = x.day + '|' + x.kg + '|' + x.unit;
+                return seen[key] === undefined ? (seen[key] = look(x)) : seen[key];
+            }).forEach(function (v, i) {
+                if (!v) return;
+                var x = todo[i]; x.maybe = v; found.push(x); again = true;
+                if (!seeds.some(function (y) { return y.kg === x.kg && y.unit === x.unit; })) seeds.push(x);
+            });
+            // Lo que la app sugirió a partir de un peso sin coma (725 → 727,5) también está mal
+            if (again) list.forEach(function (x) {
+                if (x.maybe || x.skip) return;
+                var from = seeds.filter(function (y) { return y.unit === x.unit && Math.abs(x.kg / y.kg - 1) <= 0.15; })[0];
+                if (from) { x.maybe = Math.round(x.kg * from.maybe / from.kg / 2.5) * 2.5 || from.maybe; found.push(x); }
+            });
+        }
+        return found;
+    }
+
     // ── Código de barras (auditoría de etiqueta y código, nov 2026) ───────
     // Dígito verificador de los códigos de alimentos (EAN-13, EAN-8, UPC-A, GTIN-14 y UPC-E).
     // Si la cámara lee mal un número, el dígito no cierra: se sigue escaneando en vez de
@@ -1280,6 +1391,9 @@
         decimalValue: decimalValue,
         convertLoad: convertLoad,
         convertSessionsUnit: convertSessionsUnit,
+        typedLoad: typedLoad,
+        setTypedLoad: setTypedLoad,
+        commaSuspects: commaSuspects,
         validBarcode: validBarcode,
         offToFood: offToFood,
         calcTDEE: calcTDEE,
