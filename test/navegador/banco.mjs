@@ -84,7 +84,9 @@ export async function browser({ lang = 'es-AR' } = {}) {
 
     // Un teléfono = un almacenamiento propio. phone.tab() abre la app (dos veces = dos pestañas).
     // net.on = false corta la red. onApi(request, url) puede contestar en lugar del Worker.
-    async function phone({ env, width = Number(process.env.BM_W) || 390, height = 844, net = { on: true }, onApi, ua } = {}) {
+    // locale: el idioma del teléfono (decide si los números usan coma o punto). Se fija siempre: si no,
+    // en CI mandaría el de esa máquina.
+    async function phone({ env, width = Number(process.env.BM_W) || 390, height = 844, net = { on: true }, onApi, ua, locale = lang } = {}) {
         const { browserContextId } = await c.send('Target.createBrowserContext', { disposeOnDetach: true });
         const ph = { env, net, log: [] };   // log = pedidos al Worker, "MÉTODO /ruta"
         ph.tab = async () => {
@@ -96,6 +98,7 @@ export async function browser({ lang = 'es-AR' } = {}) {
             await s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
             if (process.env.BM_CPU) await s('Emulation.setCPUThrottlingRate', { rate: Number(process.env.BM_CPU) });   // BM_CPU=4: como un teléfono lento
             await s('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+            await s('Emulation.setLocaleOverride', { locale }).catch(() => { });   // dos pestañas del mismo teléfono comparten el ajuste
             await s('Emulation.setUserAgentOverride', { userAgent: ua || 'Mozilla/5.0 (Linux; Android 13; 2201117TL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', acceptLanguage: lang });
             c.on('Runtime.exceptionThrown', (p) => t.errors.push(((p.exceptionDetails.exception || {}).description || p.exceptionDetails.text || '').split('\n').slice(0, 2).join(' | ')), sessionId);
             c.on('Page.javascriptDialogOpening', () => { s('Page.handleJavaScriptDialog', { accept: true }).catch(() => { }); }, sessionId);
@@ -127,8 +130,9 @@ export async function browser({ lang = 'es-AR' } = {}) {
                 if (r.exceptionDetails) throw new Error('página: ' + ((r.exceptionDetails.exception || {}).description || r.exceptionDetails.text).slice(0, 400));
                 return r.result.value;
             };
-            // Espera a que la expresión dé verdadero (hasta ms). Devuelve si pasó.
-            t.until = async (expression, ms = 4000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(40)) if (await t.eval(expression).catch(() => false)) return true; return false; };
+            // Espera a que la expresión dé verdadero (hasta ms). Devuelve si pasó. Si la página se recarga
+            // justo en ese momento, Chrome no contesta nunca esa consulta: se abandona y se pregunta de nuevo.
+            t.until = async (expression, ms = 4000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(40)) if (await Promise.race([t.eval(expression).catch(() => false), sleep(2000)])) return true; return false; };
             t.go = async (url = APP) => {
                 const load = new Promise((r) => c.on('Page.loadEventFired', r, sessionId));
                 await s('Page.navigate', { url }); await Promise.race([load, sleep(8000)]);
@@ -185,7 +189,9 @@ export function suite(title) {
     let pass = 0, fail = 0;
     console.log('\n=== navegador: ' + title + ' ===\n');
     // Cada grupo junta sus renglones y los imprime al final: varios corren a la vez sin mezclarse
+    // BM_SOLO=texto corre solo los grupos que lo tienen en el nombre (para trabajar en uno)
     const group = async (name, fn) => {
+        if (process.env.BM_SOLO && !name.includes(process.env.BM_SOLO)) return;
         const lines = [], ok = (what, cond, extra) => { if (cond) pass++; else fail++; lines.push((cond ? '  ✓ ' : '  ✗ ') + what + (cond || extra === undefined ? '' : '  → ' + JSON.stringify(extra).slice(0, 500))); };
         try { await fn(ok); } catch (e) { ok(name + ': terminó sin errores', false, e.message); }
         console.log('· ' + name + '\n' + lines.join('\n'));

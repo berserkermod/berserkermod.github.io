@@ -1,9 +1,31 @@
 // Que los números queden como se escribieron (auditoría dic 2026: A-13, A-14, A-6, A-7 y A-12).
-import { browser, makeEnv, suite } from './banco.mjs';
+import { browser, call, makeCoach, makeEnv, ready, sleep, suite } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
 const { group, end } = suite('números');
+
+const SESSIONS = `JSON.parse(localStorage.getItem('bm-sessions'))`;
+const COMMA = `JSON.parse(localStorage.getItem('bm-coma')||'null')`;
+const dayOf = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString('sv');   // AAAA-MM-DD, hace n días
+const session = (id, n, ex, extra = {}) => ({ id, date: dayOf(n), day: 'Día A', duration: 50, exercises: Object.entries(ex).map(([exercise, kgs]) => ({ exercise, sets: kgs.map((kg) => ({ kg, reps: 5 })) })), ...extra });
+const put = (key, v) => `localStorage.setItem('${key}',${JSON.stringify(JSON.stringify(v))})`;
+// Un teléfono en "español (Estados Unidos)" usa punto decimal: ahí 72,5 quedaba en 725 (hasta la 2-59)
+const DOT = 'es-US';
+const BAD = [
+    session(4, 3, { Sentadilla: [725, 725, 725], 'Press Militar': [40, 40, 40] }),
+    session(3, 6, { Sentadilla: [70, 70, 70], 'Elevaciones laterales': [75, 75, 75] }),
+    session(2, 9, { Sentadilla: [70, 725, 70], 'Press Militar': [40, 40, 40] }),
+    session(1, 12, { Sentadilla: [70, 70, 70], 'Elevaciones laterales': [7, 7, 7] })
+];
+// Contesta en la tarjeta o en la lista y deja quietos los 5 segundos de "Deshacer": la prueba no depende del reloj
+const answer = (t, text) => t.eval(`(()=>{const b=[...document.querySelectorAll('.rup-sheet button, .comma-card button')].filter(x=>x.getClientRects().length&&x.textContent.includes(${JSON.stringify(text)})).pop();if(!b)return false;b.click();clearTimeout(_undoTimer);clearTimeout(_fixTimer);return true})()`);
+const kgs = (ss, ex) => ss.map((s) => (s.exercises.find((e) => e.exercise === ex) || { sets: [] }).sets.map((x) => x.kg).join('/')).filter(Boolean).join(' · ');
+async function badPhone(sessions = BAD, opts = {}) {
+    const { p, t } = await ready(b, { env: makeEnv(), locale: DOT, ...opts }, 0);
+    await t.eval(put('bm-sessions', sessions)); await t.go();
+    return { p, t };
+}
 
 await Promise.all([
     group('Peso del primer ingreso: de 25 a 350 kg, también en libras', async (ok) => {
@@ -34,6 +56,180 @@ await Promise.all([
         ok('los límites en libras son los mismos', lb.join() === 'false,true,true,false', lb);
         await weigh('160'); await t.eval(`document.getElementById('onb-next-btn').click()`);
         ok('con un peso posible pasa a la pantalla siguiente', await t.eval('onbStep') === 3);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Abrir la versión nueva sin tocar nada no cambia ningún dato', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv(), locale: DOT }, 0);
+        await t.eval(put('bm-sessions', BAD));
+        await t.eval(put('bm-cardio', [{ id: 9, date: dayOf(2), sport: 'run', duration: 1800, distance: 5.2, kcal: 300 }]));
+        await t.eval(put('bm-routines', [{ name: 'Mía', plan: [{ name: 'Día A', exercises: [{ name: 'Sentadilla', kind: 'strength', sets: 3, reps: '5', kg: 725 }] }] }]));
+        await t.eval(`switchTab('routines')`);
+        await t.eval(`(()=>{const [k,r]=document.querySelectorAll('#view-routines .rt-set-row input');for(const [i,v] of [[k,'62,5'],[r,'8']]){i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))}})()`);
+        const all = `(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);o[k]=localStorage.getItem(k)}return o})()`;
+        const before = await t.eval(all);
+        await t.go(); await sleep(1200);   // los pedidos del arranque salen a los 800 ms
+        const after = await t.eval(all);
+        const changed = Object.keys({ ...before, ...after }).filter((k) => before[k] !== after[k]);
+        ok('todo lo guardado queda igual, letra por letra', changed.length === 0, changed.map((k) => [k, before[k], after[k]]));
+        ok('con un entreno a medio hacer incluido', !!before['bm-routine-draft'] && before['bm-routine-draft'].includes('62.5'));
+        ok('y la tarjeta está para contestar', (await t.text('#view-home')).includes('REVISÁ ESTOS PESOS'));
+        for (const tab of ['routines', 'train', 'cardio', 'stats', 'profile', 'home']) { await t.eval(`switchTab('${tab}')`); await sleep(60); }
+        const seen = await t.eval(all);
+        ok('recorrer las pestañas tampoco toca los entrenos', seen['bm-sessions'] === before['bm-sessions'] && seen['bm-coma'] === undefined, seen['bm-coma']);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('"Revisá estos pesos": mientras no contesta, no los usa', async (ok) => {
+        const { t } = await badPhone();
+        const card = await t.text('#view-home .comma-card');
+        ok('la tarjeta dice cuántos y da un ejemplo', card.includes('anotar 2 pesos') && card.includes('en Sentadilla: 725 kg en lugar de 72,5 kg'), card);
+        const next = `suggestNextLoad({name:'Sentadilla',sets:3,reps:'5'},null)`;
+        ok('el peso sugerido sale de los que están bien', (await t.eval(next) || {}).kg <= 75, await t.eval(next));
+        ok('"la última vez" también', await t.eval(`getLastWeightFor('Sentadilla').kg`) === 70, await t.eval(`getLastWeightFor('Sentadilla')`));
+        ok('el 1RM también', (await t.eval('getMax1RM()')).kg < 100, await t.eval('getMax1RM()'));
+        await t.eval(`switchTab('stats')`); const st = await t.text('#view-stats');
+        ok('en los récords no aparece 725 ni un 1RM imposible', /RÉCORDS/i.test(st) && !/RÉCORDS.*(725|8\d\d ?kg).*HISTORIAL/i.test(st), st.slice(0, 700));
+        // Un récord de verdad se festeja; uno por una coma perdida, no
+        const prs = (kg) => t.eval(`(()=>{const s={id:0,date:todayStr(),day:'x',exercises:[{exercise:'Sentadilla',sets:[{kg:${kg},reps:5}]}]};state.sessions.unshift(s);saveSessions();const r=checkPRs(s);state.sessions.shift();saveSessions();return r})()`);
+        ok('levantar 77,5 es un récord', (await prs(77.5)).join() === 'Sentadilla 77,5kg', await prs(77.5));
+        ok('725 no', (await prs(725)).length === 0, await prs(725));
+        ok('nada cambió', kgs(await t.eval(SESSIONS), 'Sentadilla') === '725/725/725 · 70/70/70 · 70/725/70 · 70/70/70');
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Corregir, confirmar, cerrar para siempre y deshacer', async (ok) => {
+        const { t } = await badPhone();
+        const undo = async () => { await t.eval(`document.querySelector('#undo-bar button').click()`); await sleep(60); };
+        const sheet = () => t.text('.rup-sheet');
+        const same = JSON.stringify(BAD);
+        await t.tap('Revisar'); await sleep(80);
+        const s0 = await sheet();
+        ok('una fila por ejercicio y peso, con las fechas', (s0.match(/Era \d/g) || []).length === 2 && s0.includes('Era 72,5') && s0.includes('Está bien 725') && s0.includes('Era 7,5') && s0.includes('Está bien 75'), s0);
+        ok('el atrás de Android la cierra sin cambiar nada', await t.eval('handleBack()') === true && !(await sheet()) && JSON.stringify(await t.eval(SESSIONS)) === same && await t.eval(COMMA) === null);
+        await t.tap('Revisar'); await sleep(80);
+        await answer(t, 'Era 72,5'); await sleep(80);
+        ok('"Era 72,5" corrige todas las series con ese peso', kgs(await t.eval(SESSIONS), 'Sentadilla') === '72.5/72.5/72.5 · 70/70/70 · 70/72.5/70 · 70/70/70', kgs(await t.eval(SESSIONS), 'Sentadilla'));
+        ok('y la fila se va', !(await sheet()).includes('725') && (await sheet()).includes('Era 7,5'), await sheet());
+        await undo();
+        ok('deshacer deja todo como estaba, letra por letra', JSON.stringify(await t.eval(SESSIONS)) === same && (await sheet()).includes('Era 72,5'));
+        await answer(t, 'Está bien 75'); await sleep(80);
+        ok('"Está bien" no cambia nada y no se vuelve a preguntar', JSON.stringify(await t.eval(SESSIONS)) === same && !(await sheet()).includes('Era 7,5 '), await sheet());
+        await t.go();
+        ok('tampoco al volver a abrir', (await t.text('#view-home .comma-card')).includes('REVISÁ ESTE PESO'), await t.text('#view-home .comma-card'));
+        ok('y ese peso ya cuenta como récord', await t.eval(`trustedSessions()[1].exercises.length`) === 2);
+        await answer(t, 'Está todo bien'); await sleep(80);
+        ok('"Está todo bien" saca la tarjeta', !(await t.text('#view-home')).includes('REVISÁ'));
+        await undo();
+        ok('con deshacer', (await t.text('#view-home')).includes('REVISÁ ESTE PESO'));
+        await answer(t, 'Está todo bien'); await t.go(); await sleep(80);
+        ok('y no vuelve nunca más', !(await t.text('#view-home')).includes('REVISÁ') && JSON.stringify(await t.eval(SESSIONS)) === same);
+        ok('los pesos confirmados se usan', await t.eval(`getLastWeightFor('Sentadilla').kg`) === 725);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Con la app pasada a libras, compara y corrige el valor original', async (ok) => {
+        const { t } = await badPhone();
+        await t.eval(`setTrainingUnit('lbs');renderHome()`);
+        ok('la serie está convertida', (await t.eval(SESSIONS))[0].exercises[0].sets[0].kg === 1598.5);
+        ok('la tarjeta habla del peso que se escribió', (await t.text('#view-home .comma-card')).includes('725 kg en lugar de 72,5 kg'), await t.text('#view-home .comma-card'));
+        await t.tap('Revisar'); await sleep(80);
+        ok('la lista muestra los dos', (await t.text('.rup-sheet')).includes('725 kg (1598,5 lb)'), await t.text('.rup-sheet'));
+        await answer(t, 'Era 72,5'); await sleep(80);
+        const s = (await t.eval(SESSIONS))[0].exercises[0].sets[0];
+        ok('corrige las libras y el original', s.kg === 160 && s.orig === 72.5 && s.origUnit === 'kg', s);
+        await t.eval(`setTrainingUnit('kg')`);
+        ok('al volver a kg el error no vuelve', kgs(await t.eval(SESSIONS), 'Sentadilla') === '72.5/72.5/72.5 · 70/70/70 · 70/72.5/70 · 70/70/70', kgs(await t.eval(SESSIONS), 'Sentadilla'));
+    }),
+
+    group('Cuándo pregunta: solo lo viejo, solo donde pasaba, y otra vez si vuelve una copia vieja', async (ok) => {
+        const { t } = await badPhone(BAD, { locale: 'es-AR' });
+        const asks = async () => (await t.text('#view-home')).includes('REVISÁ');
+        ok('en un teléfono con coma decimal no pregunta', !(await asks()));
+        // Copia hecha con una versión anterior: no trae la marca
+        const restore = async (data) => {
+            t.eval(`window.__antes=1;applyBackup(parseBackup(${JSON.stringify({ app: 'BERSERKERMOD', schema: 1, data })}))`).catch(() => { });   // la app se recarga sola: esa consulta puede no volver
+            await t.until(`!window.__antes&&document.readyState==='complete'&&typeof state!=='undefined'&&!!state.user`, 8000); await sleep(100);
+        };
+        const user = await t.eval(`localStorage.getItem('bm-user')`), old = { 'bm-user': user, 'bm-sessions': JSON.stringify(BAD), 'bm-lang': 'es' };
+        await restore(old);
+        ok('al restaurar una copia vieja, sí', await asks());
+        await answer(t, 'Está todo bien'); await sleep(80);
+        const copy = await t.eval(`buildBackup().data`);
+        await restore(old);
+        ok('y vuelve cada vez que se restaura esa copia', await asks());
+        await restore(copy);
+        ok('una copia hecha después de contestar recuerda la respuesta', !(await asks()));
+        // Lo que se anota con la versión nueva ya no puede tener el error
+        const { t: u } = await badPhone(BAD.slice(1));
+        const save = (id, kg, n) => u.eval(`await new Promise(r=>saveWorkoutSession({id:${id},date:'${dayOf(n)}',day:'Libre',duration:9,exercises:[{exercise:'Curl con mancuernas',sets:[{kg:${kg},reps:8}]}]},()=>r(1)))`);
+        await save(100, 10, 1); await save(101, 105, 0);
+        const rows = await u.eval(`commaRows().map(r=>r.exercise+' '+r.kg)`);
+        ok('un entreno nuevo no se pregunta, y los viejos siguen pendientes', !rows.some((r) => r.startsWith('Curl')) && rows.includes('Sentadilla 725'), rows);
+        const { t: c } = await badPhone([session(1, 5, { Sentadilla: [70, 70, 70] })]);
+        await c.eval(`await new Promise(r=>saveWorkoutSession({id:100,date:todayStr(),day:'Libre',duration:9,exercises:[{exercise:'Sentadilla',sets:[{kg:72.5,reps:8}]}]},()=>r(1)))`);
+        ok('sin nada para preguntar, no vuelve a mirar', (await c.eval(COMMA) || {}).closed === true, await c.eval(COMMA));
+    }),
+
+    group('Coach: reenvía solo el día que se sabe que es todo suyo', async (ok) => {
+        const env = makeEnv(), plan = [{ name: 'Día A', exercises: [{ name: 'Sentadilla', kind: 'strength', sets: 3, reps: '5' }, { name: 'Press Militar', kind: 'strength', sets: 3, reps: '5' }] }];
+        const ana = await makeCoach(b, env, 'Ana', ['Prueba'], plan), A = ana.shares[0];
+        // Dos entrenos el mismo día (uno Libre) y sin saber de qué coach eran: así los guardaba la app hasta la 2-61
+        const libre = session(6, 9, { 'Curl con barra': [30, 30, 30] }, { day: 'Libre' });
+        const { p, t } = await badPhone([BAD[0], BAD[1], libre, BAD[2], BAD[3]], { env });
+        await t.eval(`{const s=await apiGetShareByToken('${A.token}');linkCoachRoutine(Object.assign({share_token:'${A.token}'},s.routine),true,s)}`);
+        const had = (s, extra = {}) => call(env, 'POST', '/api/shares/' + A.token + '/sessions', { date: s.date, day_name: s.day, exercises: s.exercises.map((e) => ({ name: e.exercise, sets: e.sets })).concat(extra.cardio || []), ...extra });
+        const theirs = async () => ((await call(env, 'GET', '/api/shares/' + A.token)).body.sessions || []);
+        const bike = { name: 'Bici', kind: 'cardio', min: 12, km: 4.5 };
+        await had(BAD[0], { cardio: [bike], rpe: 8, note: 'Me costó la última' }); await had(BAD[2]);   // el de hace 6 días nunca le llegó
+        const before = await theirs(), d3 = BAD[0].date, d9 = BAD[2].date;
+        const posts = () => p.log.filter((x) => x === 'POST /api/shares/' + A.token + '/sessions').length;
+        await t.eval(`switchTab('home')`); await t.tap('Revisar'); await sleep(80); p.log.length = 0;
+        await answer(t, 'Era 72,5'); await sleep(80); await t.eval('await sendFixedDays()');
+        ok('mientras se puede deshacer no le manda nada', posts() === 0, p.log);
+        await t.eval(`document.querySelector('#undo-bar button').click()`); await sleep(60); await t.eval('await sendFixedDays()');
+        ok('si se deshace, tampoco', posts() === 0 && JSON.stringify(await theirs()) === JSON.stringify(before), p.log);
+        await answer(t, 'Era 72,5'); await sleep(80); await t.eval(`document.getElementById('undo-bar').remove()`);
+        p.net.on = false; await t.eval('await sendFixedDays()');
+        ok('sin señal queda pendiente', Object.keys((await t.eval(COMMA)).days).length === 2, await t.eval(COMMA));
+        p.net.on = true; await t.eval('await sendFixedDays()');
+        const after = await theirs(), rec = after.find((s) => s.date === d3);
+        ok('al volver la señal le llega el día corregido, una sola vez', posts() === 1 && rec.exercises[0].sets.map((x) => x.kg).join() === '72.5,72.5,72.5', [posts(), rec]);
+        const { at: a1, ...r1 } = before.find((s) => s.date === d3), { at: a2, ...r2 } = rec;
+        r1.exercises[0].sets.forEach((x) => { x.kg = 72.5; });
+        ok('con todo lo demás igual: ejercicios, cardio, esfuerzo y nota', !!a1 && !!a2 && JSON.stringify(r1) === JSON.stringify(r2) && r2.rpe === 8 && r2.note === 'Me costó la última' && r2.exercises.some((e) => e.kind === 'cardio' && e.km === 4.5), [r1, r2]);
+        ok('el día con otro entreno no se toca: no se sabe de quién es todo', JSON.stringify(after.find((s) => s.date === d9)) === JSON.stringify(before.find((s) => s.date === d9)));
+        ok('no aparece ni desaparece ningún día', after.map((s) => s.date).join() === before.map((s) => s.date).join(), after.map((s) => s.date));
+        await t.eval(`document.querySelector('.rup-overlay').click();switchTab('home')`); await sleep(80);
+        const home = await t.text('#view-home'), nice = (d) => t.eval(`shortDate('${d}')`);
+        ok('y se le pide al alumno que se lo cuente, con esa fecha', home.includes('AVISALE A TU COACH') && home.includes('pesos del ' + await nice(d9) + ', pero Ana'), home.slice(0, 600));
+        await t.tap('Listo', '.comma-card button'); await t.go();
+        ok('"Listo" saca ese aviso', !(await t.text('#view-home')).includes('AVISALE') && !(await t.eval(COMMA)).days);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Coach: con el entreno ya identificado, y con un envío viejo en la cola', async (ok) => {
+        const env = makeEnv(), plan = [{ name: 'Día A', exercises: [{ name: 'Sentadilla', kind: 'strength', sets: 3, reps: '5' }] }];
+        const ana = await makeCoach(b, env, 'Ana', ['Prueba'], plan), A = ana.shares[0];
+        // La app sugirió 727,5 a partir de 725 y el alumno lo aceptó en la 2-62, que ya guarda de qué coach es
+        const mine = session(7, 1, { Sentadilla: [727.5, 727.5, 727.5] }, { coachRef: A.id }), free = session(8, 1, { 'Curl con barra': [30, 30, 30] }, { day: 'Libre' });
+        const { p, t } = await badPhone([free, mine, ...BAD], { env });
+        await t.eval(`{const s=await apiGetShareByToken('${A.token}');linkCoachRoutine(Object.assign({share_token:'${A.token}'},s.routine),true,s)}`);
+        const day = (s) => ({ date: s.date, day_name: s.day, exercises: s.exercises.map((e) => ({ name: e.exercise, sets: e.sets })) });
+        await call(env, 'POST', '/api/shares/' + A.token + '/sessions', day(mine));
+        // El de hace 3 días quedó sin señal, en la cola, con el peso mal
+        await t.eval(put('bm-coach-outbox', [{ token: A.token, payload: day(BAD[0]) }]));
+        p.net.on = false; await t.eval(`switchTab('home')`); await t.tap('Revisar'); await sleep(80);
+        for (let i = 0; i < 4; i++) { await answer(t, 'Era 72,5'); await sleep(60); }
+        await t.eval(`document.getElementById('undo-bar').remove()`); p.net.on = true;
+        // La cola se frena un momento: el corregido tiene que reemplazar al que esperaba
+        await t.eval(`{const _f=flushCoachOutbox;let n=0;flushCoachOutbox=function(){return n++?_f():Promise.resolve()}}`);
+        await t.eval('await sendFixedDays()');
+        const got = (await call(env, 'GET', '/api/shares/' + A.token)).body.sessions, kg = (d) => ((got.find((s) => s.date === d) || { exercises: [{ sets: [] }] }).exercises[0].sets.map((x) => x.kg)).join();
+        ok('el identificado se corrige aunque ese día haya algo Libre', kg(mine.date) === '72.5,72.5,72.5', kg(mine.date));
+        ok('el que esperaba en la cola sale ya corregido', kg(BAD[0].date) === '72.5,72.5,72.5', kg(BAD[0].date));
+        ok('lo Libre no se le manda', got.every((s) => s.exercises.every((e) => e.name !== 'Curl con barra')), got);
+        ok('sin nada pendiente ni avisos', !(await t.eval(COMMA)).days && !(await t.eval(COMMA)).tell && await t.eval('coachOutbox().length') === 0, await t.eval(COMMA));
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     })
 ]);

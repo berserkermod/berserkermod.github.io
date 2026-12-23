@@ -437,7 +437,7 @@
     // propone (`maybe`), para que decida quien las anotó. Son dos señales: pasa lo creíble para ese
     // equipo, o con la coma puesta se parece a lo que usa en ese ejercicio y sin ella no.
     // sessions: de la más nueva a la más vieja. unit: la de la app. until: hasta qué id mirar.
-    // ok: lo que ya confirmó ('ejercicio|peso|unidad').
+    // ok: lo que ya confirmó ('ejercicio|peso|unidad'). fixed: lo que ya corrigió ({exercise, kg, unit, maybe}).
     function commaSuspects(sessions, opts) {
         var o = opts || {}, unit = o.unit === 'lbs' ? 'lbs' : 'kg', ok = o.ok || [], byEx = Object.create(null), out = [];
         (sessions || []).forEach(function (s, si) {
@@ -454,15 +454,18 @@
                 if (day.length) (byEx[name] = byEx[name] || []).push(day);
             });
         });
-        Object.keys(byEx).forEach(function (name) { out = out.concat(commaInExercise(name, byEx[name])); });
+        Object.keys(byEx).forEach(function (name) {
+            out = out.concat(commaInExercise(name, byEx[name], (o.fixed || []).filter(function (f) { return f && f.exercise === name && f.kg > 0; })));
+        });
         return out.sort(function (a, b) { return a.si - b.si || a.ei - b.ei || a.ti - b.ti; }).map(function (x) {
             return { exercise: x.exercise, kg: x.kg, unit: x.unit, maybe: x.maybe, id: x.id, date: x.date, si: x.si, ei: x.ei, ti: x.ti };
         });
     }
     // Lo mismo para un ejercicio. days: sus series, una lista por sesión. En kg: n, el peso anotado.
-    function commaInExercise(name, days) {
-        var list = [].concat.apply([], days), todo = list.filter(function (x) { return x.opts.length; }), found = [], seeds = [];
-        if (!todo.length) return found;
+    // seeds: pesos que ya se sabe que perdieron la coma.
+    function commaInExercise(name, days, seeds) {
+        var list = [].concat.apply([], days), todo = list.filter(function (x) { return x.opts.length; }), found = [];
+        if (!todo.length && !seeds.length) return found;
         var gear = exerciseGear(name), max = COMMA_MAX[gear], bar = gear === 'barbell' || gear === 'plates', EPS = 1e-6;
         var now = function (x) { return x.maybe ? x.maybe * x.k : x.n; };
         // Creíble: no pasa el tope y no termina en 5, como los que pierden la coma
@@ -512,10 +515,10 @@
                 if (!seeds.some(function (y) { return y.kg === x.kg && y.unit === x.unit; })) seeds.push(x);
             });
             // Lo que la app sugirió a partir de un peso sin coma (725 → 727,5) también está mal
-            if (again) list.forEach(function (x) {
+            if (seeds.length) list.forEach(function (x) {
                 if (x.maybe || x.skip) return;
                 var from = seeds.filter(function (y) { return y.unit === x.unit && Math.abs(x.kg / y.kg - 1) <= 0.15; })[0];
-                if (from) { x.maybe = Math.round(x.kg * from.maybe / from.kg / 2.5) * 2.5 || from.maybe; found.push(x); }
+                if (from) { x.maybe = Math.round(x.kg * from.maybe / from.kg / 2.5) * 2.5 || from.maybe; found.push(x); again = true; }
             });
         }
         return found;

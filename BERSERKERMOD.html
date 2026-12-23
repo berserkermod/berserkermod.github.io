@@ -1917,6 +1917,8 @@
         .rup-sheet { background: var(--sf1); border: 1px solid var(--border); border-radius: 16px; padding: 20px; max-width: 420px; width: 100%; max-height: 85vh; max-height: 85dvh; overflow-y: auto; }
         .rup-day { font-size: 14px; font-weight: 800; color: var(--text); margin: 12px 0 4px; }
         .rup-list p { font-size: 12px; color: var(--text2); line-height: 1.5; }
+        .comma-row { border-top: 1px solid var(--border); padding: 12px 0; margin-top: 12px; }
+        .comma-row .btn, .comma-row ~ .perf-actions .btn { min-height: 44px; flex: 1 1 40%; }
         /* Mapa del cuerpo */
         .body-map { width: 100%; max-width: 360px; display: block; margin: 6px auto 0; }
         .bm-base { fill: var(--bm-base); }
@@ -2554,6 +2556,12 @@
                 theme_dark: "Oscuro", theme_light: "Claro", theme_auto: "Automático",
                 bm_title: "MAPA DEL CUERPO", bm_this_week: "SERIES EN LOS ÚLTIMOS 7 DÍAS", bm_per_week: "SERIES POR SEMANA (PROMEDIO)", bm_tap: "Tocá un músculo para ver sus series", bm_sets: "series", bm_lvl0: "Sin trabajar", bm_lvl1: "Poco (1-4)", bm_lvl2: "Medio (5-9)", bm_lvl3: "Ideal para crecer (10-20)", bm_lvl4: "Alto (+20)", bm_front: "FRENTE", bm_back: "ESPALDA", bm_unknown: "{n} series de ejercicios que no reconocemos no entran en el mapa.", mus_chest: "Pecho", mus_shoulders: "Hombros", mus_biceps: "Bíceps", mus_forearms: "Antebrazos", mus_abs: "Abdomen", mus_quads: "Cuádriceps", mus_traps: "Trapecio", mus_lats: "Dorsales", mus_triceps: "Tríceps", mus_lowback: "Lumbares", mus_glutes: "Glúteos", mus_hamstrings: "Isquios", mus_calves: "Gemelos", cal_title: "CONSTANCIA · ÚLTIMOS 6 MESES", cal_gym: "Pesas", cal_cardio: "Cardio", cal_both: "Ambos", cal_summary: "{n} días entrenados · {w} por semana en promedio", pg_title: "FOTOS DE PROGRESO", pg_teaser: "Compará tu cuerpo mes a mes con fotos y medidas. Todo queda solo en tu teléfono.", pg_add: "+ Agregar foto", pg_private: "Las fotos quedan solo en este teléfono: no se suben a ningún lado y no entran en el backup.", pg_unavailable: "No se pudieron guardar las fotos en este navegador.", pg_empty: "Sacate una foto hoy (misma luz y misma pose cada vez) y en unas semanas vas a ver el cambio.", pg_compare: "Comparar antes y después", pg_saved: "✓ Foto guardada", pg_before: "Antes", pg_after: "Después", pg_delete: "Borrar \"Después\"", pg_del_confirm: "¿Borrar esta foto? No se puede deshacer.", pg_close: "Cerrar", ms_title: "MEDIDAS (CM)", ms_waist: "Cintura", ms_hips: "Cadera", ms_chest: "Pecho", ms_arm: "Brazo", ms_thigh: "Muslo", ms_since: "Cambio desde el {date}.", ms_save: "Guardar medidas", ms_saved: "✓ Medidas guardadas",
                 fv_code: "Código", fv_label: "Tabla", fv_meal: "Foto del plato", fv_busy_label: "Leyendo la tabla nutricional…", fv_busy_meal: "Analizando el plato…", fv_label_default: "Producto escaneado", fv_label_source: "Tabla nutricional (IA)", fv_not_found: "Este producto no está en la base. Sacale una foto a la tabla nutricional y lo cargamos igual.", fv_not_found_btn: "🏷️ Escanear la tabla nutricional", fv_meal_title: "Estimación del plato", fv_meal_note: "Revisá los gramos y tocá un alimento para cambiarlo. Si lleva aceite o aderezo, sumalo abajo: es lo que más se escapa en una foto.", fv_add: "✓ Agregar", fv_cancel: "Cancelar", fv_meal_added: "{n} alimentos agregados", fv_note_title: "¿Qué hay en el plato?", fv_note_ph: "Ej: milanesa de pollo frita, puré y ensalada", fv_note_hint: "Opcional, pero si lo contás la estimación es mucho más precisa.", fv_analyze: "Analizar", fv_ai_tag: "≈ IA", fv_ai_tip: "Valor estimado por la IA: este alimento no está en la base", fv_change: "Cambiar alimento", fv_add_food: "+ Agregar alimento", fv_extras: "¿LLEVA ALGO MÁS?", fv_x_oil: "Aceite (1 cda)", fv_x_butter: "Manteca", fv_x_mayo: "Mayonesa", fv_x_cheese: "Queso rallado", fv_x_dressing: "Aderezo", fv_pick_title: "Elegí el alimento", fv_pick_ph: "Buscar (ej: pollo, arroz, papa)", fv_pick_empty: "No lo encontré en la base.", fv_per100: "{k} kcal/100 g", food_sec_common: "Alimentos comunes", food_sec_off: "Productos envasados", food_n_results: "{n} resultados", food_off_fail_short: "No se pudieron buscar productos envasados (¿sin conexión?).", pu_grams: "Gramos", pu_ml: "Mililitros", pu_u: "unidad|unidades", pu_us: "unidad chica|unidades chicas", pu_um: "unidad mediana|unidades medianas", pu_ul: "unidad grande|unidades grandes", pu_porc: "porción|porciones", pu_plato: "plato|platos", pu_taza: "taza|tazas", pu_cda: "cucharada|cucharadas", pu_cdita: "cucharadita|cucharaditas", pu_reb: "rebanada|rebanadas", pu_feta: "feta|fetas", pu_vaso: "vaso|vasos", pu_lata: "lata|latas", pu_bot: "botella|botellas", pu_copa: "copa|copas", pu_pote: "pote|potes", pu_punado: "puñado|puñados", pu_bocha: "bocha|bochas", pu_pz: "pieza|piezas", pu_scoop: "medida|medidas", bw_title: "PESO CORPORAL", bw_save: "Guardar", bw_update: "Actualizar", bw_saved: "✓ Peso guardado", bw_trend: "Tendencia", bw_week: "{d} {u} en 7 días", bw_hint: "Pesate en ayunas, 3 o 4 veces por semana: la tendencia filtra los cambios de agua y sal.", bw_hint_adaptive: "Con tus pesadas y lo que registrás, cada semana te proponemos ajustar las calorías a tu gasto real.", ci_title: "Ajuste semanal de calorías", ci_text: "Con tu peso y lo que registraste, tu gasto real ronda las {tdee} kcal (hasta ahora usábamos {cur}).", ci_detail: "Comiste en promedio {avg} kcal por día y tu peso de tendencia cambió {chg} kg en {days} días.", ci_target: "Tu objetivo pasa de {old} a {new} kcal/día.", ci_apply: "Aplicar", ci_skip: "Ahora no", ci_applied: "✓ Calorías ajustadas a tu gasto real", ci_from_data: "ajustado con tus datos", ci_reset: "Volver a la fórmula",
+                cma_title: "REVISÁ ESTOS PESOS", cma_title1: "REVISÁ ESTE PESO", cma_review: "Revisar", cma_all_ok: "Está todo bien",
+                cma_body: "Puede haberse perdido la coma al anotar {n} pesos. Por ejemplo, en {ex}: {a} en lugar de {b}.", cma_body1: "Puede haberse perdido la coma al anotarlo. {ex}: {a} en lugar de {b}.",
+                cma_hint: "Nada cambia hasta que toques. Mientras tanto, estos pesos no se usan para sugerirte cargas ni para tus récords.", cma_was: "Era {w}", cma_right: "Está bien {w}",
+                cma_other: "¿Era otro peso? Corregilo en Stats, en el historial.", cma_fixed: "{ex}: ahora {w}", cma_kept: "{ex}: queda {w}", cma_closed: "No te lo preguntamos más",
+                cma_coach_ok: "Tu coach ya ve los pesos corregidos", cma_tell_title: "AVISALE A TU COACH", cma_your_coach: "tu coach", cma_told: "Listo",
+                cma_tell: "Corregiste pesos del {dates}, pero {coach} sigue viendo los de antes en su panel y no pudimos cambiarlos. Contáselo vos.",
                 rest_go: "¡A la serie! 💪", set_done: "Serie hecha", rt_need_values: "Anotá kg y reps (0 kg si es con tu peso)", rt_live_hint: "Para anotar en el día que estás mirando, primero guardá o eliminá este.", rt_half_msg: "Series a medio anotar: {n}. Les falta el peso o las reps y no se van a guardar.", rt_half_go: "Completarlas", rt_half_skip: "Terminar sin esas", rt_draft_old: "Te quedó un entreno sin terminar del {date}", ss_badge: "SUPERSERIE", ss_link: "🔗 Unir en superserie", ss_linked: "🔗 Superserie · tocá para separar", ss_next: "Superserie → {ex}", wu_btn: "🔥 Calentamiento y discos", wu_bar_only: "Barra sola", wu_per_side: "por lado", wu_work: "Trabajo", wu_note: "No se anotan como series.", wu_note_bar: "No se anotan como series. Discos por lado con barra de {bar}.",
                 session_merge_title: "Ya entrenaste hoy", session_merge_msg: "Detectamos otra sesión registrada hoy. ¿Querés sumar estos ejercicios a la sesión anterior, o guardarla como una sesión aparte?", session_merge_yes: "➕ Sumar a la anterior", session_merge_no: "Guardar aparte", session_merged: "✓ Sumado a la sesión de hoy",
                 draft_title: "Sesión sin guardar", draft_msg: "Quedó una sesión de entrenamiento libre sin guardar ({ex} ejercicios · {sets} series). ¿Qué querés hacer?", draft_save: "💾 Guardar sesión", draft_continue: "▶ Seguir entrenando", draft_discard: "🗑 Eliminar", draft_discarded: "Sesión descartada",
@@ -3771,7 +3779,45 @@
                 await c.put('./bm-prefs.json', new Response(JSON.stringify({ lang: state.lang }), { headers: { 'Content-Type': 'application/json' } }));
             } catch { }
         }
-        function saveSessions() { try { localStorage.setItem('bm-sessions', JSON.stringify(state.sessions)); } catch { } }
+        function saveSessions() { _comma = null; try { localStorage.setItem('bm-sessions', JSON.stringify(state.sessions)); } catch { } }
+        // ── Pesos que pudieron perder la coma (auditoría dic 2026, A-13) ──
+        // core/calc.js los señala y la tarjeta de Inicio pregunta: nada cambia hasta que el usuario toca.
+        // Se mira lo anotado antes de la 2-64, y solo en teléfonos con punto decimal (donde pasaba) o si
+        // los datos vienen de una copia. bm-coma: until = id del último entreno a mirar · dot = vienen de
+        // un teléfono así · ok = pesos confirmados · fixed = pesos corregidos · closed = no preguntar más ·
+        // days = días corregidos que falta mandar al coach, como estaban antes · tell = días que el alumno
+        // le tiene que contar.
+        const DOT_PHONE = new Intl.NumberFormat().format(1.5) === '1.5';
+        let _comma = null;   // { of, unit, sets, trusted }: se rehace cuando cambia el historial o una respuesta
+        function commaState() { try { return JSON.parse(localStorage.getItem('bm-coma') || 'null') || {}; } catch { return {}; } }
+        function saveCommaState(c) { _comma = null; try { localStorage.setItem('bm-coma', JSON.stringify(c)); } catch { } }
+        function commaFind() {
+            const list = state.sessions || [];
+            if (_comma && _comma.of === list && _comma.unit === state.unit) return _comma;
+            const c = commaState(), on = !c.closed && (DOT_PHONE || c.dot);
+            return _comma = { of: list, unit: state.unit, sets: on ? commaSuspects(list, { unit: state.unit, until: c.until, ok: c.ok, fixed: c.fixed }) : [] };
+        }
+        // El historial sin los pesos por confirmar: para sugerir cargas, 1RM y récords.
+        function trustedSessions() {
+            const f = commaFind(), list = state.sessions || [];
+            if (!f.sets.length) return list;
+            if (!f.trusted) {
+                const out = new Set(f.sets.map(x => x.si + '.' + x.ei + '.' + x.ti)), touched = new Set(f.sets.map(x => x.si));
+                f.trusted = list.map((s, si) => !touched.has(si) ? s : Object.assign({}, s, {
+                    exercises: s.exercises.map((e, ei) => Object.assign({}, e, { sets: ((e && e.sets) || []).filter((x, ti) => !out.has(si + '.' + ei + '.' + ti)) })).filter(e => e.sets.length)
+                }));
+            }
+            return f.trusted;
+        }
+        // Al guardar un entreno: lo que se anote después ya no puede tener el error. Y si no hay nada
+        // para preguntar, no se vuelve a mirar.
+        function commaMark(id) {
+            const c = commaState(); if (c.closed) return;
+            if (!c.until) c.until = id;
+            if (DOT_PHONE) c.dot = true;
+            saveCommaState(c);
+            if (!commaFind().sets.length) { c.closed = true; saveCommaState(c); }
+        }
         // Unidad de las cargas (kg o lb), en Perfil. Se guarda y convierte todo lo anotado
         // (historial y lo que esté a medio cargar), así nada se mezcla. Cada serie recuerda su
         // valor original: ir y volver no lo corre (core/calc.js convertSessionsUnit).
@@ -4413,6 +4459,7 @@
                 }
                 wipe.forEach((k) => localStorage.removeItem(k));
                 Object.keys(parsed.keys).forEach((k) => localStorage.setItem(k, parsed.keys[k]));
+                if (!parsed.keys['bm-coma']) localStorage.setItem('bm-coma', '{"dot":true}');   // copia de antes de la 2-64: se vuelven a mirar los pesos
                 if (playSub) localStorage.setItem('bm-play-sub', playSub);
                 if (parsed.licenseCode) localStorage.setItem('bm-restore-license', parsed.licenseCode);
                 localStorage.setItem('bm-schema-version', String(parsed.schema || 1));
@@ -5538,12 +5585,12 @@
         // Last weight used for a given exercise (max kg across all logged sessions).
         function getLastWeightFor(exName, day) {
             if (day) {   // mismo ejercicio con otro rango otro día: solo la última vez en este
-                const e = lastExerciseEntry(state.sessions || [], exName, day);
+                const e = lastExerciseEntry(trustedSessions(), exName, day);
                 if (!e || e.otherDay) return null;
                 const m = Math.max(...e.sets.map(set => parseFloat(set.kg) || 0));
                 return m > 0 ? { kg: m, date: e.date } : null;
             }
-            for (const s of state.sessions || []) {
+            for (const s of trustedSessions()) {
                 const ex = (s.exercises || []).find(e => e.exercise === exName);
                 if (ex) {
                     const m = Math.max(...ex.sets.map(set => parseFloat(set.kg) || 0));
@@ -7110,7 +7157,7 @@
             onbEditPlan = null; onbEditPlanKey = null;
             try { if (!localStorage.getItem('bm-lang')) localStorage.setItem('bm-lang', state.lang); } catch { }
             if (state.lang === 'en' && onbData.imperial && state.unit !== 'lbs') { state.unit = 'lbs'; try { localStorage.setItem('bm-unit', 'lbs'); } catch { } }
-            saveUser(); $('onboarding').style.display = 'none'; $('app').style.display = 'block';
+            saveUser(); commaMark(Date.now()); $('onboarding').style.display = 'none'; $('app').style.display = 'block';
             initApp();
             goTrainToday();
         }
@@ -7200,6 +7247,8 @@
 
             // Tester de la prueba cerrada de Play → Premium vitalicio (solo TWA)
             renderTesterCard(v);
+
+            renderCommaCard(v);   // pesos que pudieron perder la coma: solo si hay algo para contestar
 
             // Lo primero que ve (después del saludo): qué le toca hoy y el botón para ir
             const todaySlot = h('div');
@@ -8051,7 +8100,7 @@
             };
             // Dos rutinas de coaches distintos no se unen: cada uno ve solo la suya
             const existing = state.sessions.find(s => s.date === sess.date && !(s.coachRef && sess.coachRef && s.coachRef !== sess.coachRef));
-            state.sessions.unshift(sess); saveSessions();
+            state.sessions.unshift(sess); saveSessions(); commaMark(sess.id);
             if (onSaved) onSaved();
             if (existing) {
                 showSessionMergePrompt(
@@ -8971,8 +9020,8 @@
         }
 
         function getPrevSets(exName, day) {
-            if (day) { const e = lastExerciseEntry(state.sessions || [], exName, day); return e && !e.otherDay ? e.sets : []; }
-            for (const s of state.sessions) {
+            if (day) { const e = lastExerciseEntry(trustedSessions(), exName, day); return e && !e.otherDay ? e.sets : []; }
+            for (const s of trustedSessions()) {
                 const ex = s.exercises.find(e => e.exercise === exName);
                 if (ex) return ex.sets;
             }
@@ -8980,10 +9029,10 @@
         }
 
         function checkPRs(sess) {
-            const prs = [];
-            sess.exercises.forEach(ex => {
+            const prs = [], all = trustedSessions();
+            (all[state.sessions.indexOf(sess)] || sess).exercises.forEach(ex => {
                 const maxKg = Math.max(...ex.sets.map(s => s.kg));
-                const prevMax = state.sessions.slice(1).reduce((m, s) => {
+                const prevMax = all.slice(1).reduce((m, s) => {
                     const pe = s.exercises.find(e => e.exercise === ex.exercise);
                     if (pe) return Math.max(m, ...pe.sets.map(st => st.kg)); return m;
                 }, 0);
@@ -9055,6 +9104,102 @@
             card.appendChild(row);
             ov.appendChild(card);
             document.body.appendChild(ov);
+        }
+        // ── "Revisá estos pesos": pueden haber perdido la coma (ver commaFind) ──
+        // Una fila por ejercicio y peso: si se repitió en varios entrenos, se contesta una sola vez.
+        function commaRows() {
+            const rows = [];
+            commaFind().sets.forEach(x => {
+                let r = rows.find(y => y.exercise === x.exercise && y.kg === x.kg && y.unit === x.unit && y.maybe === x.maybe);
+                if (!r) rows.push(r = { exercise: x.exercise, kg: x.kg, unit: x.unit, maybe: x.maybe, sets: [], dates: [] });
+                r.sets.push(x); if (x.date && !r.dates.includes(x.date)) r.dates.push(x.date);
+            });
+            return rows;
+        }
+        const commaKg = (n, unit) => decimalShow(n) + ' ' + (unit === 'lbs' ? 'lb' : 'kg');
+        function commaDates(l) { return l.slice(0, 3).map(shortDate).join(', ') + (l.length > 3 ? ' +' + (l.length - 3) : ''); }
+        function renderCommaCard(v) {
+            const rows = commaRows(), tell = commaState().tell || {};
+            const card = (title, text) => {
+                const c = h('div', { className: 'card fade-in comma-card' });
+                c.appendChild(h('p', { className: 'label' }, ico('scale'), title));
+                c.appendChild(h('p', { style: { fontSize: '13px', color: 'var(--text2)', lineHeight: 1.5, marginBottom: '10px' } }, text));
+                const acts = h('div', { className: 'perf-actions' });
+                c.appendChild(acts); v.appendChild(c);
+                return (cls, lbl, fn) => acts.appendChild(h('button', { className: 'btn btn-sm ' + cls, style: { minHeight: '44px' }, onclick: fn }, lbl));
+            };
+            if (rows.length) {
+                const r = rows[0], one = rows.length === 1 ? '1' : '';
+                const add = card(t('cma_title' + one), t('cma_body' + one).replace('{n}', rows.length).replace('{ex}', trD(r.exercise)).replace('{a}', commaKg(r.kg, r.unit)).replace('{b}', commaKg(r.maybe, r.unit)));
+                add('btn-primary', t('cma_review'), openCommaReview);
+                add('btn-secondary', t('cma_all_ok'), () => commaAllOk(renderHome));
+            }
+            // Corrigió un día que el coach ya tenía y no se pudo actualizar con certeza
+            Object.keys(tell).forEach(name => {
+                const add = card(t('cma_tell_title'), t('cma_tell').replace('{coach}', name || t('cma_your_coach')).replace('{dates}', commaDates(tell[name])));
+                add('btn-secondary', t('cma_told'), () => { const c = commaState(); if (c.tell) { delete c.tell[name]; if (!Object.keys(c.tell).length) delete c.tell; } saveCommaState(c); renderHome(); });
+            });
+        }
+        // Después de cada respuesta: 5 segundos para deshacer y recién entonces se actualiza al coach.
+        let _fixTimer = 0;
+        function commaAnswered(msg, undo) {
+            undoBar(msg, () => { const c = commaState(); delete c.closed; saveCommaState(c); undo(); });
+            clearTimeout(_fixTimer); _fixTimer = setTimeout(sendFixedDays, 5500);
+        }
+        function commaFix(r, after) {
+            const sets = r.sets.map(x => state.sessions[x.si].exercises[x.ei].sets[x.ti]);
+            const put = (v) => {
+                const c = commaState(), fix = v === r.maybe;
+                c.fixed = (c.fixed || []).filter(f => !(f.exercise === r.exercise && f.kg === r.kg && f.unit === r.unit)).concat(fix ? { exercise: r.exercise, kg: r.kg, unit: r.unit, maybe: r.maybe } : []);
+                if (fix && (state.customRoutines || []).some(canSendToCoach)) {   // cómo estaba el día, para comparar con lo que tiene el coach
+                    c.days = c.days || {};
+                    r.dates.forEach(d => { if (!c.days[d]) c.days[d] = { unit: state.unit, list: state.sessions.filter(s => s.date === d).map(s => ({ coachRef: s.coachRef, exercises: s.exercises })) }; });
+                }
+                saveCommaState(c);
+                sets.forEach(st => setTypedLoad(st, v, r.unit, state.unit)); saveSessions(); after();
+            };
+            put(r.maybe);
+            commaAnswered(t('cma_fixed').replace('{ex}', trD(r.exercise)).replace('{w}', commaKg(r.maybe, r.unit)), () => put(r.kg));
+        }
+        function commaKeep(r, after) {
+            const key = r.exercise + '|' + r.kg + '|' + r.unit;
+            const put = (on) => { const c = commaState(); c.ok = (c.ok || []).filter(k => k !== key).concat(on ? key : []); saveCommaState(c); after(); };
+            put(true);
+            commaAnswered(t('cma_kept').replace('{ex}', trD(r.exercise)).replace('{w}', commaKg(r.kg, r.unit)), () => put(false));
+        }
+        function commaAllOk(after) {
+            const c = commaState(); c.closed = true; saveCommaState(c); after();
+            commaAnswered(t('cma_closed'), after);
+        }
+        function openCommaReview() {
+            const ov = h('div', { className: 'rup-overlay', onclick: (e) => { if (e.target === ov) ov.remove(); } });
+            const card = h('div', { className: 'rup-sheet', role: 'dialog', 'aria-modal': 'true' });
+            const after = () => { render(); if (state.tab === 'home') renderHome(); };
+            const render = () => {
+                const rows = commaRows(), top = card.scrollTop;
+                card.innerHTML = '';
+                if (!rows.length) { ov.remove(); return; }
+                card.appendChild(h('p', { className: 'label' }, ico('scale'), t(rows.length === 1 ? 'cma_title1' : 'cma_title')));
+                card.appendChild(h('p', { style: { fontSize: '13px', color: 'var(--text2)', lineHeight: 1.5 } }, t('cma_hint')));
+                rows.forEach(r => {
+                    const box = h('div', { className: 'comma-row' });
+                    box.appendChild(h('p', { style: { fontSize: '15px', fontWeight: 800 } }, r.exercise));
+                    const now = r.unit === state.unit ? '' : ' (' + commaKg(convertLoad(r.kg, r.unit, state.unit), state.unit) + ')';
+                    box.appendChild(h('p', { style: { fontSize: '13px', color: 'var(--text2)', margin: '2px 0 8px' } }, commaKg(r.kg, r.unit) + now + ' · ' + commaDates(r.dates)));
+                    const acts = h('div', { className: 'perf-actions' });
+                    acts.appendChild(h('button', { className: 'btn btn-primary btn-sm', onclick: () => commaFix(r, after) }, t('cma_was').replace('{w}', decimalShow(r.maybe))));
+                    acts.appendChild(h('button', { className: 'btn btn-secondary btn-sm', onclick: () => commaKeep(r, after) }, t('cma_right').replace('{w}', decimalShow(r.kg))));
+                    box.appendChild(acts); card.appendChild(box);
+                });
+                card.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text3)', lineHeight: 1.5, margin: '12px 0' } }, t('cma_other')));
+                const end = h('div', { className: 'perf-actions' });
+                end.appendChild(h('button', { className: 'btn btn-secondary btn-sm', onclick: () => commaAllOk(after) }, t('cma_all_ok')));
+                end.appendChild(h('button', { className: 'btn btn-secondary btn-sm', onclick: () => ov.remove() }, t('pg_close')));
+                card.appendChild(end);
+                card.scrollTop = top;
+            };
+            render();
+            ov.appendChild(card); document.body.appendChild(ov);
         }
         // ── Cambiar objetivo, días, nivel y prioridad desde Perfil ──
         const GOAL_LABEL = { muscle: 'goal_muscle', fat_loss: 'goal_fat', strength: 'goal_str', recomp: 'goal_recomp', endurance: 'goal_endurance' };
@@ -9355,7 +9500,7 @@
                 return c;
             }
             if (p.snoozeUntil && p.snoozeUntil >= today) return null;
-            const sig = performanceSignals(state.sessions || [], today);
+            const sig = performanceSignals(trustedSessions(), today);
             if (!sig.dataOk) return null;
             const prim = (name) => muscleTargets(name).filter(([m, w]) => w === 1 && m !== 'abs').map(([m]) => m);
             const names = (list) => list.slice(0, 3).map(trD).join(', ');
@@ -9446,14 +9591,14 @@
         // equipo, vuelve atrás si quedó debajo del rango o pasó más de un mes, y con `day`
         // compara el día pesado con el pesado (mismo ejercicio con otro rango otro día).
         function suggestNextLoad(ex, day) {
-            const list = state.sessions || [];
+            const list = trustedSessions();
             return nextLoad(list, ex, { today: todayStr(), unit: state.unit, day: day || null, dbGrid: dumbbellGrid(list) });
         }
         function fmtKg(n) { return numFmt(2).format(Number(n)); }
 
         function checkProgression(exName) {
             const exSessions = [];
-            state.sessions.forEach(sess => {
+            trustedSessions().forEach(sess => {
                 const found = sess.exercises.find(e => e.exercise === exName);
                 if (found) {
                     exSessions.push({ date: sess.date, entry: found });
@@ -9496,7 +9641,7 @@
                 const lightThreshold = isLbs ? 44 : 20;
                 const pct = W >= heavyThreshold ? 0.05 : W >= lightThreshold ? 0.075 : 0.10;
                 // A un peso que exista: barra de a 2,5, la mancuerna siguiente, una placa en máquinas
-                const list = state.sessions || [];
+                const list = trustedSessions();
                 const push = pushLoad(W, pct, exerciseGear(exName), state.unit, { dbGrid: dumbbellGrid(list), seenStep: seenStep(list, exName, state.unit) });
                 return {
                     currentKg: W,
@@ -9511,9 +9656,10 @@
         }
 
         function checkPRsDetailed(sess) {
-            return sess.exercises.flatMap(ex => {
+            const all = trustedSessions();
+            return (all[state.sessions.indexOf(sess)] || sess).exercises.flatMap(ex => {
                 const maxKg = ex.sets.length ? Math.max(...ex.sets.map(s => parseFloat(s.kg) || 0)) : 0;
-                const prevMax = state.sessions.slice(1).reduce((m, s) => {
+                const prevMax = all.slice(1).reduce((m, s) => {
                     const pe = s.exercises.find(e => e.exercise === ex.exercise);
                     return pe ? Math.max(m, ...pe.sets.map(st => parseFloat(st.kg) || 0)) : m;
                 }, 0);
@@ -11248,8 +11394,8 @@
             const dc = h('div', { className: 'card fade-in' });
             dc.appendChild(h('p', { className: 'label' }, t('stats_prog')));
             // ejercicio → { n: sesiones, max: kg máx, grp, bw: siempre con su peso (0 kg) }
-            const exStats = {};
-            state.sessions.forEach(s => (s.exercises || []).forEach(e => {
+            const exStats = {}, trusted = trustedSessions();   // sin los pesos por confirmar
+            trusted.forEach(s => (s.exercises || []).forEach(e => {
                 const sets = e.sets || [];
                 if (!sets.some(st => (parseInt(st.reps, 10) || 0) > 0)) return;
                 const kgs = sets.map(st => parseFloat(st.kg) || 0);
@@ -11285,7 +11431,7 @@
 
                 // Una fila por sesión: peso de trabajo (el más repetido: no manda un tipeo) y mejor serie en reps
                 const info = exStats[state.statsEx] || { bw: false };
-                const rowsAll = state.sessions.filter(s => (s.exercises || []).some(e => e.exercise === state.statsEx))
+                const rowsAll = trusted.filter(s => (s.exercises || []).some(e => e.exercise === state.statsEx))
                     .sort((a, b) => a.date.localeCompare(b.date)).map(s => {
                         const ex = s.exercises.find(e => e.exercise === state.statsEx);
                         return { date: s.date.slice(5), day: s.day || '', kg: workingWeight(ex.sets), reps: Math.max(0, ...(ex.sets || []).map(st => parseInt(st.reps, 10) || 0)) };
@@ -11319,7 +11465,7 @@
             // estimado (Epley) + fecha. 🏆 si el récord es reciente (≤14 días).
             {
                 const prMap = {};
-                state.sessions.forEach(s => (s.exercises || []).forEach(e => (e.sets || []).forEach(st => {
+                trusted.forEach(s => (s.exercises || []).forEach(e => (e.sets || []).forEach(st => {
                     const kg = parseFloat(st.kg) || 0, reps = parseInt(st.reps, 10) || 0;
                     if (kg <= 0 || reps <= 0) return;
                     const r = prMap[e.exercise] || (prMap[e.exercise] = { maxKg: 0, repsAtMax: 0, e1rm: 0, date: s.date });
@@ -11509,7 +11655,7 @@
         const MAIN_LIFT_RE = /^(sentadilla|press banca plano|press banca|peso muerto|press militar)$|back squat|bench press|deadlift|overhead press/i;
         function getMax1RM() {
             let best = null, bestBar = null;
-            state.sessions.forEach(s => s.exercises.forEach(e => {
+            trustedSessions().forEach(s => s.exercises.forEach(e => {
                 if (exerciseGear(e.exercise) !== 'barbell') return;
                 const main = MAIN_LIFT_RE.test(e.exercise) && !/rumano|romanian/i.test(e.exercise);
                 e.sets.forEach(st => {
@@ -13732,7 +13878,7 @@
             const cutoffStr = localDateStr(cutoff);   // las sesiones guardan el día local: se comparan como texto
             if (state.sessions.filter(s => s.date >= cutoffStr).length < 3) return null;
             const findings = oracleFindings({
-                user: u, sessions: state.sessions, cardio: state.cardioSessions, food: state.foodLog,
+                user: u, sessions: trustedSessions(), cardio: state.cardioSessions, food: state.foodLog,
                 weights: loadBodyweight(), today: todayStr(), wantsNutrition: u.wantsNutrition
             });
             if (!findings.length) return null;
@@ -14167,17 +14313,21 @@
             const list = (state.sessions || []).filter(s => s && s.date === date && isCoachRef(coachR, s.coachRef)).reverse();
             // Cardio anotado en la rutina antes de que se guardara de qué coach es: va, como siempre
             const cardio = (state.cardioSessions || []).filter(c => c && c.fromRoutine && c.date === date && (c.coachRef === undefined || isCoachRef(coachR, c.coachRef))).reverse();
+            return coachSessionPayload({ date, day: joinDayNames(list.map(s => s.day).concat(cardio.map(c => c.routineDay))), exercises: joinExercises(list) }, cardio);
+        }
+        // Los ejercicios de varios entrenos, cada uno una vez con todas sus series en orden
+        function joinExercises(list) {
             const exercises = [];
             list.forEach(s => (s.exercises || []).forEach(e => {
                 const same = exercises.find(x => x.exercise === e.exercise);
                 if (same) same.sets = same.sets.concat(e.sets || []);
                 else exercises.push({ exercise: e.exercise, sets: (e.sets || []).slice() });
             }));
-            return coachSessionPayload({ date, day: joinDayNames(list.map(s => s.day).concat(cardio.map(c => c.routineDay))), exercises }, cardio);
+            return exercises;
         }
-        // El coach ve kg: si la app está en lbs, se convierte.
+        // El coach ve kg: lo que se escribió en libras se convierte.
+        function coachKg(st, unit) { const w = typedLoad(st, unit || state.unit); return w.unit === 'lbs' ? Math.round(w.kg * 0.453592 * 10) / 10 : w.kg; }
         function coachSessionPayload(sess, cardioList) {
-            const toKg = (v) => state.unit === 'lbs' ? Math.round((Number(v) || 0) * 0.453592 * 10) / 10 : (Number(v) || 0);
             // El cardio que anotó en la rutina ese día (cinta, bici, remo…): minutos y km, como en el link
             const cardio = cardioList.map(c => {
                 const e = { name: String(c.customName || sportOf(c.sport).name).slice(0, 60), kind: 'cardio', min: Math.max(1, Math.round((Number(c.duration) || 0) / 60)) };
@@ -14186,8 +14336,70 @@
             });
             return {
                 date: sess.date, day_name: sess.day || '',
-                exercises: (sess.exercises || []).map(e => ({ name: e.exercise, sets: (e.sets || []).map(x => ({ kg: toKg(x.kg), reps: Number(x.reps) || 0 })) })).concat(cardio)
+                exercises: (sess.exercises || []).map(e => ({ name: e.exercise, sets: (e.sets || []).map(x => ({ kg: coachKg(x), reps: Number(x.reps) || 0 })) })).concat(cardio)
             };
+        }
+        // ── Días corregidos ("Revisá estos pesos") que el coach pudo recibir con el peso mal ──
+        // Antes de la 2-62 no se guardaba de qué coach era cada entreno. Se reenvía solo si lo que tiene
+        // el coach en esa fecha es exactamente lo que había en el teléfono: así se sabe que todo lo de ese
+        // día es suyo. Va lo mismo que ya tiene (esfuerzo, nota y cardio incluidos) con los kilos corregidos.
+        // Si no se puede saber, no se manda nada y se le avisa al alumno que se lo cuente.
+        // coachSets: las series de fuerza como las guarda el servidor (cleanSessionExercises), para comparar.
+        function coachSets(exercises) {
+            const n = (v, max) => { v = Number(v) || 0; return v >= 0 && v <= max ? Math.round(v * 10) / 10 : 0; };
+            return (exercises || []).slice(0, 20).filter(e => e && e.kind !== 'cardio').map(e => ({
+                name: String(e.name || '').trim().slice(0, 60), sets: (e.sets || []).slice(0, 12).map(s => ({ kg: n(s.kg, 1000), reps: n(s.reps, 200) })).filter(s => s.reps > 0)
+            })).filter(e => e.name && e.sets.length);
+        }
+        function coachDaySets(r, list, unit) {
+            const own = list.filter(s => isCoachRef(r, s.coachRef)), l = own.length ? own : (list.some(s => s.coachRef) ? [] : list);
+            return coachSets(joinExercises(l.slice().reverse()).map(e => ({ name: e.exercise, sets: e.sets.map(x => ({ kg: coachKg(x, unit), reps: x.reps })) })));
+        }
+        let _fixTurn = Promise.resolve();
+        function sendFixedDays() { return _fixTurn = _fixTurn.then(pushFixedDays, pushFixedDays); }   // de a uno, como la cola
+        async function pushFixedDays() {
+            const all = Object.keys(commaState().days || {});
+            if (!all.length || $('undo-bar') || noBackendInProd() || !termsAccepted()) return;   // con "Deshacer" a la vista, espera
+            const open = new Set(commaFind().sets.map(x => x.date)), todo = all.filter(d => !open.has(d));   // falta contestar otro peso de ese día: espera
+            if (!todo.length) return;
+            const sig = JSON.stringify, shape = (l) => sig(l.map(e => [e.name, e.sets.map(s => s.reps)])), kgs = (l) => l.flatMap(e => e.sets.map(s => e.name + '|' + s.kg));
+            const days = commaState().days, wait = new Set(), tell = {};
+            let sent = 0;
+            await flushCoachOutbox();
+            for (const r of (state.customRoutines || []).filter(canSendToCoach)) {
+                let j = null;
+                try {
+                    const resp = await fetch(getApiBase() + '/api/shares/' + r.coach.token, { cache: 'no-store' });
+                    if (resp.status === 404) continue;   // el coach lo dio de baja
+                    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                    j = await resp.json();
+                } catch { todo.forEach(d => wait.add(d)); continue; }   // sin señal, o cambió el link: se reintenta
+                if (!j || !j.routine) continue;   // el acceso terminó
+                const has = Array.isArray(j.sessions) ? j.sessions : [], since = String(j.routine.created_at || '').slice(0, 10);
+                for (const d of todo) {
+                    const was = coachDaySets(r, days[d].list, days[d].unit), now = coachDaySets(r, state.sessions.filter(s => s.date === d), state.unit);
+                    if (!was.length || !now.length || sig(was) === sig(now)) continue;   // nada de este coach, o se deshizo
+                    const late = () => { const n = r.coach.coachName || ''; (tell[n] = tell[n] || []).push(d); };
+                    const q = coachOutbox().find(x => x && x.payload && x.token === r.coach.token && x.payload.date === d);
+                    const rec = q ? q.payload : has.find(s => s.date === d);
+                    if (!rec) { if (has.length >= 30 && d < has[has.length - 1].date && d >= since) late(); continue; }   // el servidor muestra las últimas 30
+                    const theirs = coachSets(rec.exercises);
+                    if (sig(theirs) === sig(now)) continue;   // ya lo tiene corregido
+                    if (sig(theirs) === sig(was) && shape(was) === shape(now)) {
+                        const payload = { date: d, day_name: rec.day_name || '', exercises: now.concat((rec.exercises || []).filter(e => e && e.kind === 'cardio')) };
+                        if (rec.rpe) payload.rpe = rec.rpe;
+                        if (rec.note) payload.note = rec.note;
+                        if (await sendCoachSession(r.coach.token, payload)) sent++; else wait.add(d);
+                    } else if (kgs(theirs).some(k => kgs(was).includes(k) && !kgs(now).includes(k))) late();
+                }
+            }
+            const c = commaState();
+            todo.forEach(d => { if (!wait.has(d) && c.days) delete c.days[d]; });
+            if (c.days && !Object.keys(c.days).length) delete c.days;
+            Object.keys(tell).forEach(n => { c.tell = c.tell || {}; c.tell[n] = [...new Set((c.tell[n] || []).concat(tell[n]))].sort().reverse(); });
+            saveCommaState(c);
+            if (sent) flash(t('cma_coach_ok'));
+            if (Object.keys(tell).length && state.tab === 'home' && state.viewMode !== 'alumno') renderHome();
         }
         // Baja los cambios del coach (como mucho cada 6 h, o ya con force) y reintenta envíos
         let _coachSyncing = false;
@@ -14269,6 +14481,7 @@
                     if (state.tab === 'routines') renderRoutines();
                     if (state.tab === 'home' && state.viewMode !== 'alumno') renderHome();
                 }
+                await sendFixedDays();   // días corregidos que no salieron (sin señal)
             } finally { _coachSyncing = false; }
         }
         // Rutinas → "Agregar la rutina de mi coach": pegar el link (o el código del final).

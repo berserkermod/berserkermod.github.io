@@ -109,7 +109,7 @@ ok('todas las reglas anteriores valen también con prioridad en piernas y en tor
     const b2 = html.indexOf('        function checkProgression(');
     const state = { sessions: [], unit: 'kg' };
     // La lógica vive en core/calc.js (nextLoad); la app solo le pasa el historial y el día.
-    const suggest = new Function('state', 'nextLoad', 'dumbbellGrid', 'todayStr', 'appLocale', html.slice(a2, b2) + '; return suggestNextLoad;')(state, calc.nextLoad, calc.dumbbellGrid, () => '2026-11-21', () => 'es-AR');
+    const suggest = new Function('state', 'trustedSessions', 'nextLoad', 'dumbbellGrid', 'todayStr', 'appLocale', html.slice(a2, b2) + '; return suggestNextLoad;')(state, () => state.sessions, calc.nextLoad, calc.dumbbellGrid, () => '2026-11-21', () => 'es-AR');
     const run = (name, reps, kg, done) => {
         state.sessions = [{ date: '2026-11-18', exercises: [{ exercise: name, sets: done.map((r) => ({ kg, reps: r })) }] }];
         return suggest({ name, reps });

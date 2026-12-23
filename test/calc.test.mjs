@@ -651,6 +651,10 @@ console.log('\nPesos que perdieron la coma (auditoría dic 2026, A-13)');
     // La app sugiere a partir de lo anotado: 725 → 727,5. Eso tampoco puede quedar.
     const bad = hist('Sentadilla', [70, 725]), up = nextLoad(bad, { name: 'Sentadilla', reps: '6-8' }, { today: '2026-11-03', day: 'd' });
     ok('lo que la app sugirió desde un peso mal también se pregunta', up.kg === 727.5 && says(see(hist('Sentadilla', [70, 725, up.kg]))) === '725 era 72.5, 727.5 era 72.5', says(see(hist('Sentadilla', [70, 725, up.kg]))));
+    // Al corregir el 725, el 727,5 no puede dejar de preguntarse
+    const left = hist('Sentadilla', [70, 72.5, 727.5]);
+    ok('y se sigue preguntando después de corregir el otro', see(left).length === 0 && says(see(left, { fixed: [{ exercise: 'Sentadilla', kg: 725, unit: 'kg', maybe: 72.5 }] })) === '727.5 era 72.5', says(see(left, { fixed: [{ exercise: 'Sentadilla', kg: 725, unit: 'kg', maybe: 72.5 }] })));
+    ok('solo en ese ejercicio', see(hist('Prensa', [100, 105, 727.5]), { fixed: [{ exercise: 'Sentadilla', kg: 725, unit: 'kg', maybe: 72.5 }] }).length === 0);
 
     // Qué se mira
     ok('dice qué serie es', JSON.stringify(see(hist('Sentadilla', [70, [70, 725, 70]]))[0]) === JSON.stringify({ exercise: 'Sentadilla', kg: 725, unit: 'kg', maybe: 72.5, id: 2, date: '2026-11-02', si: 0, ei: 0, ti: 1 }), see(hist('Sentadilla', [70, [70, 725, 70]]))[0]);
