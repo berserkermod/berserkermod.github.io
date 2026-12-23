@@ -132,11 +132,13 @@ export async function browser({ lang = 'es-AR' } = {}) {
             };
             // Espera a que la expresión dé verdadero (hasta ms). Devuelve si pasó. Si la página se recarga
             // justo en ese momento, Chrome no contesta nunca esa consulta: se abandona y se pregunta de nuevo.
-            t.until = async (expression, ms = 4000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(40)) if (await Promise.race([t.eval(expression).catch(() => false), sleep(2000)])) return true; return false; };
+            t.until = async (expression, ms = 10000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(40)) if (await Promise.race([t.eval(expression).catch(() => false), sleep(2000)])) return true; return false; };
             t.go = async (url = APP) => {
                 const load = new Promise((r) => c.on('Page.loadEventFired', r, sessionId));
-                await s('Page.navigate', { url }); await Promise.race([load, sleep(8000)]);
-                await t.until(`typeof state !== 'undefined' && document.readyState === 'complete'`); await sleep(250);
+                await s('Page.navigate', { url }); await Promise.race([load, sleep(60000)]);
+                // Con la PC cargada puede tardar: si no llega, se dice. Seguir con la app a medio cargar daba fallas al azar
+                if (!await t.until(`typeof state !== 'undefined' && document.readyState === 'complete'`, 30000)) throw new Error('la página no terminó de cargar: ' + url);
+                await sleep(250);
             };
             t.shot = async (file) => fs.writeFileSync(file, Buffer.from((await s('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
             t.close = () => c.send('Target.closeTarget', { targetId });
@@ -187,13 +189,17 @@ export async function makeCoach(b, env, name, students, plan) {
 // ── Resultado ──
 export function suite(title) {
     let pass = 0, fail = 0;
+    // Como mucho 4 grupos a la vez (BM_JUNTOS lo cambia): con todos juntos la PC se satura y cada página tarda mucho más
+    let free = Number(process.env.BM_JUNTOS) || 4; const queue = [];
     console.log('\n=== navegador: ' + title + ' ===\n');
     // Cada grupo junta sus renglones y los imprime al final: varios corren a la vez sin mezclarse
     // BM_SOLO=texto corre solo los grupos que lo tienen en el nombre (para trabajar en uno)
     const group = async (name, fn) => {
         if (process.env.BM_SOLO && !name.includes(process.env.BM_SOLO)) return;
+        if (free > 0) free--; else await new Promise((r) => queue.push(r));
         const lines = [], ok = (what, cond, extra) => { if (cond) pass++; else fail++; lines.push((cond ? '  ✓ ' : '  ✗ ') + what + (cond || extra === undefined ? '' : '  → ' + JSON.stringify(extra).slice(0, 500))); };
         try { await fn(ok); } catch (e) { ok(name + ': terminó sin errores', false, e.message); }
+        if (queue.length) queue.shift()(); else free++;
         console.log('· ' + name + '\n' + lines.join('\n'));
     };
     const end = () => { console.log('\n=== ' + pass + ' passed, ' + fail + ' failed ===\n'); process.exit(fail ? 1 : 0); };
