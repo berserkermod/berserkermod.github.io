@@ -604,6 +604,12 @@ console.log('\nCampos con decimales: coma o punto');
     ok('miles y decimales: "1.250,5" → 1250.5', decimalValue('1.250,5') === '1250.5' && decimalValue('1,250.5') === '1250.5');
     ok('letras y espacios afuera: "72,5 kg" → 72.5', decimalValue('72,5 kg') === '72.5');
     ok('vacío, null y texto suelto quedan vacíos', decimalValue('') === '' && decimalValue(null) === '' && decimalValue('kg') === '' && decimalValue(',') === '');
+    // Montos y calorías: ahí tres cifras después del punto o la coma son miles
+    const amounts = { '15.000': 15000, '15000': 15000, '15.000,50': 15000.5, '7.500': 7500, '1,250': 1250, '1.250.000': 1250000, '15,000.50': 15000.5, '1250,5': 1250.5, '99.90': 99.9, '15.00': 15, '$ 15.000': 15000, '15.': 15 };
+    const misread = Object.keys(amounts).map((k) => [k, calc.amountValue && calc.amountValue(k)]).filter(([k, v]) => parseFloat(v) !== amounts[k]);
+    ok('montos y calorías: "15.000" son quince mil', !misread.length, misread);
+    ok('un monto vacío queda vacío', !!calc.amountValue && calc.amountValue('') === '' && calc.amountValue(null) === '' && calc.amountValue('.') === '');
+    ok('los pesos, los km y las medidas se leen como siempre: "72.500" es 72,5 y "1,250" es 1,25', parseFloat(decimalValue('72.500')) === 72.5 && parseFloat(decimalValue('1,250')) === 1.25);
 }
 
 console.log('\nPesos que perdieron la coma (auditoría dic 2026, A-13)');

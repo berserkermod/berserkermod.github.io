@@ -2,9 +2,9 @@
   "version": "2-64",
   "files": {
     "app/health.js": "1facee04c5d54442",
-    "app/i18n-en.js": "5fe5649cee6428f8",
-    "app/i18n-pt.js": "f05e7e774a2ffe26",
-    "core/calc.js": "b42d3f8d2d3a4c3c",
+    "app/i18n-en.js": "28e1b5e8102f6684",
+    "app/i18n-pt.js": "f15fb992108ac6e1",
+    "core/calc.js": "1b785d1957f60a6e",
     "core/i18n-data.js": "788e8b89af314c9d",
     "fonts/inter-latin-ext.woff2": "34b9c504cab7a73e",
     "fonts/inter-latin.woff2": "3100e775e8616cd2",

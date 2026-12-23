@@ -2193,6 +2193,8 @@
         .portion-macros-chip .l { font-size: 10px; color: var(--text3); font-weight: 700; text-transform: uppercase; margin-top: 2px; }
 
         .food-manual-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+        .amount-note { font-size: 12px; font-weight: 700; color: var(--accent); line-height: 1.4; margin: 4px 0 0; }
+        .amount-note:empty { display: none; }
         .food-manual-field label { display: block; font-size: 10px; color: var(--text3); font-weight: 700; letter-spacing: .04em; margin-bottom: 4px; }
     </style>
 </head>
@@ -2562,6 +2564,7 @@
                 cma_other: "¿Era otro peso? Corregilo en Stats, en el historial.", cma_fixed: "{ex}: ahora {w}", cma_kept: "{ex}: queda {w}", cma_closed: "No te lo preguntamos más",
                 cma_coach_ok: "Tu coach ya ve los pesos corregidos", cma_tell_title: "AVISALE A TU COACH", cma_your_coach: "tu coach", cma_told: "Listo",
                 cma_tell: "Corregiste pesos del {dates}, pero {coach} sigue viendo los de antes en su panel y no pudimos cambiarlos. Contáselo vos.",
+                amt_read: "Se va a guardar {v}",
                 rest_go: "¡A la serie! 💪", set_done: "Serie hecha", rt_need_values: "Anotá kg y reps (0 kg si es con tu peso)", rt_live_hint: "Para anotar en el día que estás mirando, primero guardá o eliminá este.", rt_half_msg: "Series a medio anotar: {n}. Les falta el peso o las reps y no se van a guardar.", rt_half_go: "Completarlas", rt_half_skip: "Terminar sin esas", rt_draft_old: "Te quedó un entreno sin terminar del {date}", ss_badge: "SUPERSERIE", ss_link: "🔗 Unir en superserie", ss_linked: "🔗 Superserie · tocá para separar", ss_next: "Superserie → {ex}", wu_btn: "🔥 Calentamiento y discos", wu_bar_only: "Barra sola", wu_per_side: "por lado", wu_work: "Trabajo", wu_note: "No se anotan como series.", wu_note_bar: "No se anotan como series. Discos por lado con barra de {bar}.",
                 session_merge_title: "Ya entrenaste hoy", session_merge_msg: "Detectamos otra sesión registrada hoy. ¿Querés sumar estos ejercicios a la sesión anterior, o guardarla como una sesión aparte?", session_merge_yes: "➕ Sumar a la anterior", session_merge_no: "Guardar aparte", session_merged: "✓ Sumado a la sesión de hoy",
                 draft_title: "Sesión sin guardar", draft_msg: "Quedó una sesión de entrenamiento libre sin guardar ({ex} ejercicios · {sets} series). ¿Qué querés hacer?", draft_save: "💾 Guardar sesión", draft_continue: "▶ Seguir entrenando", draft_discard: "🗑 Eliminar", draft_discarded: "Sesión descartada",
@@ -4968,6 +4971,26 @@
             });
             return Object.assign({ autocomplete: 'off' }, attrs, { type: 'text', value: decimalShow(attrs.value) });
         }
+        // Montos y calorías: "15.000" son quince mil (amountValue). show(n) dice, debajo del campo, cómo
+        // quedó leído antes de guardar. Devuelve [campo, renglón]; .value se lee con punto decimal.
+        function amountInput(attrs, show) {
+            const el = h('input', Object.assign({ autocomplete: 'off', inputmode: 'decimal' }, attrs, { type: 'text', value: '' }));
+            const note = h('p', { className: 'amount-note', 'aria-live': 'polite' });
+            const draw = () => { note.textContent = el.value === '' ? '' : show(Number(el.value)); };
+            Object.defineProperty(el, 'value', {
+                configurable: true,
+                get() { return amountValue(INPUT_VALUE.get.call(this)); },
+                set(v) { INPUT_VALUE.set.call(this, decimalShow(v === '' || v == null ? '' : Math.round(v * 100) / 100)); draw(); }
+            });
+            el.addEventListener('input', () => {
+                const raw = INPUT_VALUE.get.call(el), ok = raw.replace(/[^\d.,]/g, '');
+                if (raw !== ok) INPUT_VALUE.set.call(el, ok);
+                draw();
+            });
+            if (attrs.value != null) el.value = attrs.value;
+            return [el, note];
+        }
+        const readKcal = (n) => n >= 1000 ? t('amt_read').replace('{v}', n.toLocaleString(appLocale(), { maximumFractionDigits: 2 }) + ' kcal') : '';
         function h(tag, attrs, ...ch) {
             const el = document.createElement(tag);
             if (tag === 'input' && attrs && attrs.type === 'number' && attrs.inputmode === 'decimal') attrs = decimalInput(el, attrs);
@@ -12999,7 +13022,8 @@
                 const labels = { kcal: 'KCAL', protein: t('food_lbl_protein'), carbs: t('food_lbl_carbs'), fat: t('food_lbl_fat') };
                 const field = h('div', { className: 'food-manual-field' });
                 field.appendChild(h('label', {}, labels[k]));
-                field.appendChild(h('input', { id: 'manual-food-' + k, className: 'input', type: 'number', inputmode: 'decimal', step: '0.1', placeholder: '0' }));
+                if (k === 'kcal') field.append(...amountInput({ id: 'manual-food-kcal', className: 'input', placeholder: '0' }, readKcal));
+                else field.appendChild(h('input', { id: 'manual-food-' + k, className: 'input', type: 'number', inputmode: 'decimal', step: '0.1', placeholder: '0' }));
                 grid.appendChild(field);
             });
             c.appendChild(grid);
@@ -13317,9 +13341,10 @@
             const fields = {};
             const grid = h('div', { className: 'food-manual-grid' });
             [['kcal', 'KCAL'], ['protein', t('food_lbl_protein')], ['carbs', t('food_lbl_carbs')], ['fat', t('food_lbl_fat')]].forEach(([k, lbl]) => {
-                const inp = h('input', { className: 'input', type: 'number', inputmode: 'decimal', step: '0.1', min: '0', value: food[k] != null ? String(food[k]) : '' });
+                const [inp, note] = k === 'kcal' ? amountInput({ className: 'input', value: food.kcal }, readKcal)
+                    : [h('input', { className: 'input', type: 'number', inputmode: 'decimal', step: '0.1', min: '0', value: food[k] != null ? String(food[k]) : '' })];
                 fields[k] = inp;
-                grid.appendChild(h('div', { className: 'food-manual-field' }, h('label', {}, lbl), inp));
+                grid.appendChild(h('div', { className: 'food-manual-field' }, h('label', {}, lbl), inp, note));
             });
             const portInp = h('input', { className: 'input', type: 'number', inputmode: 'numeric', min: '0', value: food.portion_g > 0 ? String(food.portion_g) : '', placeholder: '—', style: { width: '90px' } });
             const warn = h('p', { className: 'fv-note', style: { color: 'var(--orange)', display: 'none' } });
@@ -15216,7 +15241,7 @@
         }
         // ── Cobro del alumno: anotador del coach (no mueve plata y el alumno no lo ve) ──
         const BILL_PERIOD_KEYS = [['w1', 'bl_p_w1'], ['w2', 'bl_p_w2'], ['m1', 'bl_p_m1'], ['m3', 'bl_p_m3'], ['m6', 'bl_p_m6']];
-        function money(n) { return n == null ? '' : '$' + Number(n).toLocaleString(appLocale(), { maximumFractionDigits: 2 }); }
+        function money(n) { return n == null ? '' : '$' + Number(n).toLocaleString(appLocale(), { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
         function billingStatus(b) {
             const d = Math.round((Date.parse(b.due + 'T12:00:00') - Date.parse(todayStr() + 'T12:00:00')) / 86400000);
             if (d < 0) return { text: d === -1 ? t('bl_late1') : t('bl_late').replace('{n}', -d), color: 'var(--red)' };
@@ -15268,9 +15293,8 @@
             const card = h('div', { className: 'rup-sheet' });
             card.appendChild(h('p', { className: 'label' }, '💵 ' + t('bl_title')));
             card.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text3)', lineHeight: 1.5, marginBottom: '10px' } }, t('bl_sheet_sub')));
-            const amt = h('input', { className: 'input', type: 'number', inputmode: 'decimal', min: '0', placeholder: t('bl_amount_ph'), style: { marginBottom: '10px' } });
-            if (b && b.amount != null) amt.value = String(b.amount);
-            card.appendChild(amt);
+            const [amt, amtNote] = amountInput({ className: 'input', placeholder: t('bl_amount_ph'), value: b && b.amount }, (n) => n > 0 ? t('amt_read').replace('{v}', money(n)) : '');
+            card.appendChild(h('div', { style: { marginBottom: '10px' } }, amt, amtNote));
             let period = (b && b.period) || 'm1';
             card.appendChild(h('p', { className: 'label' }, t('bl_every')));
             const pills = h('div', { className: 'pills', style: { marginBottom: '10px' } });
@@ -15292,7 +15316,7 @@
             card.appendChild(onRow);
             card.appendChild(h('button', { className: 'btn btn-primary btn-full', onclick: async () => {
                 if (!due.value) { flash(t('bl_due_required'), 'var(--orange)'); return; }
-                const a = parseFloat(String(amt.value).replace(',', '.'));
+                const a = parseFloat(amt.value);
                 ov.remove();
                 await save({ billing: { amount: a > 0 ? a : null, period, due: due.value, note: note.value.trim(), on } }, t('bl_saved'));
             } }, t('bl_save')));
@@ -15368,13 +15392,12 @@
             const w = ((checkins || []).find(c => c.weight) || {}).weight;
             if (w) card.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--accent)', lineHeight: 1.5, marginBottom: '10px' } },
                 t('tg_hint').replace('{kg}', Number(w).toLocaleString(appLocale(), { maximumFractionDigits: 1 })).replace('{lo}', Math.round(w * 1.6)).replace('{hi}', Math.round(w * 2.2))));
-            const kc = h('input', { className: 'input', type: 'number', inputmode: 'numeric', min: '800', max: '6000', placeholder: t('tg_kcal_ph'), style: { marginBottom: '8px' } });
-            if (tg.kcal) kc.value = String(tg.kcal);
+            const [kc, kcNote] = amountInput({ className: 'input', inputmode: 'numeric', placeholder: t('tg_kcal_ph'), value: tg.kcal }, readKcal);
             const pr = h('input', { className: 'input', type: 'number', inputmode: 'numeric', min: '20', max: '400', placeholder: t('tg_protein_ph'), style: { marginBottom: '8px' } });
             if (tg.protein) pr.value = String(tg.protein);
             const nt = h('input', { className: 'input', maxlength: '160', placeholder: t('tg_note_ph'), style: { marginBottom: '12px' } });
             nt.value = tg.note || '';
-            card.append(kc, pr, nt);
+            card.append(h('div', { style: { marginBottom: '8px' } }, kc, kcNote), pr, nt);
             const put = async (targets, msg) => {
                 try { await api('PUT', '/api/routines/' + routine.id, { targets }); ov.remove(); flash(msg); await openStudentDetail(routine.id); }
                 catch (e) { flash('⚠️ ' + e.message, 'var(--red)'); }

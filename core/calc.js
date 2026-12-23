@@ -367,6 +367,12 @@
         return s.charAt(0) === '.' ? '0' + s : s;
     }
 
+    // Montos y calorías: ahí un punto o una coma seguidos de exactamente 3 cifras separan miles
+    // ("15.000" = 15000, "15.000,50" = 15000.5). Los pesos, los km y las medidas van con decimalValue.
+    function amountValue(raw) {
+        return decimalValue(String(raw == null ? '' : raw).replace(/[^\d.,]/g, '').replace(/[.,](?=\d{3}(?!\d))/g, ''));
+    }
+
     // ── Estadísticas: semanas para promediar ───────────────────────────
     // Las del período, pero si la historia empezó después, solo desde la primera actividad:
     // con 10 semanas de uso, "anual" no divide por 52 (daba 4,6 series por semana en vez de 18).
@@ -1391,6 +1397,7 @@
         pushLoad: pushLoad,
         effectiveWeeks: effectiveWeeks,
         decimalText: decimalText,
+        amountValue: amountValue,
         decimalValue: decimalValue,
         convertLoad: convertLoad,
         convertSessionsUnit: convertSessionsUnit,

@@ -231,6 +231,46 @@ await Promise.all([
         ok('lo Libre no se le manda', got.every((s) => s.exercises.every((e) => e.name !== 'Curl con barra')), got);
         ok('sin nada pendiente ni avisos', !(await t.eval(COMMA)).days && !(await t.eval(COMMA)).tell && await t.eval('coachOutbox().length') === 0, await t.eval(COMMA));
         ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('"15.000" en el cobro y en las calorías son quince mil', async (ok) => {
+        const env = makeEnv(), { p, t, shares: [{ id }] } = await makeCoach(b, env, 'Ana', ['Prueba'], [{ name: 'Día A', exercises: [{ name: 'Sentadilla', kind: 'strength', sets: 3, reps: '5', kg: 60 }] }]);
+        // Escribe de a una tecla, como en el teléfono: el campo se limpia mientras se escribe
+        const type = (sel, text) => t.eval(`(()=>{const i=[...document.querySelectorAll(${JSON.stringify(sel)})].find(x=>x.getClientRects().length),V=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');V.set.call(i,'');for(const ch of ${JSON.stringify(text)}){V.set.call(i,V.get.call(i)+ch);i.dispatchEvent(new Event('input',{bubbles:true}))}return V.get.call(i)})()`);
+        const sheet = () => t.text('.rup-sheet'), AMOUNT = '.rup-sheet input', routine = () => t.eval(`(await apiGetRoutine('${id}')).routine`);
+        const closed = () => t.until(`!document.querySelector('.rup-overlay')`, 9000);
+        await t.eval(`switchTab('routines');await openStudentDetail('${id}')`);
+        const save = async (text) => { await t.eval(`window.__saved=0;openBillingSheet(null,async body=>{await api('PUT','/api/routines/${id}',body);window.__saved=1})`); await type(AMOUNT, text); const seen = await sheet(); await t.tap('Guardar', '.rup-sheet button'); await t.until('window.__saved', 9000); return { seen, amount: ((await routine()).billing || {}).amount }; };
+        const got = {}; for (const x of ['15.000', '15000', '15.000,50', '7.500']) got[x] = await save(x);
+        ok('cobro: "15.000", "15000", "15.000,50" y "7.500"', got['15.000'].amount === 15000 && got['15000'].amount === 15000 && got['15.000,50'].amount === 15000.5 && got['7.500'].amount === 7500, got);
+        ok('y antes de guardar muestra cómo quedó leído', got['15.000'].seen.includes('Se va a guardar $15.000 ') && got['15.000,50'].seen.includes('$15.000,50 ') && got['7.500'].seen.includes('$7.500 '), got);
+        await save('15.000,50'); await t.eval(`await openStudentDetail('${id}')`); await t.eval(`[...document.querySelectorAll('#view-routines .card')].find(c=>c.querySelector('a[href*="wa.me"]')&&c.textContent.includes('💵')).querySelectorAll('button')[1].click()`); await sleep(60);
+        ok('al editar aparece el mismo importe', (await sheet()).includes('$15.000,50 '), await sheet());
+        p.log.length = 0; await t.tap('Guardar', '.rup-sheet button');
+        for (let i = 0; i < 300 && !p.log.includes('GET /api/routines/' + id); i++) await sleep(30);   // vuelve a pedir la ficha recién cuando guardó
+        ok('y guardar sin tocarlo no lo cambia', p.log[0] === 'PUT /api/routines/' + id && (await routine()).billing.amount === 15000.5, (await routine()).billing);
+        // Meta de calorías que pone el coach
+        await t.eval(`openTargetsSheet({id:'${id}'},[])`); await type('.rup-sheet input', '1.800');
+        ok('meta del alumno: "1.800" se lee 1800', (await sheet()).includes('Se va a guardar 1.800 kcal'), await sheet());
+        await t.tap('Guardar', '.rup-sheet button'); await closed();   // la hoja se cierra cuando el servidor contesta
+        ok('y se guarda', ((await routine()).targets || {}).kcal === 1800, (await routine()).targets);
+        // Comida a mano y edición de un alimento
+        await t.eval(`document.getElementById('food-add-modal-v2').classList.add('show');setFoodTab('manual');document.getElementById('manual-food-name').value='Locro'`);
+        await type('#manual-food-kcal', '1.250'); await type('#manual-food-protein', '7,5');
+        await t.eval(`[...document.querySelectorAll('#food-tab-content button')].pop().click()`); await sleep(60);
+        const food = await t.eval(`(({kcal,protein})=>({kcal,protein}))(state.customFoods[0]||{})`);
+        ok('comida a mano: "1.250" son 1250 kcal, y los gramos siguen igual ("7,5")', food.kcal === 1250 && food.protein === 7.5, food);
+        await t.eval(`document.querySelectorAll('.show').forEach(x=>x.classList.remove('show'));openFoodEditor({name:'Locro',kcal:52.125,protein:3},{onSave:f=>{window.__f=f}})`);
+        ok('al editar un alimento con más decimales no lo multiplica', await t.eval(`document.querySelector('.fv-modal .food-manual-field input').value`) === '52.13');
+        await type('.fv-modal .food-manual-field input', '1.250'); await t.eval(`[...document.querySelectorAll('.fv-modal button')].find(x=>x.textContent.includes('Guardar')).click()`);
+        ok('y "1.250" son 1250 kcal', (await t.eval(`window.__f||{}`)).kcal === 1250, await t.eval(`window.__f||{}`));
+        // En inglés, la coma es la de miles
+        await t.eval(`state.lang='en';await loadLang('en');openBillingSheet(null,async()=>{})`); await type(AMOUNT, '1,250.75');
+        ok('en inglés, "1,250.75"', (await sheet()).includes('$1,250.75 '), await sheet());
+        // Los pesos no cambian: 72.500 sigue siendo 72,5
+        await t.eval(`document.querySelector('.rup-overlay').remove();const i=h('input',{type:'number',inputmode:'decimal',id:'peso-x'});document.body.appendChild(i)`); await type('#peso-x', '72.500');
+        ok('un peso se lee como siempre: "72.500" es 72,5', parseFloat(await t.eval(`document.getElementById('peso-x').value`)) === 72.5);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
     })
 ]);
 
