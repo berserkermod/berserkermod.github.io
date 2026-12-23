@@ -271,6 +271,7 @@ await Promise.all([
         // Espera solo ese día: lo que quedó de otro sale igual
         await t.eval(NEXT); await t.eval(fill(6, '60', '5')); await t.eval('finishRoutineSession()');
         await t.eval(`saveCoachOutbox(coachOutbox().concat({token:'${token}',payload:{date:${AGO(3)},day_name:'Otro día',exercises:[]}}));__resend()`); await free();
+        await t.until('coachOutbox().length===1');   // la app lo saca de la cola recién después de leer la respuesta
         d = await coachDay(env, token);
         ok('lo de otro día no espera la respuesta', d.length === 2 && d[1].day_name === 'Otro día' && d[0].exercises.length === 2 && await t.eval('coachOutbox().length') === 1, [d, await t.eval('coachOutbox().length')]);
         await t.tap('aparte');
