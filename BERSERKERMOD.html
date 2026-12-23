@@ -8052,11 +8052,13 @@
                     const row = h('div', { className: 'rt-set-row' + (set.done ? ' done' : '') });
                     row.appendChild(h('span', { className: 'rt-set-num' }, (sIdx + 1) + ''));
 
+                    // Hora en que se anotó: con el ✓ o, si no lo usa, al completarla. Corregirla después no la cambia.
+                    const typed = () => { if (!set.at && set.kg !== '' && set.reps !== '') set.at = Date.now(); refreshPlaceholders(); saveRoutineDraft(); };
                     const kgInp = h('input', { type: 'number', inputmode: 'decimal', className: 'input rt-set-inp', value: set.kg });
-                    kgInp.oninput = (e) => { set.kg = e.target.value; refreshPlaceholders(); saveRoutineDraft(); };
+                    kgInp.oninput = (e) => { set.kg = e.target.value; typed(); };
 
                     const repsInp = h('input', { type: 'number', inputmode: 'numeric', className: 'input rt-set-inp', value: set.reps });
-                    repsInp.oninput = (e) => { set.reps = e.target.value; refreshPlaceholders(); saveRoutineDraft(); };
+                    repsInp.oninput = (e) => { set.reps = e.target.value; typed(); };
 
                     // ✓ = serie hecha: completa lo vacío con la referencia y arranca el descanso.
                     const doneBtn = h('button', { className: 'rt-set-check', 'aria-label': t('set_done') }, '✓');
@@ -8067,7 +8069,7 @@
                             if (set.reps === '' && r.reps !== '') { set.reps = String(r.reps); repsInp.value = set.reps; }
                             if (set.kg === '' || set.reps === '') {
                                 (set.kg === '' ? kgInp : repsInp).focus();
-                                flash(t('rt_need_values'), 'var(--orange)');
+                                flash(needValues(), 'var(--orange)');
                                 return;
                             }
                         }
@@ -8075,7 +8077,8 @@
                         row.classList.toggle('done', set.done);
                         refreshPlaceholders();
                         if (set.done) {
-                            if (!rs.startedAt) rs.startedAt = Date.now();
+                            set.at = Date.now();
+                            if (!rs.startedAt) rs.startedAt = set.at;
                             if (linkedNext) {
                                 // Superserie: sin descanso, directo al ejercicio siguiente.
                                 stopRestTimer(); setWorkoutAwake(true);
@@ -8182,12 +8185,21 @@
                 if (!old) goHalfSet();
             });
         }
+        function needValues() { return t('rt_need_values').replaceAll('kg', state.unit); }   // "Anotá kg y reps", o lbs
         function goHalfSet() {
             viewLiveSession(); renderRoutines();
             const row = [...document.querySelectorAll('#view-routines .rt-set-row')].find(r => { const [k, p] = r.querySelectorAll('input'); return (k.value === '') !== (p.value === ''); });
             if (!row) return;
             row.scrollIntoView({ block: 'center' });
             [...row.querySelectorAll('input')].find(i => i.value === '').focus();
+        }
+        // Duración (hasta 4 horas) y gasto estimado de un entreno de fuerza. El gasto es informativo, no va al
+        // balance, y sale solo de una duración medida: si no se sabe, o pasaron más de 4 horas, no se inventa.
+        function timeWorkout(sess, start, sets, unknown) {
+            const mins = workedMinutes(start, sets);
+            sess.duration = mins >= 1 ? Math.min(mins, 240) : unknown;
+            const est = mins >= 1 && mins <= 240 ? strengthKcal(mins, state.user && state.user.weight) : null;
+            if (est) sess.kcalEst = est.kcal;
         }
         function finishRoutineSession(skipHalf) {
             if (!state.routineSession.date) return;
@@ -8211,7 +8223,7 @@
             // Cardio de la rutina (minutos y km anotados): va al registro de cardio, suma a la meta y al balance
             const cardioDone = routineCardioSessions(rs);
             if (validSets === 0 && !cardioDone.length) {
-                flash(t(half ? 'rt_need_values' : 'routines_no_series'), 'var(--orange)');
+                flash(half ? needValues() : t('routines_no_series'), 'var(--orange)');
                 if (half && rs.date === todayStr()) goHalfSet();
                 return;
             }
@@ -8231,17 +8243,14 @@
                 return;
             }
 
-            // Duración real si se fue tildando en vivo; si se cargó todo al final, 60 min como antes.
-            const mins = rs.startedAt ? Math.round((Date.now() - rs.startedAt) / 60000) : 0;
             const sess = {
                 id: Date.now(),
                 date: rs.date,
                 day: rs.dayName || DAYS[0],
-                exercises: exData,
-                duration: mins >= 1 ? Math.min(mins, 240) : 60
+                exercises: exData
             };
-            // Gasto estimado (informativo, no va al balance) solo con la duración medida
-            if (mins >= 1) { const est = strengthKcal(sess.duration, state.user && state.user.weight); if (est) sess.kcalEst = est.kcal; }
+            // Duración real si se fue tildando en vivo; si se cargó todo al final, 60 min como antes.
+            timeWorkout(sess, rs.startedAt, Object.values(rs.exercises).flat().filter(isFull), 60);
             if (coachR) sess.coachRef = coachRefOf(coachR);   // para saber qué le toca ver a cada coach
             advanceAfterSession(rs);
             state.routineSession = {};
@@ -9047,9 +9056,9 @@
         function addSet() {
             const kg = parseFloat($('inp-kg').value), reps = parseInt($('inp-reps').value), rirN = parseInt($('inp-rir').value);
             if (!state.selEx) { flash(t('train_err_ex'), 'var(--red)'); return; }
-            if (!(kg >= 0) || !reps) { $(kg >= 0 ? 'inp-reps' : 'inp-kg').focus(); flash(t('rt_need_values'), 'var(--orange)'); return; }   // 0 kg = con tu peso
+            if (!(kg >= 0) || !reps) { $(kg >= 0 ? 'inp-reps' : 'inp-kg').focus(); flash(needValues(), 'var(--orange)'); return; }   // 0 kg = con tu peso
             if (!state.sessionStart) { state.sessionStart = Date.now(); state.sessionDate = todayStr(); }
-            const set = { kg, unit: state.unit, reps };
+            const set = { kg, unit: state.unit, reps, at: Date.now() };   // at: para la duración, no va al historial
             if (rirN >= 0) set.rir = rirN;   // vacío = sin dato (antes se guardaba 0, que es "al fallo")
             const idx = state.sessionSets.findIndex(e => e.exercise === state.selEx);
             if (idx >= 0) state.sessionSets[idx].sets.push(set);
@@ -9062,9 +9071,8 @@
 
         function finishSession() {
             if (!state.sessionSets.length) return;
-            const dur = state.sessionStart ? Math.round((Date.now() - state.sessionStart) / 60000) : 0;
-            const sess = { id: Date.now(), date: state.sessionDate || todayStr(), day: state.selDay, duration: dur, exercises: JSON.parse(JSON.stringify(state.sessionSets)) };
-            if (dur >= 1) { const est = strengthKcal(Math.min(dur, 240), state.user && state.user.weight); if (est) sess.kcalEst = est.kcal; }
+            const sess = { id: Date.now(), date: state.sessionDate || todayStr(), day: state.selDay, exercises: state.sessionSets.map(e => ({ ...e, sets: e.sets.map(({ at, ...s }) => s) })) };
+            timeWorkout(sess, state.sessionStart, state.sessionSets.flatMap(e => e.sets), 0);
             state.sessionSets = []; state.sessionStart = null; state.sessionDate = null; stopRestTimer(); setWorkoutAwake(false);
             saveWorkoutSession(sess, (saved, merged) => {
                 if (merged) {
@@ -9072,7 +9080,7 @@
                 } else {
                     const prs = checkPRs(sess);
                     if (prs.length) flash(t('train_pr') + ' ' + prs[0], 'var(--orange)');
-                    else flash(t('train_sess_saved') + ' · ' + dur + 'min', 'var(--accent)');
+                    else flash(t('train_sess_saved') + (sess.duration ? ' · ' + sess.duration + 'min' : ''), 'var(--accent)');
                 }
                 openShareModal(saved);
             }, clearTrainDraft);
@@ -9940,7 +9948,7 @@
             [
                 { l: t('share_sum_volume'), v: fmt(Math.round(totalVol)) + ' ' + state.unit },
                 { l: t('share_sum_sets'), v: String(totalSets) },
-                { l: t('share_sum_duration'), v: session.duration + ' min' }
+                { l: t('share_sum_duration'), v: session.duration > 0 ? session.duration + ' min' : '—' }
             ].forEach((s, i) => {
                 const cx = PAD + i * (cW + cGap);
                 rr(cx, statsTop, cW, cH, 20);
@@ -11654,15 +11662,16 @@
                     const row = h('div', { style: { display: 'flex', gap: '8px', marginBottom: '6px', alignItems: 'center' } });
                     row.appendChild(h('span', { style: { width: '20px', fontSize: '11px', color: 'var(--text3)', textAlign: 'center' } }, (sIdx + 1) + ''));
 
-                    const ki = h('input', { type: 'number', inputmode: 'decimal', className: 'input', value: set.kg, style: { padding: '6px', flex: 1, textAlign: 'center', fontSize: '14px', fontWeight: 700 }, oninput: e => set.kg = parseFloat(e.target.value) || 0 });
-                    const ri = h('input', { type: 'number', inputmode: 'numeric', className: 'input', value: set.reps, style: { padding: '6px', flex: 1, textAlign: 'center', fontSize: '14px', fontWeight: 700 }, oninput: e => set.reps = parseInt(e.target.value) || 0 });
+                    const ki = h('input', { type: 'number', inputmode: 'decimal', className: 'input', value: set.kg, style: { padding: '6px', flex: 1, textAlign: 'center', fontSize: '14px', fontWeight: 700 }, oninput: e => { const n = parseFloat(e.target.value); set.kg = isNaN(n) ? '' : n; } });
+                    const ri = h('input', { type: 'number', inputmode: 'numeric', className: 'input', value: set.reps, style: { padding: '6px', flex: 1, textAlign: 'center', fontSize: '14px', fontWeight: 700 }, oninput: e => { const n = parseInt(e.target.value); set.reps = isNaN(n) ? '' : n; } });
 
-                    row.appendChild(ki); row.appendChild(h('span', { style: { fontSize: '10px', color: 'var(--text3)' } }, 'kg'));
+                    row.appendChild(ki); row.appendChild(h('span', { style: { fontSize: '10px', color: 'var(--text3)' } }, state.unit));
                     row.appendChild(ri); row.appendChild(h('span', { style: { fontSize: '10px', color: 'var(--text3)' } }, 'reps'));
 
                     const del = h('button', {
                         style: { color: 'var(--red)', padding: '4px', fontSize: '14px' }, onclick: () => {
                             ex.sets.splice(sIdx, 1);
+                            let at = 0; if (ex.parts) ex.parts = ex.parts.map(n => { at += n; return sIdx >= at - n && sIdx < at ? n - 1 : n; });   // era de esa tarjeta
                             if (ex.sets.length === 0) sess.exercises.splice(exIdx, 1);
                             renderStats();
                         }
@@ -11684,6 +11693,9 @@
 
             act.appendChild(h('button', {
                 className: 'btn btn-primary', style: { flex: 2 }, onclick: () => {
+                    // Un campo vacío no es un 0: se pide el dato y no se guarda nada
+                    const hole = [...card.querySelectorAll('input')].find(i => isNaN(parseFloat(i.value)));
+                    if (hole) { hole.focus(); flash(needValues(), 'var(--orange)'); return; }
                     const idx = state.sessions.findIndex(s => s.id === sess.id);
                     if (idx >= 0) {
                         state.sessions[idx] = sess;

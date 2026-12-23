@@ -25,6 +25,13 @@ const lift = (name, sets, reps) => ({ name, kind: 'strength', sets, reps }), tre
 // Lo que se ve en cada tarjeta de Rutinas: "Press de banca: 70x5 70x5 x" (en el cardio, minutos x km)
 const cards = (t) => t.eval(`[...document.querySelectorAll('#view-routines .rt-ex-card')].map(c=>c.querySelector('p').textContent+': '+[...c.querySelectorAll('.rt-set-row')].map(r=>[...r.querySelectorAll('input')].map(i=>Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').get.call(i)).join('x')).join(' '))`);
 const writeCard = (t, i, rows) => t.eval(`(()=>{const c=[...document.querySelectorAll('#view-routines .rt-ex-card')][${i}];${JSON.stringify(rows)}.forEach((v,r)=>[...c.querySelectorAll('.rt-set-row')[r].querySelectorAll('input')].forEach((e,k)=>{e.value=String(v[k]);e.dispatchEvent(new Event('input',{bubbles:true}))}))})()`);
+// La hora de la página la maneja la prueba: minutos desde que empezó. Recargar la borra: se pone de nuevo.
+const T0 = Date.now(), at = (t, min) => t.eval(`window.__now=${T0 + min * 6e4};Date.now=()=>window.__now`);
+const tick = (t, i, r) => t.eval(`[...document.querySelectorAll('#view-routines .rt-ex-card')][${i}].querySelectorAll('.rt-set-check')[${r}].click();stopRestTimer()`);
+const free = (t, kg, reps) => t.eval(`state.selEx='Press de banca';renderTrain();document.getElementById('inp-kg').value='${kg}';document.getElementById('inp-reps').value='${reps}';addSet();stopRestTimer()`);
+const last = async (t) => { const x = (await t.eval(SESSIONS))[0]; return { min: x.duration, kcal: x.kcalEst || 0, sets: x.exercises.map((e) => e.sets.map((k) => k.kg + 'x' + k.reps).join(' ')).join(' | '), raw: JSON.stringify(x) }; };
+const myPlan = (t, ...ex) => t.eval(put('bm-routines', [{ name: 'Mía', plan: [{ name: 'Día A', exercises: ex }] }]));
+const openMine = (t) => t.eval(`switchTab('routines');(()=>{const s=document.querySelector('#view-routines select');if(s&&s.value!=='1'){s.value='1';s.dispatchEvent(new Event('change',{bubbles:true}))}})()`);
 async function badPhone(sessions = BAD, opts = {}) {
     const { p, t } = await ready(b, { env: makeEnv(), locale: DOT, ...opts }, 0);
     await t.eval(put('bm-sessions', sessions)); await t.go();
@@ -338,6 +345,71 @@ await Promise.all([
         ok('abrirlo no cambia lo guardado', x.same && y.same);
         ok('y al terminar no falta ninguna serie', x.saved === 'Press de banca 70x5 70x5' && y.saved === 'Press de banca 70x5 70x5 50x12 50x12', [x.saved, y.saved]);
         ok('sin errores en la página', !x.errors.length && !y.errors.length, [x.errors, y.errors]);
+    }),
+
+    group('Duración en Rutina: hasta la última serie anotada, aunque se finalice horas después', async (ok) => {
+        const phone = async () => { const { t } = await ready(b, { env: makeEnv() }, 0); await myPlan(t, lift('Press de banca', 3, '5'), lift('Remo con barra', 2, '8')); await t.go(); await openMine(t); return t; };
+        const late = async () => {   // 50 minutos de entreno; se cierra la app y se termina 13 horas después
+            const t = await phone(); await at(t, 0); await writeCard(t, 0, [[70, 5]]); await tick(t, 0, 0);
+            await at(t, 20); await writeCard(t, 0, [[70, 5], [70, 5]]); await tick(t, 0, 1);
+            await at(t, 50); await writeCard(t, 1, [[60, 8]]);   // la última la escribe y no toca el ✓
+            await t.go(); await at(t, 13 * 60); await openMine(t); await writeCard(t, 1, [['', 8]]); await writeCard(t, 1, [[62.5, 8]]);   // y corrige un número
+            await t.eval(`finishRoutineSession()`); return { ...await last(t), e: t.errors };
+        };
+        const long = async () => { const t = await phone(); await at(t, 0); await writeCard(t, 0, [[70, 5]]); await tick(t, 0, 0); await at(t, 300); await writeCard(t, 0, [[70, 5], [70, 5]]); await tick(t, 0, 1); await at(t, 301); await t.eval(`finishRoutineSession()`); return last(t); };
+        const once = async () => { const t = await phone(); await at(t, 0); await writeCard(t, 0, [[70, 5], [70, 5], [70, 5]]); for (const i of [0, 1, 2]) await tick(t, 0, i); await at(t, 9); await t.eval(`finishRoutineSession()`); return last(t); };
+        const [a, z, o] = await Promise.all([late(), long(), once()]);
+        ok('50 minutos, no 13 horas', a.min === 50, a);
+        ok('las calorías también son de 50 minutos', a.kcal === 250, a.kcal);
+        ok('con todo lo anotado', a.sets === '70x5 70x5 | 62.5x8', a.sets);
+        ok('la hora de cada serie no queda en el historial', !a.raw.includes('"at"'), a.raw);
+        ok('si pasaron más de 4 horas no se sabe cuánto entrenó: sin calorías', z.min === 240 && z.kcal === 0, z);
+        ok('y si cargó todo junto, tampoco', o.min === 60 && o.kcal === 0, o);
+        ok('sin errores en la página', !a.e.length, a.e);
+    }),
+
+    group('Duración en Libre, y en un entreno a medio hacer de la versión anterior', async (ok) => {
+        const phone = async () => (await ready(b, { env: makeEnv() }, 0)).t;
+        const late = async () => {
+            const t = await phone(); await t.eval(`switchTab('train')`); await at(t, 0); await free(t, 70, 5); await at(t, 50); await free(t, 72.5, 5);
+            await at(t, 90); await free(t, 99, 9); await t.eval(`[...document.querySelectorAll('#view-train .set-del')].pop().click()`);   // una de más, que borra
+            await t.go(); await at(t, 13 * 60); await t.until(`document.body.innerText.includes('Guardar sesión')`); await t.tap('Guardar sesión'); await t.until(`${SESSIONS}.length===1`); return { ...await last(t), e: t.errors };
+        };
+        const old = async (key, draft, finish) => {
+            const t = await phone(); await t.eval(`(()=>{const d=${JSON.stringify(draft)};d.date=d.sessionDate=todayStr();localStorage.setItem('${key}',JSON.stringify(d))})()`);
+            await t.go(); await at(t, 0); await t.eval(finish); await sleep(50); return { ...await last(t), text: await t.text(), e: t.errors };
+        };
+        const start = T0 - 13 * 36e5, sets = [{ kg: '70', reps: '5' }, { kg: '70', reps: '5' }];
+        const [a, x, y] = await Promise.all([late(),
+            old('bm-routine-draft', { dayIdx: 0, plan: '', planKey: 'rec', dayName: 'Día A', startedAt: start, exercises: { 'Press de banca': sets.map((s) => ({ ...s, done: true })) } }, `finishRoutineSession()`),
+            old('bm-train-draft', { sessionStart: start, selDay: 'Push', sessionSets: [{ exercise: 'Press de banca', sets: sets.map(() => ({ kg: 70, unit: 'kg', reps: 5 })) }] }, `finishSession()`)]);
+        ok('Libre: 50 minutos y sus calorías, aunque termine 13 horas después', a.min === 50 && a.kcal === 250, a);
+        ok('una serie borrada no estira la duración', a.sets === '70x5 72.5x5', a.sets);
+        ok('la hora de cada serie no queda en el historial', !a.raw.includes('"at"'), a.raw);
+        ok('Rutina de la versión anterior: no se sabe cuándo terminó, sin calorías', x.min === 60 && x.kcal === 0 && x.sets === '70x5 70x5', x);
+        ok('Libre de la versión anterior: igual, y no dice "0min"', !y.min && y.kcal === 0 && y.sets === '70x5 70x5' && !/\b0 ?min/.test(y.text), y);
+        ok('sin errores en la página', !a.e.length && !x.e.length && !y.e.length, [a.e, x.e, y.e]);
+    }),
+
+    group('Editar una sesión: en la unidad de la app y sin guardar campos vacíos', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }, 0), two = session(7, 3, { 'Press de banca': [60, 62.5, 40, 40], Fondos: [0] }); two.exercises[0].parts = [2, 2];
+        await t.eval(put('bm-sessions', [two])); await t.go(); await t.eval(`setTrainingUnit('lbs');switchTab('stats')`);
+        const raw = `localStorage.getItem('bm-sessions')`, before = await t.eval(raw), edit = () => t.tap('Editar', '#view-stats button'), save = () => t.tap('Guardar', '#view-stats button');
+        const set = (i, v) => t.eval(`(()=>{const e=[...document.querySelectorAll('#view-stats .card input')][${i}];e.value='${v}';e.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+        await edit(); const units = await t.eval(`[...document.querySelectorAll('#view-stats .card span')].map(x=>x.textContent).filter(x=>/^(kg|lbs)$/.test(x)).join(' ')`);
+        ok('con la app en libras dice lbs', units === 'lbs lbs lbs lbs lbs', units);
+        await set(0, ''); await save(); await sleep(50);
+        ok('con un peso vacío no guarda', await t.eval(raw) === before);
+        ok('lo pide, en libras, y lleva a ese campo', (await t.text()).includes('Anotá lbs y reps') && await t.eval(`document.activeElement===document.querySelector('#view-stats .card input')`), await t.eval(`document.activeElement.outerHTML.slice(0,200)`));
+        await set(0, '135'); await set(3, ''); await save(); await sleep(50);
+        ok('con las reps vacías, tampoco', await t.eval(raw) === before);
+        await set(3, '6'); await t.eval(`[...document.querySelectorAll('#view-stats .card button')].filter(x=>x.textContent==='✖')[2].click()`); await save(); await sleep(50);
+        const now = (await t.eval(SESSIONS))[0].exercises;
+        ok('completo, guarda lo que se escribió y el 0 de los ejercicios con tu peso', now[0].sets.map((x) => x.kg + 'x' + x.reps).join(' ') === '135x5 138x6 88x5' && now[1].sets[0].kg === 0, now);
+        ok('borrar una serie de un ejercicio repetido no corre las de la otra tarjeta', (now[0].parts || []).join() === '2,1', now[0].parts);
+        await t.eval(`setTrainingUnit('kg')`); const kg = (await t.eval(SESSIONS))[0].exercises[0].sets.map((x) => x.kg).join(' ');
+        ok('y al volver a kilos no reaparece el peso viejo', kg === '61.25 62.5 40', kg);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
     })
 ]);
 

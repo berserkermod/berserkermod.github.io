@@ -127,6 +127,14 @@
         return { kcal: r10(3.75 * kg * hours), low: r10(2.5 * kg * hours), high: r10(5 * kg * hours) };
     }
 
+    // Minutos de un entreno: del comienzo a la última serie anotada (`at`), aunque se termine horas
+    // después. 0 = no se sabe: ninguna serie tiene la hora, o se cargó todo junto.
+    function workedMinutes(start, sets) {
+        var end = 0;
+        (sets || []).forEach(function (s) { if (s && s.at > end) end = s.at; });
+        return start > 0 && end > start ? Math.round((end - start) / 60000) : 0;
+    }
+
     // Discos por lado para armar `total` con una barra de `bar`, usando los discos
     // disponibles de mayor a menor. Devuelve { perSide: [25, 10, 2.5], rest } donde
     // rest es lo que no se pudo armar con esos discos (0 si cierra justo).
@@ -1413,6 +1421,7 @@
         calcDailyBalance: calcDailyBalance,
         calc1RM: calc1RM,
         cardioKcal: cardioKcal,
-        strengthKcal: strengthKcal
+        strengthKcal: strengthKcal,
+        workedMinutes: workedMinutes
     };
 });

@@ -81,6 +81,10 @@ console.log('\ncardioKcal ((MET × intensidad − 1) × peso × horas: calorías
     ok('pesas 45 min 62 kg → redondeado de a 10', strengthKcal(45, 62).kcal === 170, strengthKcal(45, 62));
     ok('pesas sin duración o sin peso → null', strengthKcal(0, 80) === null && strengthKcal(60, 0) === null && strengthKcal() === null);
     ok('args faltantes → 0 (sin crash)', cardioKcal() === 0);
+    const wm = calc.workedMinutes, t0 = 1.8e12, m = 6e4;
+    ok('duración: del comienzo a la última serie anotada, en cualquier orden', wm(t0, [{ at: t0 }, { at: t0 + 50 * m }, { at: t0 + 20 * m }]) === 50);
+    ok('duración: las series sin hora no molestan', wm(t0, [{ kg: 70 }, { at: t0 + 30 * m }, null]) === 30);
+    ok('duración: sin saber cuándo empezó o terminó → 0', wm(t0, [{ kg: 70 }]) === 0 && wm(null, [{ at: t0 }]) === 0 && wm(t0, []) === 0 && wm(t0) === 0 && wm(t0, [{ at: t0 - m }]) === 0);
 }
 
 console.log('\nformatPortion (unidad natural)');
