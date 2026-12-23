@@ -4,6 +4,7 @@
 //
 // Sin dependencias: habla con Chrome por su protocolo (WebSocket de Node). Usa el Chrome instalado;
 // si está en otro lado, poner la ruta en CHROME_PATH. Los datos y las claves de acá son inventados.
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
@@ -36,6 +37,7 @@ export async function call(env, method, p, body, headers = {}) {
 }
 
 // ── Chrome ──
+const groupPhones = new AsyncLocalStorage();   // lo que abrió cada grupo de pruebas, para cerrarlo cuando termina
 function chromePath() {
     const pf = [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean);
     return [process.env.CHROME_PATH, ...pf.map((d) => path.join(d, 'Google', 'Chrome', 'Application', 'chrome.exe')),
@@ -76,7 +78,7 @@ export async function browser({ lang = 'es-AR' } = {}) {
     const wsUrl = await new Promise((res, rej) => {
         let out = '';
         proc.stderr.on('data', (d) => { out += d; const m = out.match(/DevTools listening on (ws:\S+)/); if (m) res(m[1]); });
-        setTimeout(() => rej(new Error('Chrome no arrancó: ' + out.slice(-300))), 20000).unref();
+        setTimeout(() => rej(new Error('Chrome no arrancó: ' + out.slice(-300))), 60000).unref();   // en frío, con el disco ocupado, pasa los 20 s
     });
     const ws = new WebSocket(wsUrl);
     await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
@@ -88,6 +90,8 @@ export async function browser({ lang = 'es-AR' } = {}) {
     // en CI mandaría el de esa máquina.
     async function phone({ env, width = Number(process.env.BM_W) || 390, height = 844, net = { on: true }, onApi, ua, locale = lang } = {}) {
         const { browserContextId } = await c.send('Target.createBrowserContext', { disposeOnDetach: true });
+        const mine = groupPhones.getStore();
+        if (mine) mine.push(() => c.send('Target.disposeBrowserContext', { browserContextId }).catch(() => { }));
         const ph = { env, net, log: [] };   // log = pedidos al Worker, "MÉTODO /ruta"
         ph.tab = async () => {
             const { targetId } = await c.send('Target.createTarget', { url: 'about:blank', browserContextId });
@@ -198,7 +202,10 @@ export function suite(title) {
         if (process.env.BM_SOLO && !name.includes(process.env.BM_SOLO)) return;
         if (free > 0) free--; else await new Promise((r) => queue.push(r));
         const lines = [], ok = (what, cond, extra) => { if (cond) pass++; else fail++; lines.push((cond ? '  ✓ ' : '  ✗ ') + what + (cond || extra === undefined ? '' : '  → ' + JSON.stringify(extra).slice(0, 500))); };
-        try { await fn(ok); } catch (e) { ok(name + ': terminó sin errores', false, e.message); }
+        const open = [];
+        try { await groupPhones.run(open, () => fn(ok)); } catch (e) { ok(name + ': terminó sin errores', false, e.message); }
+        // Sus pestañas se cierran: si quedaban todas hasta el final, se acababa la memoria y las que seguían no cargaban
+        await Promise.race([Promise.all(open.map((close) => close())), sleep(5000)]);
         if (queue.length) queue.shift()(); else free++;
         console.log('· ' + name + '\n' + lines.join('\n'));
     };
