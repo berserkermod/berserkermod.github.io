@@ -732,6 +732,65 @@ console.log('Volver a lo guardado sin cambiar de objeto (A-8)');
     const any = (d) => { const k = rnd(d > 2 ? 4 : 7); return k === 0 ? rnd(5) : k === 1 ? 'abc'[rnd(3)] : k === 2 ? null : k === 3 ? rnd(2) > 0 : k < 6 ? Object.fromEntries(Array.from({ length: rnd(4) }, () => [['id', 'a', 'b', 'kg'][rnd(4)], any(d + 1)])) : Array.from({ length: rnd(4) }, () => any(d + 1)); };
     for (let i = 0; i < 4000; i++) { const x = any(0), y = any(0), want = J(y); if (J(graft(x, y)) !== want) bad++; }
     ok('4.000 casos al azar: queda igual que lo guardado', bad === 0, bad);
+    const live = { P: [{ kg: '80', reps: '' }, { kg: '', reps: '' }] }, set0 = live.P[0];
+    graft(live, { P: [{ kg: '80', reps: '8' }, { kg: '82', reps: '' }] }, true);
+    ok('por posición: la serie que está en pantalla sigue siendo la misma aunque cambie', live.P[0] === set0 && set0.reps === '8' && live.P[1].kg === '82', live);
+}
+
+console.log('La app abierta en dos lados: unir en vez de pisar (A-3)');
+{
+    const { mergeList, merge3, listKeys, graft } = calc, J = JSON.stringify, no = () => false, yes = () => true;
+    const S = (...l) => l.map(x => { const [id, v] = String(x).split(':'); return v ? { id: +id, v } : { id: +id }; });   // '3:a' = id 3, contenido a
+    const show = (l) => l.map(x => x.id + (x.v ? ':' + x.v : '')).join(' '), L = (b, m, d, g = no, key) => show(mergeList(S(...b), S(...m), S(...d), key, g));
+    ok('lo agregado en los dos lados queda, lo último primero', L([1], [3, 1], [2, 1]) === '3 2 1' && L([1], [2, 1], [3, 1]) === '3 2 1', [L([1], [3, 1], [2, 1]), L([1], [2, 1], [3, 1])]);
+    ok('lo que agregué va antes de lo que le seguía', L([5, 1], [5, 3, 1], [5, 4, 1]) === '5 4 3 1', L([5, 1], [5, 3, 1], [5, 4, 1]));
+    ok('lo que borré acá no vuelve', L([2, 1], [1], [3, 2, 1]) === '3 1');
+    ok('lo que borró la otra copia se va', L([2, 1], [2, 1], [1], yes) === '1');
+    ok('si no lo borró a propósito (lo pisó una versión anterior) se conserva', L([2, 1], [2, 1], [1]) === '2 1');
+    ok('lo borrado a propósito no vuelve porque la versión anterior lo reponga', L([1], [1], [2, 1], yes) === '1');
+    ok('cada copia corrigió uno distinto: quedan los dos', L([2, 1], ['2:a', 1], [2, '1:b']) === '2:a 1:b');
+    ok('las dos corrigieron el mismo: queda lo último', L([1], ['1:a'], ['1:b']) === '1:a');
+    ok('corregido acá después de que la otra lo borrara: queda lo corregido', L([2, 1], ['2:a', 1], [1], yes) === '2:a 1');
+    ok('un id repetido no se pierde ni se confunde', L([1, 1], [2, 1, 1], [1, 1]) === '2 1 1' && L(['1:a', '1:b'], ['1:b'], ['1:a', '1:b']) === '1:b');
+    const N = (...l) => l.map(x => { const [n, v] = x.split(':'); return { n, v }; }), nl = (l) => l.map(x => x.n + ':' + x.v).join(' ');
+    ok('dos rutinas nuevas con el mismo nombre: quedan las dos', nl(mergeList([], N('A:1'), N('A:2'), (x) => '~' + x.n, no)) === 'A:2 A:1', nl(mergeList([], N('A:1'), N('A:2'), (x) => '~' + x.n, no)));
+    ok('una plantilla guardada en los dos lados con el mismo nombre: una sola, la última', nl(mergeList([], N('A:1'), N('A:2'), (x) => '=' + x.n, no)) === 'A:1');
+    ok('un nombre que se borró se puede volver a usar', nl(mergeList([], [], N('A:2'), (x) => '=' + x.n, yes)) === 'A:2' && J(mergeList([], [], ['Press'], undefined, yes)) === '["Press"]');
+    ok('sin id (favoritos): se suman y se sacan', J(mergeList(['a', 'b'], ['b', 'c'], ['a', 'b', 'd'], undefined, yes)) === '["b","d","c"]', mergeList(['a', 'b'], ['b', 'c'], ['a', 'b', 'd'], undefined, yes));
+
+    ok('perfil: cada copia cambió un campo', J(merge3({ w: 80, g: 'x' }, { w: 82, g: 'x' }, { w: 80, g: 'y', n: 1 })) === '{"w":82,"g":"y","n":1}');
+    ok('perfil: el mismo campo, queda lo último; una lista vale entera', J(merge3({ w: 80, p: [1, 2] }, { w: 82, p: [1, 3] }, { w: 81, p: [1, 2, 4] })) === '{"w":82,"p":[1,3]}');
+    ok('perfil: un campo que saqué no vuelve, y uno que sacó la otra se va', J(merge3({ a: 1, b: 2, c: 3 }, { b: 2, c: 3 }, { a: 1, c: 3 })) === '{"c":3}', merge3({ a: 1, b: 2, c: 3 }, { b: 2, c: 3 }, { a: 1, c: 3 }));
+    const set = (kg = '', reps = '', done) => done ? { kg, reps, done } : { kg, reps }, blank = [set(), set(), set()];
+    ok('entreno: series anotadas en las dos copias', J(merge3(blank, [set('80', '8', true), set(), set()], [set(), set('82', '7'), set()], true)) === J([set('80', '8', true), set('82', '7'), set()]));
+    ok('entreno: kilos en una y reps en la otra, en la misma serie', J(merge3(blank, [set('80'), set(), set()], [set('', '8'), set(), set()], true)[0]) === J(set('80', '8')));
+    ok('entreno: sin saber cómo estaba antes, un campo vacío no tapa lo anotado', J(merge3(undefined, [set(), set('90', '5')], [set('80', '8'), set()], true)) === J([set('80', '8'), set('90', '5')]));
+    ok('entreno: lo que borré acá queda vacío; lo que vació una versión anterior, no', J(merge3([set('80', '8')], [set('', '8')], [set('80', '8')], true)[0]) === J(set('', '8'))
+        && J(merge3([set('80', '8')], [set('80', '8')], [set()], true, true)[0]) === J(set('80', '8')) && J(merge3([set('80', '8')], [set('80', '8')], [set('85', '8')], true, true)[0]) === J(set('85', '8')));
+
+    // Dos copias con acciones al azar, cada una con lo que leyó la última vez, contra una sola lista que las recibe en
+    // orden: tiene que quedar lo mismo. Cada acción guarda como la app: marca lo borrado, une y escribe.
+    let seed = 11, bad = 0, shape = 0; const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let round = 0; round < 1500; round++) {
+        let disk = '[]', id = 0, plain = []; const gone = {}, one = () => ({ seen: '[]', list: [], ids: [], undo: null }), copies = [one(), one(), one()];
+        const pull = (c) => { if (c.seen === disk) return; c.list = graft(c.list, JSON.parse(J(mergeList(JSON.parse(c.seen), c.list, JSON.parse(disk), undefined, (k) => k in gone)))); c.seen = disk; c.ids = listKeys(JSON.parse(disk)); };
+        for (let step = 0; step < 14; step++) {
+            const c = copies[rnd(3)], act = rnd(6), i = c.list.length ? rnd(c.list.length) : -1, x = c.list[i], at = plain.findIndex(p => x && p.id === x.id);
+            if (act === 0) { pull(c); continue; }   // volvió a la app: relee
+            if (act === 1 || i < 0) { const n = { id: ++id }; c.list.unshift(n); plain.unshift({ ...n }); }
+            else if (act === 2) { c.undo = c.list.splice(i, 1)[0]; if (at >= 0) plain.splice(at, 1); }
+            else if (act === 3 && c.undo && !c.list.some(y => y.id === c.undo.id)) { c.list.unshift(c.undo); const p = plain.findIndex(y => y.id === c.undo.id); if (p < 0) plain.unshift({ ...c.undo }); c.undo = null; if (p >= 0) plain[p] = JSON.parse(J(c.list[0])); }
+            else { x.v = round + '.' + step; if (at >= 0) plain[at] = { ...x }; else plain.unshift({ ...x }); }   // corregirlo después de que la otra lo borró lo trae de vuelta
+            const now = listKeys(c.list);
+            c.ids.filter(k => !now.includes(k)).forEach(k => { gone[k] = 1; });
+            pull(c); disk = c.seen = J(c.list); c.ids = listKeys(c.list); c.ids.forEach(k => { delete gone[k]; });
+        }
+        copies.forEach(pull);
+        const sort = (l) => J(l.map(x => J(x)).sort());
+        if (copies.some(c => sort(c.list) !== sort(plain)) || sort(JSON.parse(disk)) !== sort(plain)) { bad++; if (bad < 3) console.log('     ', J(plain), disk); }
+        if (copies.some(c => J(c.list) !== disk)) shape++;
+    }
+    ok('1.500 tandas de acciones al azar en tres copias: nada se pierde, se repite ni vuelve', bad === 0 && shape === 0, { bad, shape });
 }
 
 console.log('\n=== ' + pass + ' passed, ' + fail + ' failed ===\n');

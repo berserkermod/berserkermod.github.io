@@ -21,7 +21,7 @@ const ROOM = `localStorage.removeItem('relleno')`;
 const NOTICE = 'No se pudo guardar';
 // Los avisos cortos que muestra la app y el archivo que baja quedan anotados para mirarlos
 const WATCH = `window.__said=[];window.__copy=null;{const _f=flash;flash=function(m){__said.push(m);return _f.apply(this,arguments)}}URL.createObjectURL=(x)=>{__copy=x;return 'blob:prueba'}`;
-const DATA = `(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('bm-')&&k!=='bm-last-backup')o[k]=localStorage.getItem(k)}return o})()`;
+const DATA = `(()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('bm-')&&k!=='bm-last-backup')o[k]=localStorage.getItem(k).replace(/"savedAt":\\d+/,'')}return o})()`;   // sin la hora en que se guardó el borrador
 const diff = (a, z) => Object.keys({ ...a, ...z }).filter((k) => a[k] !== z[k]);
 const notice = async (t) => (await t.text('.bm-confirm')).includes(NOTICE);
 const close = (t) => t.eval(`[...document.querySelectorAll('.bm-confirm')].forEach(x=>x.click())`);   // tocar afuera
@@ -43,7 +43,7 @@ await Promise.all([
         await close(t); await t.eval(fill(6, '82,5'));
         ok('una sola vez, no por cada número', !(await notice(t)));
         await t.tap('FINALIZAR'); await sleep(100);
-        ok('terminar no dice "guardado" ni abre la tarjeta para compartir', (await said(t, /guardad/i)).length === 0 && await t.eval(`!document.querySelector('#share-modal.show')`), await t.eval('__said'));
+        ok('terminar no dice "guardado" ni abre la tarjeta para compartir', (await said(t, /guardad/i)).length === 0 && await t.eval(`$('share-modal').style.display!=='flex'`), await t.eval('__said'));
         ok('avisa que no se pudo', await notice(t));
         ok('las 6 series siguen en pantalla', await t.eval(ON_SCREEN) === 6, await t.eval(ON_SCREEN));
         ok('el borrador y todo lo demás quedan como estaban', diff(before, await t.eval(DATA)).length === 0, diff(before, await t.eval(DATA)));
@@ -66,7 +66,7 @@ await Promise.all([
         await close(t); await t.eval(ROOM); await t.eval('finishRoutineSession()'); await sleep(100);
         ok('con lugar: un entreno y un cardio', (await read(t, 'bm-sessions')).length === n0 + 1 && (await read(t, 'bm-cardio')).length === 1);
         // Un día de solo cardio
-        await t.eval(`document.querySelectorAll('[id$=modal]').forEach(x=>x.classList.remove('show'));${ROUTINES};state.routineSession.cardio={'Remo':{min:'15',km:'2',sport:'rowing'}};saveRoutineDraft()`);
+        await t.eval(`closeShareModal();${ROUTINES};state.routineSession.cardio={'Remo':{min:'15',km:'2',sport:'rowing'}};saveRoutineDraft()`);
         await t.eval(full()); await t.eval('finishRoutineSession()'); await sleep(50);
         ok('un día de solo cardio tampoco se pierde', (await read(t, 'bm-routine-draft') || {}).cardio !== undefined && await t.eval(`state.routineSession.cardio.Remo.min`) === '15' && await notice(t));
         ok('sin errores en la página', t.errors.length === 0, t.errors);

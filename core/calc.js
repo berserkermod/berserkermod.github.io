@@ -1403,10 +1403,11 @@
 
     // ── Lo guardado y lo que está en pantalla ──
     // Con qué se reconoce cada elemento de una lista: su id (o lo que diga key) y, si se repite, qué repetición
-    // es. Lo que no tiene id se reconoce por su contenido.
+    // es. Lo que no tiene id se reconoce por su contenido. Con key = true, por su posición.
     function listKeys(list, key) {
         var seen = Object.create(null);
-        return (list || []).map(function (x) {
+        return (list || []).map(function (x, i) {
+            if (key === true) return 'p' + i;
             var k = key ? key(x) : x && x.id;
             k = k === undefined || k === null || k === '' ? 'j' + JSON.stringify(x) : 'k' + k;
             seen[k] = (seen[k] || 0) + 1;
@@ -1415,19 +1416,75 @@
     }
 
     // Deja a igual que b sin cambiar de objeto: las ventanas abiertas siguen apuntando a lo mismo.
+    // key vale para la primera lista; con true (por posición), también para las de adentro.
     function graft(a, b, key) {
         if (a === b || !a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return b;
-        var old = Object.create(null);
+        var old = Object.create(null), deep = key === true ? true : undefined;
         if (Array.isArray(b)) {
             listKeys(a, key).forEach(function (k, i) { old[k] = a[i]; });
-            var next = listKeys(b, key).map(function (k, i) { return graft(old[k], b[i]); });
+            var next = listKeys(b, key).map(function (k, i) { return graft(old[k], b[i], deep); });
             a.length = 0;
             next.forEach(function (x) { a.push(x); });
             return a;
         }
         Object.keys(a).forEach(function (k) { old[k] = a[k]; delete a[k]; });
-        Object.keys(b).forEach(function (k) { a[k] = graft(old[k], b[k]); });
+        Object.keys(b).forEach(function (k) { a[k] = graft(old[k], b[k], deep); });
         return a;
+    }
+
+    // ── La app abierta en dos lados ──
+    // Une una lista que cambió en dos copias de la app. base: lo último que las dos tenían igual; mine: lo de esta
+    // copia; disk: lo que guardó la otra. De cada elemento vale lo mío si lo cambié acá, y si no lo del disco.
+    // Lo que falta en el disco se va solo si gone(clave) dice que se borró a propósito: si no, lo pisó una versión
+    // anterior de la app, que no une. Y lo borrado a propósito no vuelve porque esa versión lo reponga.
+    // Una clave que empieza con = o ~ es un nombre y no un id: puede volver a usarse, así que nunca se descarta. Con
+    // ~ dos cosas distintas pueden llamarse igual: si cada copia agregó la suya, quedan las dos.
+    function mergeList(base, mine, disk, key, gone) {
+        var str = JSON.stringify, was = Object.create(null), have = Object.create(null), kept = Object.create(null);
+        var mk = listKeys(mine, key), out = [], keys = [];
+        listKeys(base, key).forEach(function (k, i) { was[k] = str(base[i]); });
+        mk.forEach(function (k, i) { have[k] = i; });
+        listKeys(disk, key).forEach(function (k, i) {
+            var x = disk[i], m = mine[have[k]];
+            if (have[k] === undefined) {
+                if (was[k] !== undefined || (!/^(j|k[=~])/.test(k) && gone(k))) return;   // se borró acá
+            } else if (str(m) !== was[k] && str(m) !== str(x)) {
+                if (was[k] === undefined && k.charAt(1) === '~') { out.push(x); keys.push(''); return; }
+                x = m;
+            }
+            kept[k] = 1; out.push(x); keys.push(k);
+        });
+        // Lo que está solo acá, en su lugar: antes de lo que le sigue y, entre lo nuevo de los dos lados, lo último primero
+        for (var i = mk.length - 1, next = null; i >= 0; i--) {
+            var k = mk[i];
+            if (!kept[k]) {
+                if (str(mine[i]) === was[k] && gone(k)) continue;   // lo borró la otra copia
+                var at = next === null ? out.length : keys.indexOf(next), id = Number((mine[i] || {}).id);
+                while (at > 0 && have[keys[at - 1]] === undefined && Number((out[at - 1] || {}).id) < id) at--;
+                out.splice(at, 0, mine[i]); keys.splice(at, 0, k);
+            }
+            next = k;
+        }
+        return out;
+    }
+
+    // Lo mismo con un objeto, campo por campo: si las dos copias cambiaron el mismo, vale el mío, que es el último.
+    // Las listas de adentro valen enteras; con live (un entreno en curso) van por posición, y un campo vacío que
+    // nadie tocó no tapa lo anotado en la otra. Con soft, el disco lo escribió una versión anterior de la app: lo
+    // que ahí está vacío no borra lo de acá.
+    function merge3(base, mine, disk, live, soft) {
+        var str = JSON.stringify, obj = function (x) { return !!x && typeof x === 'object'; };
+        var none = function (x) { return x === undefined || x === null || x === '' || x === false; };
+        if (soft && none(disk)) return mine;
+        var same = str(mine) === str(base) || (live && base === undefined && none(mine)), list = Array.isArray(mine);
+        if (!obj(mine) || !obj(disk) || list !== Array.isArray(disk) || (list && !live) || (same && !soft)) return same ? disk : mine;
+        var out = list ? [] : {};
+        Object.keys(disk).concat(Object.keys(mine).filter(function (k) { return !(k in disk); })).forEach(function (k) {
+            var v = merge3(obj(base) ? base[k] : undefined, mine[k], disk[k], live, soft);
+            if (v === undefined) return;
+            if (list) out.push(v); else out[k] = v;
+        });
+        return out;
     }
 
     // ── Registro del período (opcional, solo mujeres; los datos quedan en el teléfono) ──
@@ -1475,6 +1532,8 @@
         logLimit: logLimit,
         listKeys: listKeys,
         graft: graft,
+        mergeList: mergeList,
+        merge3: merge3,
         cardioWeek: cardioWeek,
         cardioMinuteWeight: cardioMinuteWeight,
         cardioDailyAvg: cardioDailyAvg,

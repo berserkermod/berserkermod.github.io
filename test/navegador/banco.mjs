@@ -97,7 +97,7 @@ export async function browser({ lang = 'es-AR' } = {}) {
             const { targetId } = await c.send('Target.createTarget', { url: 'about:blank', browserContextId });
             const { sessionId } = await c.send('Target.attachToTarget', { targetId, flatten: true });
             const s = (m, p) => c.send(m, p, sessionId);
-            const t = { errors: [] };
+            const t = { errors: [], cdp: s };
             await s('Page.enable'); await s('Runtime.enable'); await s('Network.enable');
             await s('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true });
             if (process.env.BM_CPU) await s('Emulation.setCPUThrottlingRate', { rate: Number(process.env.BM_CPU) });   // BM_CPU=4: como un teléfono lento

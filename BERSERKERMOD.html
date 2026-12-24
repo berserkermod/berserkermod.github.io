@@ -27,7 +27,7 @@
             try {
                 var saved = localStorage.getItem('bm-lang');
                 if (saved === 'es' || saved === 'en' || saved === 'pt') return saved;
-                var used = Object.keys(localStorage).some(function (k) { return k.indexOf('bm-') === 0 && !/^bm-(landing-lang|schema-version|device-id|errors|twa|flash-once|install-snooze)$/.test(k); });
+                var used = Object.keys(localStorage).some(function (k) { return k.indexOf('bm-') === 0 && !/^bm-(landing-lang|schema-version|device-id|errors|twa|flash-once|install-snooze|sync)$/.test(k); });
                 if (used) return 'es';
                 var nav = String((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2).toLowerCase();
                 return nav === 'es' ? 'es' : nav === 'pt' ? 'pt' : 'en';
@@ -3665,19 +3665,160 @@
         };
 
         // STORAGE
-        // Dónde vive en memoria cada dato guardado, cómo es vacío y, si sus elementos no tienen id, con qué se reconocen.
+        // Dónde vive en memoria cada dato guardado, cómo es vacío y, si sus elementos no tienen id, con qué se reconocen
+        // (con = o ~ adelante si es un nombre y no un id: ver mergeList en core/calc.js).
         const STORE = {
             'bm-user': ['user', 'null'], 'bm-sessions': ['sessions', '[]'], 'bm-cardio': ['cardioSessions', '[]'],
-            'bm-custom': ['customEx', '[]'], 'bm-routines': ['customRoutines', '[]', (r) => r && (coachRefOf(r) || r.name)],
+            'bm-custom': ['customEx', '[]'], 'bm-routines': ['customRoutines', '[]', (r) => r && (coachRefOf(r) || '~' + r.name)],
             'bm-food': ['foodLog', '[]'], 'bm-water': ['waterLog', '[]'], 'bm-custom-foods': ['customFoods', '[]'],
             'bm-prog-history': ['progHistory', '[]', (p) => p && [p.date, p.exercise, p.suggestedKg].join('|')],
             'bm-nutri-plan': ['nutritionPlan', 'null'], 'bm-nutri-history': ['nutritionHistory', '[]', (p) => p && p.archived_at],
             'bm-fav-exercises': ['favExercises', '[]'], 'bm-custom-yt-videos': ['customVideos', '{}'], 'bm-custom-gifs': ['customGifs', '{}'],
-            'bm-coach-templates': ['coachTemplates', '[]', (x) => x && String(x.name || '').toLowerCase()]
+            'bm-coach-templates': ['coachTemplates', '[]', (x) => x && '=' + String(x.name || '').toLowerCase()]
         };
+        const LOOSE = ['bm-coma', 'bm-measures', 'bm-bodyweight', 'bm-cycle', 'bm-run-plan', 'bm-supersets'];   // no quedan en memoria: se leen cada vez
+        function read(k) { try { return localStorage.getItem(k); } catch { return null; } }
+        function parsed(text) { try { return JSON.parse(text || 'null'); } catch { return null; } }
+        function parseStore(k, text) { return parsed(text) || JSON.parse(STORE[k][1]); }
         function readStore(k) {
-            const empty = STORE[k][1];
-            try { return JSON.parse(localStorage.getItem(k) || empty) || JSON.parse(empty); } catch { return JSON.parse(empty); }
+            const text = read(k), v = parseStore(k, text);
+            _seen[k] = text; _ids[k] = keysOf(k, v);
+            return v;
+        }
+        // ── La app abierta en dos lados (auditoría dic 2026, A-3) ──
+        // Dos pestañas, o la app instalada y Chrome, comparten lo guardado. Cada copia recuerda lo último que leyó o
+        // escribió de cada clave (_seen) y qué había en cada lista (_ids). Antes de guardar, y al volver a la app, mira si
+        // otra copia la cambió: si es así une las dos (mergeList y merge3, en core/calc.js) en vez de pisarla.
+        // bm-sync es para que lo borrado o terminado no vuelva desde una copia que todavía lo tiene: gone = lo que se
+        // borró de cada lista, live = los entrenos ya cerrados (con el día, para olvidarlo a los 60), ep = cambia cuando
+        // los datos pasan a ser otros (newLife).
+        const _seen = {}, _ids = {}, _owe = {};   // _owe: desde cuándo falta en el teléfono algo de acá (lo pisó una versión anterior, que no une)
+        function owe(k, yes) { _owe[k] = yes ? performance.now() : 0; }
+        let _marks = {}, _stale = false;          // _stale: falta volver a dibujar la pantalla
+        const dayNo = () => Math.floor(Date.now() / 864e5), deepCopy = (x) => JSON.parse(JSON.stringify(x));
+        function marks() {
+            const text = read('bm-sync');
+            if (_marks.text !== text) _marks = { text, val: Object.assign({ ep: 0, gone: {}, live: {} }, parsed(text)) };
+            return _marks.val;
+        }
+        function marksText(m) {
+            const trim = (o) => Object.fromEntries(Object.entries(o).filter(([, d]) => d > dayNo() - 60).slice(-300));
+            Object.keys(m.gone).forEach(k => { m.gone[k] = trim(m.gone[k]); });
+            return JSON.stringify(Object.assign(m, { live: trim(m.live) }));
+        }
+        // Los mapas (videos y gifs propios) se unen como una lista de pares
+        function listOf(k, v) { return STORE[k][1] === '{}' ? Object.entries(v || {}) : STORE[k][1] === '[]' ? v || [] : []; }
+        function idOf(k) { return STORE[k][1] === '{}' ? (p) => '=' + p[0] : STORE[k][2]; }
+        function keysOf(k, v) { return listKeys(listOf(k, v), idOf(k)); }
+        // Mirar una rutina le completa los campos que le faltan: eso no es un cambio del usuario
+        function tidy(k, v) {
+            const plans = k === 'bm-user' ? [v && v.routinePlan] : k === 'bm-routines' ? (v || []).map(r => r && r.plan) : [];
+            plans.forEach(p => (p || []).forEach(d => ((d && d.exercises) || []).forEach(e => { if (e) normalizeExercise(e); })));
+            return v;
+        }
+        // Lo de acá y lo del teléfono en una sola versión. base: lo último que las dos tenían igual
+        function joined(k, base, mine, text) {
+            const was = tidy(k, parseStore(k, base)), disk = tidy(k, parseStore(k, text)), gone = marks().gone[k] || {};
+            tidy(k, mine);
+            if (k === 'bm-user') return disk ? merge3(was, mine, disk) : mine;
+            if (STORE[k][1] === 'null') return disk && JSON.stringify(mine) === JSON.stringify(was) ? disk : mine;
+            const out = mergeList(listOf(k, was), listOf(k, mine), listOf(k, disk), idOf(k), (x) => x in gone);
+            return STORE[k][1] === '{}' ? Object.fromEntries(out) : out;
+        }
+        // Suma a lo de acá lo que otra copia guardó desde la última vez
+        function pull(k) {
+            const text = read(k), [f, , id] = STORE[k];
+            if (text === _seen[k]) return;
+            const next = JSON.stringify(joined(k, _seen[k], state[f], text)), disk = tidy(k, parseStore(k, text));
+            _seen[k] = text; _ids[k] = keysOf(k, disk); owe(k, next !== JSON.stringify(disk));
+            if (next === JSON.stringify(state[f])) return;
+            const viewed = planAt(state.activeRoutinePlanIdx);
+            state[f] = graft(state[f], JSON.parse(next), id); _stale = true; _comma = null;
+            if (viewed && planAt(state.activeRoutinePlanIdx) !== viewed) {   // se corrió la lista, o borraron la que se estaba mirando
+                const i = state.customRoutines.indexOf(viewed);
+                state.activeRoutinePlanIdx = i < 0 ? 0 : planIdxOfCustom(i);
+                if (i < 0) state.routineDayPicked = false;
+            }
+        }
+        // Mientras se escriben varias claves que tienen que leerse juntas (pasar de kg a lb, restaurar), las otras copias
+        // esperan. Si la app se cierra en el medio, a los 5 segundos ya no vale.
+        function holdText(on) { return JSON.stringify(Object.assign({}, marks(), { hold: on ? Date.now() : undefined })); }
+        function hold(on) { try { localStorage.setItem('bm-sync', holdText(on)); } catch { } }
+        function onHold() { return Math.abs(Date.now() - (marks().hold || 0)) < 5000; }
+        // Al resetear, restaurar una copia o traer los datos de otro teléfono
+        function newLife() { try { localStorage.setItem('bm-sync', JSON.stringify({ ep: Date.now() })); } catch { } }
+        // Otra copia hizo eso, o creó el perfil: lo de acá es de antes. No se guarda, y
+        // la app se vuelve a abrir (en el link de un alumno se relee, sin sacarlo de donde está).
+        let _life = null;
+        function otherLife() {
+            if (!_life) return false;
+            const id = read('bm-coach-id'), ep = marks().ep, none = _seen['bm-user'] == null, born = none && read('bm-user') !== null;
+            if (id === _life.id && ep === _life.ep && !born) return false;
+            // El mismo coach recuperó su panel, o todavía no hay ningún perfil: los datos son los mismos
+            if (ep === _life.ep && !born && (none || (id && id === read('bm-coach-bound')))) { _life.id = id; return false; }
+            if (state.viewMode !== 'alumno') { location.reload(); return true; }
+            Object.keys(STORE).forEach(k => { state[STORE[k][0]] = readStore(k); });
+            _life = { id, ep };
+            return true;
+        }
+        // La otra copia pasó todo a la otra unidad: se convierte lo de acá, y recién entonces se une
+        function pullUnit() {
+            const to = read('bm-unit') === 'lbs' ? 'lbs' : 'kg', from = state.unit;
+            if (to === from) return;
+            convertSessionsUnit(state.sessions, from, to); convertLive(state.sessionSets, state.routineSession, from, to);
+            const was = (k) => parsed(_seen[k]), put = (k, v) => { if (v) _seen[k] = JSON.stringify(v); };
+            const ss = was('bm-sessions'), free = was('bm-train-draft'), rs = was('bm-routine-draft');
+            convertSessionsUnit(ss || [], from, to); convertLive(free && free.sessionSets, rs, from, to);
+            put('bm-sessions', ss); put('bm-train-draft', free); put('bm-routine-draft', rs);
+            state.unit = to; _stale = true;
+        }
+        // Las series de lo que está en curso: Libre las guarda como número y Rutina como se escribieron
+        function convertLive(free, rs, from, to) {
+            (free || []).forEach(e => (e.sets || []).forEach(st => { st.kg = convertLoad(st.kg, from, to); st.unit = to; }));
+            Object.values((rs && rs.exercises) || {}).forEach(arr => (Array.isArray(arr) ? arr : []).forEach(st => {
+                if (st && st.kg !== '' && st.kg != null) st.kg = String(convertLoad(st.kg, from, to));
+            }));
+        }
+        // Relee todo. false: la app se está volviendo a abrir, o la otra está en medio de un cambio
+        function pullAll() {
+            if (onHold() || otherLife()) return false;
+            pullUnit();
+            Object.keys(STORE).forEach(pull);
+            LOOSE.forEach(k => { const v = read(k); if (v !== _seen[k]) { _seen[k] = v; _stale = true; _comma = null; } });
+            Object.keys(LIVE).forEach(pullLive);
+            // Lo que falta en el teléfono se repone, pero no en el acto: si la otra está justo guardando, taparía lo suyo
+            Object.keys(_owe).forEach(k => {
+                if (!_owe[k]) return;
+                if (performance.now() - _owe[k] < 1000) heard(1000);
+                else if ((LIVE[k] ? saveDraft : trySave)(k)) _owe[k] = 0;
+            });
+            return true;
+        }
+        // Al volver a la app y cuando otra copia guarda algo. Android puede congelar una pestaña, así que el aviso de la
+        // otra no alcanza. Oculta, solo relee: se dibuja cuando se vuelve a ver.
+        function reread() {
+            try {
+                if (!_life) return;
+                if (onHold()) { heard(500); return; }
+                if (pullAll() && _stale && document.visibilityState === 'visible') redraw();
+            } catch (e) { logAppError('reread', e); }
+        }
+        let _heard = 0;
+        function heard(ms) { clearTimeout(_heard); _heard = setTimeout(reread, ms); }
+        let _typed = null;   // el último campo en el que se escribió
+        function redraw() {
+            const v = $('view-' + state.tab), el = document.activeElement, fields = () => [...v.querySelectorAll('input, select, textarea')];
+            if (!v || !state.user || state.viewMode === 'alumno') return;
+            // Con algo a medio escribir que todavía no está guardado en ningún lado, espera
+            if (state.tab === 'routines' && (routineCreator.open || state.coachActiveRoutineId || (canUseCoach() && routinesMode() === 'students'))) return;
+            const kept = state.tab === 'routines' || state.editSessId || (_typed && /^inp-(kg|reps)$/.test(_typed.id));
+            if (!kept && _typed && v.contains(_typed) && _typed.value !== '') return;
+            _stale = false;
+            const y = document.body.scrollTop, at = v.contains(el) ? fields().indexOf(el) : -1;
+            ({ home: renderHome, routines: renderRoutines, train: renderTrain, cardio: renderCardio, stats: renderStats, profile: renderProfile })[state.tab]();
+            document.body.scrollTop = y;
+            const again = at >= 0 && fields()[at];
+            if (again) { again.focus({ preventScroll: true }); try { again.setSelectionRange(99, 99); } catch { } }
         }
         // ── Guardar, y saber si se pudo (auditoría dic 2026, A-8) ──
         // Pares [clave, texto], con null para borrarla: se escriben todos o ninguno.
@@ -3696,32 +3837,52 @@
                 return false;
             }
         }
+        // Con una marca para las otras copias (bm-sync). Va primero: otra puede leer justo en el medio, y sin la marca
+        // repondría lo borrado. Sin lugar para la marca, se prueba después (borrar hace lugar) y, si no, sin ella.
+        function writeMarked(mark, pairs) { return (mark.length ? [mark.concat(pairs), pairs.concat(mark), pairs] : [pairs]).some(l => writeAll(l)); }
         // Lo que no entró en el teléfono, para que vaya en la copia: lo que se quiso guardar y el entreno en curso
         const _unsaved = {}, _lost = new WeakSet();
         // Cada cosa a guardar es una clave de STORE (lo que hay en memoria) o un par [clave, valor]
         function savePairs(what) { return what.map(w => Array.isArray(w) ? [w[0], w[1] === null ? null : JSON.stringify(w[1])] : [w, JSON.stringify(state[STORE[w][0]])]); }
-        // Dice si pudo, sin avisar: para lo que la app hace sola
+        // Dice si pudo, sin avisar: para lo que la app hace sola. null: no guardó porque los datos son otros (otherLife)
         function trySave(...what) {
-            const pairs = savePairs(what);
+            if (otherLife()) return null;
+            const keys = what.filter(w => !Array.isArray(w)), m = deepCopy(marks()), was = JSON.stringify(m), ids = {};
+            // Lo que falta desde la última lectura se borró acá
+            keys.forEach(k => { const now = new Set(keysOf(k, state[STORE[k][0]])); (_ids[k] || []).forEach(x => { if (!now.has(x)) (m.gone[k] = m.gone[k] || {})[x] = dayNo(); }); });
+            keys.forEach(pull);
+            keys.forEach(k => { ids[k] = keysOf(k, state[STORE[k][0]]); if (m.gone[k]) ids[k].forEach(x => { delete m.gone[k][x]; }); });   // lo que está ya no está borrado
+            const pairs = savePairs(what), sync = JSON.stringify(m) === was ? [] : [['bm-sync', marksText(m)]];
             if (pairs.some(([k]) => k === 'bm-sessions' || k === 'bm-coma')) _comma = null;
-            if (!writeAll(pairs)) return false;
-            pairs.forEach(([k]) => { delete _unsaved[k]; });
+            if (!writeMarked(sync, pairs)) return false;
+            pairs.forEach(([k, v]) => { _seen[k] = v; delete _unsaved[k]; delete _owe[k]; });
+            Object.assign(_ids, ids);
             return true;
         }
         // Para lo que hace el usuario. Si no hay lugar avisa, y lo que está en memoria vuelve a ser lo guardado
         // (los mismos objetos: puede haber ventanas abiertas con ellos). El que llama no cierra ni dice "guardado".
         function save(...what) {
-            if (trySave(...what)) return true;
-            savePairs(what).forEach(([k, v]) => { _unsaved[k] = v; });
+            const ok = trySave(...what);
+            if (ok !== false) return !!ok;
+            savePairs(what).forEach(([k, v]) => { _unsaved[k] = [v, read(k)]; });
             what.filter(w => !Array.isArray(w)).forEach(k => { const [f, , id] = STORE[k]; state[f] = graft(state[f], readStore(k), id); });
             tellFull();
             return false;
         }
-        // Lo que se está anotando se guarda con cada número: si no entra avisa una sola vez, y sigue intentando
-        const _draftTold = {};
-        function saveDraft(k, v, live) {
-            const ok = writeAll([[k, v ? JSON.stringify(v) : null]]);
-            if (!ok) { if (live) _lost.add(live); if (!_draftTold[k]) tellFull(); }
+        // Lo que se está anotando (LIVE) se guarda con cada número: si no entra avisa una sola vez, y sigue intentando
+        const _draftTold = {}, _at = {};   // _at: el último savedAt conocido. Si no avanza, lo guardó una versión anterior
+        function draftPair(k) {
+            const v = LIVE[k].get(); if (!v) return null;
+            v.savedAt = _at[k] = Math.max(Date.now(), (_at[k] || 0) + 1);
+            return [k, JSON.stringify(v)];
+        }
+        function saveDraft(k) {
+            if (otherLife()) return false;
+            pullUnit(); pullLive(k);
+            const p = draftPair(k); if (!p) return true;
+            const ok = writeAll([p]);
+            if (ok) { _seen[k] = p[1]; delete _owe[k]; }
+            else { if (LIVE[k].live) _lost.add(LIVE[k].live()); if (!_draftTold[k]) tellFull(); }
             _draftTold[k] = !ok;
             return ok;
         }
@@ -3737,54 +3898,165 @@
         function load() {
             migrateSchema();
             Object.keys(STORE).forEach(k => { state[STORE[k][0]] = readStore(k); });
+            LOOSE.forEach(k => { _seen[k] = read(k); });
             try { state.unit = localStorage.getItem('bm-unit') === 'lbs' ? 'lbs' : 'kg'; } catch { state.unit = 'kg'; }
             try { state.foodSearchCache = JSON.parse(localStorage.getItem('bm-food-search-cache') || '{}'); } catch { state.foodSearchCache = {}; }
-            loadCardioRun();
-            loadRunGuided();
             loadWatchPref();
-            // Restore an in-progress free-training session so it survives reloads /
-            // the PWA being killed by the OS. The resume prompt (showTrainDraftPrompt)
-            // then lets the user save/continue/discard it.
-            try {
-                const draft = loadTrainDraft();
-                if (draft && Array.isArray(draft.sessionSets) && draft.sessionSets.length) {
-                    state.sessionSets = draft.sessionSets;
-                    state.sessionStart = draft.sessionStart || null;
-                    state.sessionDate = draft.sessionDate || todayStr();
-                    if (draft.selDay) state.selDay = draft.selDay;
-                }
-            } catch { }
-            // Lo mismo para la rutina del día: vuelve al plan y al día que se estaba haciendo.
-            try {
-                const rd = JSON.parse(localStorage.getItem('bm-routine-draft') || 'null');
-                if (rd && rd.date && rd.exercises && routineHasData(rd)) {
-                    if (!rd.planKey) rd.planKey = planKeyAt(rd.planIdx);   // guardado por una versión anterior
-                    state.routineSession = rd;
-                    viewLiveSession();
-                }
-            } catch { }
+            Object.keys(LIVE).forEach(k => { try { openLive(k); } catch { } });
             // License is the source of truth for the tier in production.
             try { applyLicense(); } catch { }
         }
 
-        // In-progress free-training session draft (survives reload / app kill).
+        // ── Lo que está en curso: cronómetro de cardio, sesión guiada, Libre y Rutina ──
+        // Se guarda con cada toque, así sobrevive a una recarga o a que el sistema cierre la app, y es uno solo para todas
+        // las copias: sid dice cuál es. Una copia sin nada anotado no escribe ni borra; lo que se termina o se descarta
+        // queda marcado (bm-sync) y no vuelve desde otra.
+        // get: como se guarda (null si no hay nada) · full: tiene algo anotado · key: con qué se reconoce el mismo, además
+        // de sid · join: los dos en uno · set: pasarlo a memoria (con same, sin cambiar de objeto; null: soltarlo)
+        const firstAt = (...l) => { const x = l.filter(n => n > 0); return x.length ? Math.min(...x) : null; };
+        const restOff = () => { if (state.restInterval) stopRestTimer(); setWorkoutAwake(false); };
+        const LIVE = {
+            'bm-cardio-run': {
+                one: true, get: cardioRunDraft, full: (d) => !!d.sport && (d.running ? d.start > 0 : d.timer > 0), key: (d) => d.sport,
+                join: (...l) => merge3(...l.slice(0, 3).map(d => d && Object.assign({}, d, d.running ? { timer: 0 } : {}))),   // mientras corre, vale start
+                set: (d) => {
+                    const on = !!(d && d.running && d.start > 0);
+                    if (d) { state.cardioSport = d.sport; state.cardioLevel = [0, 1, 2].includes(d.level) ? d.level : 1; state.cardioOtherName = d.other || ''; }
+                    state.cardioSid = d ? d.sid : null; state.cardioRunning = on; state.cardioStartTime = on ? d.start : 0;
+                    state.cardioTimer = on ? Math.max(0, Math.floor((Date.now() - d.start) / 1000)) : Math.max(0, (d && d.timer) | 0);
+                    if (!on) { clearInterval(state.cardioInterval); state.cardioInterval = null; }
+                }
+            },
+            'bm-run-guided': {   // habla y vibra: la sigue la copia que la empezó, o la que se abre con una a medias
+                one: true, mine: true, full: (d) => d.start > 0 && !!runPlanSession(d.planId, d.week, d.day), key: (d) => [d.planId, d.week, d.day].join('|'), join: merge3,
+                get: () => { const g = state.rg; return g ? { sid: g.sid, planId: g.planId, week: g.week, day: g.day, start: g.start, pausedAt: g.pausedAt, pausedMs: g.pausedMs } : null; },
+                set: (d, same) => {
+                    const g = state.rg;
+                    if (same) { Object.assign(g, { start: d.start, pausedAt: d.pausedAt || 0, pausedMs: d.pausedMs || 0 }); return; }
+                    if (g) { clearInterval(g.timer); const ov = document.querySelector('.rg-ov'); if (ov) ov.remove(); setWorkoutAwake(false); }
+                    const sess = d && runPlanSession(d.planId, d.week, d.day);
+                    state.rg = d ? { sid: d.sid, planId: d.planId, week: d.week, day: d.day, segs: runSegments(sess), total: runSessionSec(sess), start: d.start, pausedAt: d.pausedAt || 0, pausedMs: d.pausedMs || 0, lastIdx: -1 } : null;
+                    if (d) setTimeout(() => { try { if (state.rg && state.user) openRunGuidedView(); } catch { } }, 900);
+                }
+            },
+            'bm-train-draft': {
+                get: trainDraft, live: () => state.sessionSets, full: (d) => Array.isArray(d.sessionSets) && d.sessionSets.length > 0, key: (d) => d.sessionDate || '',
+                join: (was, mine, disk, soft) => {   // las series no se corrigen: se agregan y se borran
+                    const flat = (d) => ((d && d.sessionSets) || []).flatMap(e => (e.sets || []).map(s => [e.exercise, s])), out = [];
+                    mergeList(flat(was), flat(mine), flat(disk), (p) => '=' + p[0] + '|' + p[1].at, () => !soft).forEach(([exercise, s]) => {
+                        const e = out.find(x => x.exercise === exercise);
+                        if (e) e.sets.push(s); else out.push({ exercise, sets: [s] });
+                    });
+                    out.forEach(e => e.sets.sort((a, b) => (a.at || 0) - (b.at || 0)));
+                    return Object.assign({}, disk, { sessionSets: out, sessionStart: firstAt(mine.sessionStart, disk.sessionStart), selDay: merge3(was && was.selDay, mine.selDay, disk.selDay) });
+                },
+                set: (d, same) => {
+                    const x = d || { sessionSets: [] };
+                    state.sessionSets = same ? graft(state.sessionSets, x.sessionSets, (e) => '=' + e.exercise) : x.sessionSets;
+                    state.sessionStart = x.sessionStart || null; state.sessionDate = d ? d.sessionDate || todayStr() : null; state.sessionSid = x.sid || null;
+                    if (x.selDay) state.selDay = x.selDay;
+                    if (!d) restOff();
+                }
+            },
+            'bm-routine-draft': {
+                get: routineDraft, live: () => state.routineSession, full: (d) => !!(d.date && d.exercises && routineHasData(d)),
+                key: (d) => [d.date, d.planKey || planKeyAt(d.planIdx), d.plan, d.dayIdx || 0].join('|'),
+                join: (was, mine, disk, soft) => {
+                    const out = merge3(was, mine, disk, true, soft), at = firstAt(mine.startedAt, disk.startedAt);
+                    return at ? Object.assign(out, { startedAt: at }) : out;
+                },
+                set: (d, same) => {
+                    if (same) { graft(state.routineSession, d, true); return; }   // las series de la pantalla siguen siendo las mismas
+                    if (!d) { state.routineSession = {}; state.routineDayPicked = false; restOff(); return; }
+                    if (!d.planKey) d.planKey = planKeyAt(d.planIdx);   // guardado por una versión anterior
+                    state.routineSession = d; viewLiveSession();
+                }
+            }
+        };
+        // Lo guardado por una versión sin sid se reconoce por lo que no cambia
+        function sidOf(k, d) { return d.sid || LIVE[k].key(d) + '|' + (d.sessionStart || d.start || ''); }
+        function sameLive(k, a, b) {
+            if (a.sid && b.sid && (a.sid === b.sid || LIVE[k].one)) return a.sid === b.sid;
+            return LIVE[k].key(a) === LIVE[k].key(b);
+        }
+        function openLive(k) {
+            const text = read(k), d = parsed(text);
+            _seen[k] = text; _at[k] = (d && d.savedAt) || 0;
+            if (!d || !LIVE[k].full(d)) return;
+            delete d.savedAt; d.sid = sidOf(k, d);
+            if (marks().live[d.sid] !== undefined) {   // cerrado y otra vez en el teléfono: lo escribió una versión anterior que quedó abierta
+                if (inHistory(k, d)) return;
+                d.sid = Date.now();                    // y le agregó algo
+            }
+            LIVE[k].set(d);
+        }
+        // ¿Todas sus series ya están en el historial de ese día? Así se sabe que lo terminó una versión anterior, que no lo marca
+        function inHistory(k, d) {
+            const r = k === 'bm-routine-draft' ? routineToSession(d) : k === 'bm-train-draft' ? { sess: { exercises: d.sessionSets }, cardio: [] } : null;
+            if (!r) return false;
+            const flat = (l) => l.flatMap(e => (e.sets || []).map(s => [e.exercise, s.kg, s.reps].join('|'))), sets = flat(r.sess ? r.sess.exercises : []);
+            const left = flat(state.sessions.filter(s => s.date === (d.date || d.sessionDate) && !(Number(s.id) < Number(d.sid))).flatMap(s => s.exercises || []));
+            return sets.length + r.cardio.length > 0 && sets.every(x => { const i = left.indexOf(x); if (i >= 0) left.splice(i, 1); return i >= 0; })
+                && r.cardio.every(c => state.cardioSessions.some(x => x.date === c.date && x.sport === c.sport && x.duration === c.duration));
+        }
+        // Suma a lo de acá lo que otra copia anotó en el mismo entreno, toma el suyo si acá no hay nada, o suelta el que cerró
+        function pullLive(k) {
+            const L = LIVE[k], shut = (d) => marks().live[sidOf(k, d)] !== undefined;
+            let mine = L.get();
+            if (mine && shut(mine)) { L.set(null); mine = null; _stale = true; }
+            const text = read(k);
+            if (text === _seen[k]) return;
+            const base = parsed(_seen[k]), disk = parsed(text), soft = !(disk && disk.savedAt > (_at[k] || 0));
+            _seen[k] = text; if (!soft) _at[k] = disk.savedAt;
+            if (!disk) {   // lo sacó una versión anterior: si no quedó en el historial, sigue acá
+                if (!mine || !L.full(mine)) return;
+                pull('bm-sessions'); pull('bm-cardio');
+                owe(k, !inHistory(k, mine));
+                if (!_owe[k]) { endLive(k, mine.sid); L.set(null); _stale = true; }
+                return;
+            }
+            [base, disk].forEach(d => { if (d) delete d.savedAt; });
+            const was = JSON.stringify(disk);
+            if (!mine || (!L.full(mine) && !sameLive(k, mine, disk))) {
+                if (L.mine || !L.full(disk) || shut(disk)) return;
+                L.set(Object.assign(disk, { sid: sidOf(k, disk) })); _stale = true; return;
+            }
+            if (!sameLive(k, mine, disk)) return;   // son dos distintos: cada copia sigue con el suyo
+            const next = Object.assign(L.join(base && sameLive(k, base, mine) ? base : undefined, mine, disk, soft), { sid: disk.sid || mine.sid });
+            owe(k, JSON.stringify(next) !== was);
+            L.set(next, true); _stale = true;
+        }
+        // Se terminó o se descartó. Sin número no se había anotado nada: no se toca lo que haya guardado otra copia.
+        function endLive(k, sid) {
+            if (!sid) return;
+            const m = deepCopy(marks()), d = parsed(read(k)), own = d && sidOf(k, d) === sid ? [[k, null]] : [];
+            m.live[sid] = dayNo();
+            writeMarked([['bm-sync', marksText(m)]], own);
+            _seen[k] = read(k); delete _owe[k];
+        }
+        // "Deshacer" un descarte
+        function reopenLive(sid) { const m = deepCopy(marks()); delete m.live[sid]; writeAll([['bm-sync', marksText(m)]]); }
+
         function trainDraft() {
-            return state.sessionSets && state.sessionSets.length ? { sessionSets: state.sessionSets, sessionStart: state.sessionStart, sessionDate: state.sessionDate || todayStr(), selDay: state.selDay } : null;
+            if (!state.sessionSets.length && !state.sessionSid) return null;
+            if (!state.sessionSid) state.sessionSid = Date.now();
+            return { sid: state.sessionSid, sessionSets: state.sessionSets, sessionStart: state.sessionStart, sessionDate: state.sessionDate || todayStr(), selDay: state.selDay };
         }
-        function saveTrainDraft() { return saveDraft('bm-train-draft', trainDraft(), state.sessionSets); }
-        function loadTrainDraft() {
-            try { const r = localStorage.getItem('bm-train-draft'); return r ? JSON.parse(r) : null; } catch { return null; }
+        function saveTrainDraft() { return saveDraft('bm-train-draft'); }
+        // Libre vuelve a cero
+        function endTrain() {
+            const sid = state.sessionSid;
+            state.sessionSets = []; state.sessionStart = null; state.sessionDate = null; state.sessionSid = null;
+            endLive('bm-train-draft', sid);
         }
-        function clearTrainDraft() { try { localStorage.removeItem('bm-train-draft'); } catch { } }
 
         // On app open, if there's an unsaved free-training session, ask the user what
         // to do: save it, keep training, or discard. The draft is already restored
         // into state by load(), so "keep training" just drops them back into it.
         function showTrainDraftPrompt() {
-            const draft = loadTrainDraft();
-            if (!draft || !Array.isArray(draft.sessionSets) || !draft.sessionSets.length) return;
-            const exCount = draft.sessionSets.length;
-            const setCount = draft.sessionSets.reduce((a, e) => a + ((e.sets && e.sets.length) || 0), 0);
+            const exCount = state.sessionSets.length;
+            if (!exCount) return;
+            const setCount = state.sessionSets.reduce((a, e) => a + ((e.sets && e.sets.length) || 0), 0);
             let done = false;
             const finish = (cb) => { if (done) return; done = true; ov.remove(); if (cb) cb(); };
             const ov = h('div', { style: { position: 'fixed', inset: '0', background: 'rgba(0,0,0,.6)', backdropFilter: 'blur(4px)', webkitBackdropFilter: 'blur(4px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' } });
@@ -3794,9 +4066,9 @@
             card.appendChild(h('button', { className: 'btn btn-primary btn-full', style: { marginBottom: '8px' }, onclick: () => finish(() => { finishSession(); if (state.sessionSets.length) switchTab('train'); }) }, t('draft_save')));   // si no se pudo guardar, queda a la vista
             card.appendChild(h('button', { className: 'btn btn-secondary btn-full', style: { marginBottom: '8px' }, onclick: () => finish(() => { switchTab('train'); }) }, t('draft_continue')));
             card.appendChild(h('button', { className: 'btn btn-danger btn-full', onclick: () => finish(() => {
-                const snap = { sets: JSON.parse(JSON.stringify(state.sessionSets)), start: state.sessionStart, date: state.sessionDate };
-                state.sessionSets = []; state.sessionStart = null; state.sessionDate = null; clearTrainDraft(); setWorkoutAwake(false); if (state.tab === 'train') renderTrain();
-                undoBar(t('draft_discarded'), () => { state.sessionSets = snap.sets; state.sessionStart = snap.start; state.sessionDate = snap.date; saveTrainDraft(); if (state.tab === 'train') renderTrain(); });
+                const snap = trainDraft(); if (!snap) return;   // ya se cerró en otra copia
+                endTrain(); setWorkoutAwake(false); if (state.tab === 'train') renderTrain();
+                undoBar(t('draft_discarded'), () => { reopenLive(snap.sid); LIVE['bm-train-draft'].set(snap); saveTrainDraft(); if (state.tab === 'train') renderTrain(); });
             }) }, t('draft_discard')));
             ov.appendChild(card);
             document.body.appendChild(ov);
@@ -3876,22 +4148,20 @@
         // (historial y lo que esté a medio cargar), así nada se mezcla. Cada serie recuerda su
         // valor original: ir y volver no lo corre (core/calc.js convertSessionsUnit).
         function setTrainingUnit(u) {
+            if (!pullAll()) return;   // primero lo de la otra copia: se convierte todo junto
             const to = u === 'lbs' ? 'lbs' : 'kg', from = state.unit === 'lbs' ? 'lbs' : 'kg';
             if (to === from) return;
             const rs = state.routineSession, was = JSON.parse(JSON.stringify([state.sessionSets, (rs && rs.exercises) || {}]));
-            convertSessionsUnit(state.sessions || [], from, to);
-            (state.sessionSets || []).forEach(e => (e.sets || []).forEach(st => { st.kg = convertLoad(st.kg, from, to); st.unit = to; }));
-            if (rs && rs.exercises) Object.values(rs.exercises).forEach(arr => (Array.isArray(arr) ? arr : []).forEach(st => {
-                if (st && st.kg !== '' && st.kg != null) st.kg = String(convertLoad(st.kg, from, to));
-            }));
+            convertSessionsUnit(state.sessions || [], from, to); convertLive(state.sessionSets, rs, from, to);
             state.unit = to; _comma = null;
             // Todo junto o nada: con una parte en la unidad de antes, los pesos se leerían mal
-            const live = [['bm-train-draft', trainDraft()], ['bm-routine-draft', routineDraft()]].filter(([, d]) => d);
-            if (!writeAll([...savePairs(['bm-sessions']), ['bm-unit', to], ...savePairs(live)])) {
+            const pairs = [...savePairs(['bm-sessions']), ['bm-unit', to], ...['bm-train-draft', 'bm-routine-draft'].map(draftPair).filter(Boolean)];
+            if (!writeAll([['bm-sync', holdText(true)], ...pairs, ['bm-sync', holdText(false)]]) && !writeAll(pairs)) {
                 state.unit = from; state.sessions = graft(state.sessions, readStore('bm-sessions'));
                 state.sessionSets = graft(state.sessionSets, was[0]); if (rs && rs.exercises) graft(rs.exercises, was[1]);
                 tellFull(); return;
             }
+            pairs.forEach(([k, v]) => { _seen[k] = v; });
             flash(t(to === 'lbs' ? 'unit_now_lbs' : 'unit_now_kg'));
         }
         // Peso del cuerpo y altura en la unidad de Perfil (kg/cm o lb/pies). Se guardan siempre en
@@ -3910,22 +4180,14 @@
         function saveCardio() { return save('bm-cardio'); }
         // Cronómetro de cardio en curso: se guarda en el teléfono para que no se pierda si el sistema
         // cierra la app en medio de la sesión (pasa seguido con la pantalla apagada).
-        function saveCardioRun() {
-            const on = state.cardioSport && (state.cardioRunning || state.cardioTimer > 0);
-            return saveDraft('bm-cardio-run', on ? { sport: state.cardioSport, level: state.cardioLevel, running: state.cardioRunning, start: state.cardioStartTime, timer: state.cardioTimer, other: state.cardioOtherName || '' } : null);
+        function cardioRunDraft() {
+            if (!(state.cardioSport && (state.cardioSid || state.cardioRunning || state.cardioTimer > 0))) return null;
+            if (!state.cardioSid) state.cardioSid = Date.now();
+            return { sid: state.cardioSid, sport: state.cardioSport, level: state.cardioLevel, running: state.cardioRunning, start: state.cardioStartTime, timer: state.cardioRunning ? 0 : state.cardioTimer, other: state.cardioOtherName || '' };
         }
-        function loadCardioRun() {
-            try {
-                const r = JSON.parse(localStorage.getItem('bm-cardio-run') || 'null');
-                if (!r || !r.sport) return;
-                state.cardioSport = r.sport;
-                state.cardioLevel = [0, 1, 2].includes(r.level) ? r.level : 1;
-                state.cardioOtherName = r.other || '';
-                state.cardioRunning = !!r.running && r.start > 0;
-                state.cardioStartTime = state.cardioRunning ? r.start : 0;
-                state.cardioTimer = state.cardioRunning ? Math.max(0, Math.floor((Date.now() - r.start) / 1000)) : Math.max(0, r.timer | 0);
-            } catch { }
-        }
+        function saveCardioRun() { return saveDraft('bm-cardio-run'); }
+        // Se guardó o se tiró: el cronómetro vuelve a cero
+        function endCardioRun() { const sid = state.cardioSid; LIVE['bm-cardio-run'].set(null); endLive('bm-cardio-run', sid); }
         function saveCustom() { return save('bm-custom'); }
         function saveRoutines() { return save('bm-routines'); }
         function saveTier() { try { localStorage.setItem('bm-tier', state.tier); } catch { } }
@@ -4413,7 +4675,7 @@
             // device-bound / not portable across installs
             'bm-license', 'bm-license-checked', 'bm-device-id', 'bm-api-base', 'bm-twa', 'bm-tester-code',
             'bm-push-on', 'bm-push-synced', 'bm-push-tz', 'bm-push-trained', 'bm-restore-license',
-            'bm-mp-buy', 'bm-mp-done'
+            'bm-mp-buy', 'bm-mp-done', 'bm-sync'
         ];
         // El token de licencia queda fuera (está atado a este dispositivo), pero la
         // copia lleva el CÓDIGO de un Premium/Coach pago: al restaurar en otro
@@ -4437,7 +4699,10 @@
             }
             // Lo que no entró en el teléfono también va, y el entreno a medio hacer como uno más
             try {
-                Object.keys(_unsaved).forEach((k) => { if (!BACKUP_EXCLUDE.includes(k)) data[k] = _unsaved[k]; });
+                Object.keys(_unsaved).forEach((k) => {
+                    const [v, was] = _unsaved[k], disk = read(k);   // otra copia pudo guardar algo después
+                    if (!BACKUP_EXCLUDE.includes(k)) data[k] = !STORE[k] || disk === was ? v : JSON.stringify(joined(k, was, parseStore(k, v), disk));
+                });
                 const rs = state.routineSession, add = (k, items) => { if (items.length) data[k] = JSON.stringify(items.concat(JSON.parse(data[k] || '[]'))); };
                 if (_lost.has(rs) && routineHasData(rs)) { const r = routineToSession(rs); add('bm-cardio', r.cardio.reverse()); add('bm-sessions', r.sess ? [r.sess] : []); }
                 if (_lost.has(state.sessionSets) && state.sessionSets.length) add('bm-sessions', [freeSession()]);
@@ -4516,6 +4781,7 @@
                 // La suscripción de Play de ESTE dispositivo sobrevive: si la copia es
                 // de antes de suscribirse, borrarla cortaría la renovación automática.
                 const playSub = localStorage.getItem('bm-play-sub');
+                hold(true);
                 const wipe = [];
                 for (let i = 0; i < localStorage.length; i++) {
                     const k = localStorage.key(i);
@@ -4528,8 +4794,12 @@
                 if (parsed.licenseCode) localStorage.setItem('bm-restore-license', parsed.licenseCode);
                 localStorage.setItem('bm-schema-version', String(parsed.schema || 1));
                 localStorage.setItem('bm-flash-once', 'imp_done');
+                newLife();
                 location.reload();
             } catch (e) {
+                // Los datos siguen siendo los de antes: lo que está en pantalla se puede volver a guardar
+                hold(false);
+                try { if (_life) localStorage.setItem('bm-coach-id', _life.id); } catch { }
                 logAppError('import', e);
                 flash(t('imp_invalid'), 'var(--red)');
             }
@@ -7561,13 +7831,15 @@
         // planIdx y routineIdx son para la versión anterior de la app (si hubiera que volver atrás).
         function routineDraft() {
             const rs = state.routineSession;
-            if (!(rs && rs.date && routineHasData(rs))) return null;
+            if (!(rs && rs.date && (rs.sid || routineHasData(rs)))) return null;
+            if (!rs.sid) rs.sid = Date.now();
             const i = sessionPlanIdx(rs);
             if (i >= 0) rs.planIdx = i;
             return Object.assign({}, rs, { routineIdx: rs.dayIdx || 0 });
         }
-        function saveRoutineDraft() { return saveDraft('bm-routine-draft', routineDraft(), state.routineSession); }
-        function clearRoutineDraft() { try { localStorage.removeItem('bm-routine-draft'); } catch { } }
+        function saveRoutineDraft() { return saveDraft('bm-routine-draft'); }
+        // Deja la rutina en cero
+        function endRoutine() { const sid = state.routineSession.sid; state.routineSession = {}; endLive('bm-routine-draft', sid); }
         // La sesión en curso guarda su propio plan (planKey) y día (dayIdx): lo que se está mirando en
         // pantalla (activeRoutinePlanIdx / activeRoutineIdx) puede ser otro plan u otro día.
         // planKey: 'rec' (la que arma la app), 'coach:<rutina>' o 'custom' (se busca por posición y nombre).
@@ -7592,7 +7864,7 @@
             state.activeRoutinePlanIdx = i; state.activeRoutineIdx = rs.dayIdx || 0; state.routineDayPicked = true;
         }
         // Al elegir, crear o importar otra rutina: se empieza de cero solo si no hay nada anotado
-        function resetIdleSession() { if (!routineHasData(state.routineSession)) { state.routineSession = {}; clearRoutineDraft(); } }
+        function resetIdleSession() { if (!routineHasData(state.routineSession)) endRoutine(); }
         // Al terminar: queda a la vista el plan que se entrenó, en el día siguiente
         function advanceAfterSession(rs) {
             const i = sessionPlanIdx(rs);
@@ -7947,8 +8219,8 @@
                 dc.appendChild(h('button', { className: 'btn btn-full ' + (canGo ? 'btn-secondary' : 'btn-primary'), style: { marginBottom: '8px' }, onclick: () => finishRoutineSession() }, t('draft_save')));
                 dc.appendChild(h('button', { className: 'btn btn-danger btn-full', onclick: () => {
                     const snap = JSON.parse(JSON.stringify(state.routineSession));
-                    state.routineSession = {}; clearRoutineDraft(); setWorkoutAwake(false); renderRoutines();
-                    undoBar(t('draft_discarded'), () => { state.routineSession = snap; saveRoutineDraft(); renderRoutines(); });
+                    endRoutine(); setWorkoutAwake(false); renderRoutines();
+                    undoBar(t('draft_discarded'), () => { reopenLive(snap.sid); state.routineSession = snap; saveRoutineDraft(); renderRoutines(); });
                 } }, t('draft_discard')));
                 v.appendChild(dc);
                 if (!isOld) {
@@ -7965,8 +8237,7 @@
             // Exercises
             if (!pending.date || isOld || !isHere) {
                 state.routineSession = { date: todayStr(), dayIdx: dayIdx, plan: activePlanObj.name, planKey: planKeyAt(state.activeRoutinePlanIdx), planIdx: state.activeRoutinePlanIdx || 0, dayName: today.name, exercises: {} };
-                today.exercises.forEach((ex, i) => cardSets(state.routineSession, today.exercises, i));
-                saveRoutineDraft();
+                today.exercises.forEach((ex, i) => cardSets(state.routineSession, today.exercises, i));   // sin guardar: mirar no toca lo que esté en curso en otra copia
             }
 
             const rs = state.routineSession;
@@ -8222,6 +8493,8 @@
             if (existing) {
                 showSessionMergePrompt(
                     () => {
+                        if (!pullAll()) return;   // mientras elegía, otra copia pudo cambiar o borrar alguno de los dos
+                        if (![existing, sess].every(s => state.sessions.includes(s))) { done(sess, false); return; }
                         mergeIntoSession(existing, sess);
                         if (sess.coachRef) existing.coachRef = sess.coachRef;
                         state.sessions = state.sessions.filter(s => s !== sess);
@@ -8283,8 +8556,10 @@
             return { sess, cardio };
         }
         function finishRoutineSession(skipHalf) {
-            if (!state.routineSession.date) return;
-            const rs = state.routineSession, coachR = sessionCoach(rs), { sess, cardio: cardioDone } = routineToSession(rs);
+            const rs = state.routineSession;
+            if (!rs.date || !pullAll()) return;   // va también lo que se anotó en otra copia
+            if (state.routineSession !== rs) { renderRoutines(); return; }   // ya se terminó ahí
+            const coachR = sessionCoach(rs), { sess, cardio: cardioDone } = routineToSession(rs);
             const half = Object.values(rs.exercises).flat().filter(s => (s.kg === '') !== (s.reps === '')).length;
             if (!sess && !cardioDone.length) {
                 flash(half ? needValues() : t('routines_no_series'), 'var(--orange)');
@@ -8293,7 +8568,7 @@
             }
             if (half && skipHalf !== true) { askHalfSets(rs, half); return; }
             // Recién cuando quedó guardado: se borra el borrador, avanza el día y se corta el descanso
-            const close = () => { advanceAfterSession(rs); state.routineSession = {}; clearRoutineDraft(); stopRestTimer(); setWorkoutAwake(false); };
+            const close = () => { advanceAfterSession(rs); endRoutine(); stopRestTimer(); setWorkoutAwake(false); };
             const latest = cardioDone.slice().reverse();   // lo último, primero
             if (!sess) {
                 // Día de solo cardio: no se guarda una sesión de pesas vacía, pero al coach le llega igual
@@ -8310,11 +8585,11 @@
             // El envío al coach queda en cola antes de preguntar si se une con otra sesión del día, y sale
             // una sola vez cuando ya eligió.
             const ok = saveWorkoutSession(sess, (saved, merged) => {
-                _coachAsking = '';
+                coachAsk('');
                 flash(merged ? t('session_merged') : t('routines_saved_ok'));
                 openShareModal(saved);
                 sendRoutineToCoach(coachR, saved.date);
-            }, () => { close(); if (canSendToCoach(coachR)) { _coachAsking = sess.date; queueCoachSession(coachR.coach.token, coachDayPayload(coachR, sess.date)); } }, latest);
+            }, () => { close(); if (canSendToCoach(coachR)) { coachAsk(sess.date); queueCoachSession(coachR.coach.token, coachDayPayload(coachR, sess.date)); } }, latest);
             if (!ok) keepLive(rs);
         }
 
@@ -8751,7 +9026,7 @@
                     if ((state.coachTemplates || []).length) {
                         c.appendChild(h('p', { className: 'label' }, '📋 ' + t('coach_tpl_use').toUpperCase()));
                         const tp = h('div', { className: 'pills', style: { marginBottom: '14px' } });
-                        state.coachTemplates.forEach((tpl, ti) => {
+                        state.coachTemplates.forEach((tpl) => {
                             const pill = h('button', { className: 'pill', style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } });
                             pill.appendChild(h('span', {
                                 onclick: (e) => {
@@ -8769,7 +9044,7 @@
                                 style: { color: 'var(--text3)', fontWeight: 900, padding: '0 2px' },
                                 onclick: (e) => {
                                     e.stopPropagation();
-                                    state.coachTemplates.splice(ti, 1); saveCoachTemplates();
+                                    state.coachTemplates = state.coachTemplates.filter(x => x !== tpl); saveCoachTemplates();
                                     flash(t('coach_tpl_deleted')); renderRoutines();
                                 }
                             }, '✕'));
@@ -9079,9 +9354,8 @@
                         if (s.rir != null) c.appendChild(h('span', { style: { color: 'var(--text3)', fontSize: '11px' } }, 'RIR ' + s.rir));
                         c.appendChild(h('button', {
                             className: 'set-del', onclick: () => {
-                                const ei = state.sessionSets.findIndex(e => e.exercise === ex.exercise);
-                                state.sessionSets[ei].sets.splice(i, 1);
-                                if (!state.sessionSets[ei].sets.length) state.sessionSets.splice(ei, 1);
+                                ex.sets = ex.sets.filter(x => x !== s);
+                                state.sessionSets = state.sessionSets.filter(e => e.sets.length);
                                 saveTrainDraft();
                                 renderTrain();
                             }
@@ -9129,7 +9403,8 @@
             return sess;
         }
         function finishSession() {
-            if (!state.sessionSets.length) return;
+            if (!state.sessionSets.length || !pullAll()) return;
+            if (!state.sessionSets.length) { if (state.tab === 'train') renderTrain(); return; }   // ya se terminó en otra copia
             const sess = freeSession(), live = state.sessionSets;
             const ok = saveWorkoutSession(sess, (saved, merged) => {
                 if (merged) {
@@ -9140,7 +9415,7 @@
                     else flash(t('train_sess_saved') + (sess.duration ? ' · ' + sess.duration + 'min' : ''), 'var(--accent)');
                 }
                 openShareModal(saved);
-            }, () => { state.sessionSets = []; state.sessionStart = null; state.sessionDate = null; clearTrainDraft(); stopRestTimer(); setWorkoutAwake(false); });
+            }, () => { endTrain(); stopRestTimer(); setWorkoutAwake(false); });
             if (!ok) keepLive(live);
         }
 
@@ -9180,7 +9455,7 @@
             return u.routinePlan.some(d => (d.exercises || []).some(e => e.rir));
         }
         function resetRoutineView() {
-            state.routineSession = {}; clearRoutineDraft();
+            endRoutine();
             state.activeRoutinePlanIdx = 0;
             state.activeRoutineIdx = nextRoutineDayIdx(state.user.routinePlan);
         }
@@ -9272,7 +9547,10 @@
             undoBar(msg, () => { const c = commaState(); delete c.closed; saveCommaState(c); undo(); });
             clearTimeout(_fixTimer); _fixTimer = setTimeout(sendFixedDays, 5500);
         }
-        function commaFix(r, after) {
+        function commaFix(row, after) {
+            // Se busca de nuevo: con la ventana abierta, otra copia pudo cambiar el historial o contestar
+            const r = commaRows().find(x => ['exercise', 'kg', 'unit', 'maybe'].every(k => x[k] === row[k]));
+            if (!r) { after(); return; }
             const sets = r.sets.map(x => state.sessions[x.si].exercises[x.ei].sets[x.ti]);
             const put = (v) => {
                 const c = commaState(), fix = v === r.maybe;
@@ -9419,7 +9697,7 @@
             c.appendChild(h('p', { className: 'label' }, t('cyc_title')));
             if (!d.on) {
                 c.appendChild(h('p', { className: 'perf-body' }, t('cyc_intro')));
-                c.appendChild(h('button', { className: 'btn btn-primary btn-sm btn-full', style: { marginTop: '10px' }, onclick: () => { d.on = true; saveCycle(d); renderProfile(); } }, t('cyc_on_btn')));
+                c.appendChild(h('button', { className: 'btn btn-primary btn-sm btn-full', style: { marginTop: '10px' }, onclick: () => { const n = cycleData(); n.on = true; saveCycle(n); renderProfile(); } }, t('cyc_on_btn')));
                 return c;
             }
             const today = todayStr();
@@ -9443,9 +9721,9 @@
                 d.starts.slice(0, 6).forEach(x => chips.appendChild(h('button', {
                     className: 'focus-pill', title: t('cyc_del'),
                     onclick: () => {
-                        const n = cycleData(); const before = n.starts.slice();
+                        const n = cycleData();
                         n.starts = n.starts.filter(y => y !== x); saveCycle(n); renderProfile();
-                        undoBar(t('undo_date_del'), () => { const m = cycleData(); m.starts = before; saveCycle(m); if (state.tab === 'profile') renderProfile(); });
+                        undoBar(t('undo_date_del'), () => { const m = cycleData(); m.starts = [...new Set([x].concat(m.starts))].sort().reverse(); saveCycle(m); if (state.tab === 'profile') renderProfile(); });
                     }
                 }, perfDate(x) + ' ✕')));
                 c.appendChild(chips);
@@ -10587,9 +10865,7 @@
         // Tirar el cronómetro sin guardar (por ejemplo, si quedó corriendo de más y prefiere cargarlo a mano)
         async function discardCardio() {
             if (state.cardioTimer > 60 && !(await bmConfirm(t('cardio_discard_confirm')))) return;
-            state.cardioRunning = false; clearInterval(state.cardioInterval); state.cardioInterval = null;
-            state.cardioTimer = 0; state.cardioStartTime = 0;
-            saveCardioRun(); renderCardio();
+            endCardioRun(); renderCardio();
         }
 
         // Récords que una sesión nueva supera (solo si ya había uno de ese tipo en ese deporte)
@@ -10611,6 +10887,7 @@
             const metFix = Number(s.metOverride) > 0 ? Number(s.metOverride) : (s.metFixed && Number(s.met) > 0 ? Number(s.met) : null);
             let level = [0, 1, 2].includes(s.level) ? s.level : 1, rpe = sessionRpe(Object.assign({}, s, { level }));
             let levelTouched = false, rpeTouched = false;
+            const timerSid = state.cardioSid;
             const ov = h('div', { className: 'fv-modal' });
             const close = () => ov.remove();
             const card = h('div', { className: 'fv-card' });
@@ -10677,6 +10954,8 @@
                 if (km > CARDIO_MAX_KM) { flash(t('cardio_bad_dist'), 'var(--orange)'); return; }
                 const date = dateInp.value;
                 if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > todayStr()) { flash(t('cardio_bad_date'), 'var(--orange)'); return; }
+                if (!pullAll()) return;
+                if (mode === 'timer' && state.cardioSid !== timerSid) { close(); renderCardio(); return; }   // ya se guardó en otra copia
                 const dur = Math.round(minutes * 60);
                 const changed = !isEdit || dur !== s.duration || km !== (Number(s.distance) || 0) || (levelTouched && level !== s.level);
                 const rec = Object.assign({}, s);   // aparte: si no hay lugar, la hoja sigue abierta como estaba
@@ -10689,7 +10968,7 @@
                 if (!isEdit || rpeTouched || Number(s.rpe) >= 1) rec.rpe = rpe;
                 if (isEdit) {
                     const i = state.cardioSessions.findIndex(x => x === s || (s.id != null && x.id === s.id));
-                    if (i >= 0) state.cardioSessions[i] = rec;
+                    if (i >= 0) state.cardioSessions[i] = rec; else state.cardioSessions.unshift(rec);   // la habían borrado en otra copia
                     if (!saveCardio()) return;
                     close(); renderCardio();
                     flash('✓ ' + t('cardio_edit_saved'));
@@ -10701,7 +10980,7 @@
                 if (planInfo) { rec.metFixed = true; rec.plan = { id: planInfo.id, week: planInfo.week, day: planInfo.day }; }
                 state.cardioSessions.unshift(rec);
                 if (!save('bm-cardio', ...(mark.rp ? [['bm-run-plan', mark.rp]] : []))) return;
-                if (mode === 'timer') { state.cardioTimer = 0; state.cardioStartTime = 0; saveCardioRun(); }
+                if (mode === 'timer') endCardioRun();
                 const recs = cardioNewRecords(rec);
                 close(); renderCardio();
                 if (date === todayStr()) { pushTrainedToday(); flashCardioResult(rec.calories); }
@@ -10851,27 +11130,14 @@
             const g = state.rg; if (!g) return 0;
             return Math.max(0, Math.floor(((g.pausedAt || Date.now()) - g.start - (g.pausedMs || 0)) / 1000));
         }
-        function saveRunGuided() {
-            const g = state.rg;
-            return saveDraft('bm-run-guided', g ? { planId: g.planId, week: g.week, day: g.day, start: g.start, pausedAt: g.pausedAt, pausedMs: g.pausedMs } : null);
-        }
-        // Al abrir la app, retoma la sesión guiada que había quedado a medias
-        function loadRunGuided() {
-            try {
-                const r = JSON.parse(localStorage.getItem('bm-run-guided') || 'null');
-                const sess = r && runPlanSession(r.planId, r.week, r.day);
-                if (!sess || !(r.start > 0)) { localStorage.removeItem('bm-run-guided'); return; }
-                state.rg = { planId: r.planId, week: r.week, day: r.day, segs: runSegments(sess), total: runSessionSec(sess), start: r.start, pausedAt: r.pausedAt || 0, pausedMs: r.pausedMs || 0, lastIdx: -1 };
-                setTimeout(() => { try { if (state.rg && state.user) openRunGuidedView(); } catch { } }, 900);
-            } catch { }
-        }
+        function saveRunGuided() { return saveDraft('bm-run-guided'); }
         function startRunSession(planId, week, day) {
             if (rpLocked(week)) { showUpgradeModal('runplan'); return; }
             if (state.cardioRunning || state.cardioTimer > 0) { flash(t('rplan_busy'), 'var(--orange)'); return; }
             const sess = runPlanSession(planId, week, day);
             if (!sess) return;
             restAudio();   // el sonido y la voz se habilitan con este toque
-            state.rg = { planId, week, day, segs: runSegments(sess), total: runSessionSec(sess), start: Date.now(), pausedAt: 0, pausedMs: 0, lastIdx: -1 };
+            state.rg = { sid: Date.now(), planId, week, day, segs: runSegments(sess), total: runSessionSec(sess), start: Date.now(), pausedAt: 0, pausedMs: 0, lastIdx: -1 };
             saveRunGuided();
             setWorkoutAwake(true);
             openRunGuidedView();
@@ -10929,11 +11195,10 @@
         // para el plan si se hizo al menos el 80 %; las kcal salen del MET promedio de sus tramos.
         function rgFinish(complete) {
             const g = state.rg; if (!g) return;
+            pullLive('bm-run-guided'); if (state.rg !== g) return;   // ya se terminó en otra copia
             clearInterval(g.timer);
             const e = complete ? g.total : Math.min(rgElapsed(), g.total);
-            state.rg = null; saveRunGuided();
-            const ov = document.querySelector('.rg-ov'); if (ov) ov.remove();
-            setWorkoutAwake(false);
+            LIVE['bm-run-guided'].set(null); endLive('bm-run-guided', g.sid);
             if (complete) { try { if ('vibrate' in navigator) navigator.vibrate([300, 120, 300, 120, 300]); } catch { } rpSay(t('rplan_say_done')); }
             if (e < 60) { flash(t('rplan_too_short'), 'var(--orange)'); renderCardio(); return; }
             const sess = runPlanSession(g.planId, g.week, g.day);
@@ -11322,8 +11587,8 @@
                 MEASURES.forEach(k => { const v = parseFloat(String(inputs[k].value).replace(',', '.')); if (v >= 10 && v <= 300) rec[k] = Math.round(v * 10) / 10; });
                 if (Object.keys(rec).length === 1) { inputs.waist.focus(); return; }
                 // Mismo día: completa lo que ya había.
-                const prev = list.find(x => x.date === rec.date) || {};
-                const next = list.filter(x => x.date !== rec.date).concat([Object.assign({}, prev, rec)]).sort((a, b) => (a.date < b.date ? -1 : 1));
+                const now = loadMeasures(), prev = now.find(x => x.date === rec.date) || {};
+                const next = now.filter(x => x.date !== rec.date).concat([Object.assign({}, prev, rec)]).sort((a, b) => (a.date < b.date ? -1 : 1));
                 if (!save(['bm-measures', next])) return;
                 flash(t('ms_saved')); renderStats();
             } }, t('ms_save')));
@@ -11672,7 +11937,7 @@
                             className: 'btn btn-secondary btn-sm', style: { padding: '6px 10px', fontSize: '12px' }, onclick: (e) => {
                                 e.stopPropagation();
                                 state.editSessId = sess.id;
-                                state.editData = JSON.parse(JSON.stringify(sess));
+                                state.editData = JSON.parse(JSON.stringify(sess)); state.editFrom = JSON.parse(JSON.stringify(sess));
                                 renderStats();
                             }
                         }, t('stats_edit_btn')));
@@ -11756,12 +12021,13 @@
                     // Un campo vacío no es un 0: se pide el dato y no se guarda nada
                     const hole = [...card.querySelectorAll('input')].find(i => isNaN(parseFloat(i.value)));
                     if (hole) { hole.focus(); flash(needValues(), 'var(--orange)'); return; }
-                    const idx = state.sessions.findIndex(s => s.id === sess.id);
-                    if (idx >= 0) {
-                        state.sessions[idx] = JSON.parse(JSON.stringify(sess));   // una copia: si no hay lugar, lo corregido sigue en pantalla
-                        if (!saveSessions()) return;
-                        flash(t('stats_sess_upd'));
-                    }
+                    if (!pullAll()) return;
+                    const idx = state.sessions.findIndex(s => s.id === sess.id), copy = JSON.parse(JSON.stringify(sess));   // una copia: si no hay lugar, lo corregido sigue en pantalla
+                    // Si mientras tanto otra copia le sumó algo, queda; si la borró, vuelve con lo corregido
+                    if (idx >= 0) state.sessions[idx] = merge3(state.editFrom, copy, state.sessions[idx], true);
+                    else state.sessions.splice(state.sessions.filter(s => s.id > sess.id).length, 0, copy);
+                    if (!saveSessions()) return;
+                    flash(t('stats_sess_upd'));
                     state.editSessId = null; state.editData = null; renderStats();
                 }
             }, t('btn_save')));
@@ -12372,7 +12638,7 @@
             ac.appendChild(h('button', {
                 className: 'btn btn-danger btn-full', onclick: async () => {
                     if ((await bmConfirm(t('prof_reset_msg')))) {
-                        localStorage.clear(); location.reload();
+                        localStorage.clear(); newLife(); location.reload();
                     }
                 }
             }, ico('trash'), ' ' + t('prof_reset')));
@@ -14417,15 +14683,40 @@
         // después y dejar el día incompleto.
         let _coachTurn = Promise.resolve();
         let _coachAsking = '';          // fecha con "Ya entrenaste hoy" abierta: no sale hasta que elija (si cierra la app, sale al abrirla)
+        let _askLock, _askDone;         // lo mismo para las otras copias: mientras está abierta, esta tiene tomado bm-ask:<fecha>
+        function coachAsk(date) {
+            _coachAsking = date;
+            if (_askDone) _askDone();
+            _askDone = null;
+            if (!date || !navigator.locks) return;
+            const open = new Promise(r => { _askDone = r; });
+            _askLock = navigator.locks.request('bm-ask:' + date, { mode: 'shared' }, () => open).catch(() => { });
+        }
+        async function askedDates() {
+            if (!navigator.locks) return [];
+            if (!_coachAsking) await _askLock;   // recién contestó: que se suelte
+            return (await navigator.locks.query()).held.map(l => l.name).filter(n => n.startsWith('bm-ask:')).map(n => n.slice(7));
+        }
         const _coachSent = new Set();   // lo que ya llegó, para avisar solo si se envió
         async function sendCoachSession(token, payload) {
             queueCoachSession(token, payload);   // si la app se cierra antes de que salga, se reintenta al abrirla
             await flushCoachOutbox();
             return _coachSent.has(JSON.stringify({ token, payload }));
         }
-        function flushCoachOutbox() { return _coachTurn = _coachTurn.then(sendCoachOutbox, sendCoachOutbox); }
+        function flushCoachOutbox() { return _coachTurn = _coachTurn.then(coachTurn, coachTurn); }
+        // Con la app abierta en dos lados manda una a la vez. Si la otra no termina, queda en cola.
+        function coachTurn() {
+            if (!navigator.locks) return sendCoachOutbox();
+            const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 25000);
+            return navigator.locks.request('bm-coach', { signal: ctl.signal }, async () => {
+                clearTimeout(timer);
+                await new Promise(r => setTimeout(r, 50));   // lo que la otra acaba de sacar de la cola tarda un instante en verse acá
+                return sendCoachOutbox();
+            }).catch(() => { });
+        }
         async function sendCoachOutbox() {
-            const q = coachOutbox().filter(it => it && it.payload); if (!q.length || noBackendInProd() || !termsAccepted()) return;
+            const asked = await askedDates();
+            const q = coachOutbox().filter(it => it && it.payload && !asked.includes(it.payload.date)); if (!q.length || noBackendInProd() || !termsAccepted()) return;
             const cutoff = perfAddDays(todayStr(), -14);
             for (const it of q) {
                 const raw = JSON.stringify(it);
@@ -14496,7 +14787,8 @@
             return coachSets(joinExercises(l.slice().reverse()).map(e => ({ name: e.exercise, sets: e.sets.map(x => ({ kg: coachKg(x, unit), reps: x.reps })) })));
         }
         let _fixTurn = Promise.resolve();
-        function sendFixedDays() { return _fixTurn = _fixTurn.then(pushFixedDays, pushFixedDays); }   // de a uno, como la cola
+        function sendFixedDays() { return _fixTurn = _fixTurn.then(fixTurn, fixTurn); }   // de a uno, como la cola
+        function fixTurn() { return navigator.locks ? navigator.locks.request('bm-fix', { ifAvailable: true }, (lock) => lock ? pushFixedDays() : null) : pushFixedDays(); }   // si lo está haciendo otra copia, acá no hace falta
         async function pushFixedDays() {
             const all = Object.keys(commaState().days || {});
             if (!all.length || $('undo-bar') || noBackendInProd() || !termsAccepted()) return;   // con "Deshacer" a la vista, espera
@@ -14550,7 +14842,7 @@
                 await flushCoachOutbox();
                 let changed = false, updated = false;
                 const removed = [];
-                for (const r of state.customRoutines) {
+                for (const r of state.customRoutines.slice()) {   // mientras se espera la respuesta, la lista puede cambiar
                     if (!r || !r.coach || r.coach.gone) continue;
                     if (!force && Date.now() - (r.coach.syncedAt || 0) < 6 * 3600000) continue;
                     let resp;
@@ -16611,7 +16903,9 @@
         }
         function applyTransfer(b, id) {
             if (!b || b.app !== 'BERSERKERMOD' || !b.data || typeof b.data !== 'object') throw new Error('xfer-bad-copy');
+            hold(true);
             Object.keys(b.data).forEach(k => { if (k.startsWith('bm-') && typeof b.data[k] === 'string') localStorage.setItem(k, b.data[k]); });
+            newLife();
             localStorage.setItem('bm-xfer-done', id || 'code');
             localStorage.setItem('bm-flash-once', 'xf_done');
             location.replace(location.pathname);
@@ -18217,6 +18511,12 @@
         load();
         applyStaticI18n();
         getCoachId();
+        _life = { id: read('bm-coach-id'), ep: marks().ep };
+        document.addEventListener('input', (e) => { _typed = e.target; }, true);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) reread(); });
+        document.addEventListener('resume', reread);
+        ['focus', 'pageshow'].forEach(e => window.addEventListener(e, reread));
+        window.addEventListener('storage', () => heard(60));
 
         // Ask the browser not to evict our storage under disk pressure —
         // localStorage is the only copy of the user's training history.

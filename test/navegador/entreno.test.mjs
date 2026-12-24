@@ -156,7 +156,7 @@ await Promise.all([
         ok('un envío por entreno', posts(p, A.token) === 2, posts(p, A.token));
         // Con la rutina propia, ese mismo día: no se le manda
         await t.eval(`document.querySelectorAll('[id$=modal]').forEach(x=>x.style.display='none');${ROUTINES}`); await t.eval(pickPlan(0)); await t.eval(fill(4, '33', '9'));
-        await t.eval(`state.routineSession.cardio={'Bici':{min:'30',km:'',sport:'bike'}};finishRoutineSession()`); await sleep(150); await t.tap('aparte'); await sleep(300);
+        await t.eval(`state.routineSession.cardio={'Bici':{min:'30',km:'',sport:'bike'}};finishRoutineSession()`); await sleep(150); await t.tap('aparte'); await t.eval('await flushCoachOutbox()');
         ok('lo entrenado con otra rutina no se le envía', posts(p, A.token) === 2);
         // Y después solo el cardio de la rutina de Ana: no puede borrar las pesas de la mañana
         await t.eval(`document.querySelectorAll('[id$=modal]').forEach(x=>x.style.display='none');${ROUTINES}`); await t.eval(pickPlan(1));
@@ -169,7 +169,7 @@ await Promise.all([
     group('Sin señal, el envío al coach queda en cola y sale una vez', async (ok) => {
         const { env, p, t, A } = await twoCoaches();
         await t.eval(ROUTINES); await t.eval(pickPlan(1)); await t.eval(fill(6, '100', '5'));
-        p.net.on = false; await t.eval('finishRoutineSession()'); await sleep(300);
+        p.net.on = false; await t.eval('finishRoutineSession()'); await t.eval('await flushCoachOutbox()'); await t.until('!_coachSyncing');
         ok('queda en cola', await t.eval(`JSON.parse(localStorage.getItem('bm-coach-outbox')||'[]').length`) === 1);
         p.net.on = true; p.log.length = 0; await t.eval('await syncCoachRoutines(true)');
         ok('sale al volver la señal, una vez', (await coachDay(env, A.token)).length === 1 && posts(p, A.token) === 1 && await t.eval(`JSON.parse(localStorage.getItem('bm-coach-outbox')||'[]').length`) === 0);
@@ -251,7 +251,7 @@ async function controlled() {
 await Promise.all([
     group('Reenvío mientras se está enviando', async (ok) => {
         const { env, p, t, token, drain } = await controlled();
-        await t.eval(fill(6, '100', '5')); await t.eval('finishRoutineSession()'); await t.eval('__resend()');
+        await t.eval(fill(6, '100', '5')); await t.eval('finishRoutineSession()'); await t.eval('__resend()'); await t.until('__on>0');
         ok('no se manda dos veces', await t.eval('__on') === 1, await t.eval('__on'));
         ok('la cola termina vacía', await drain());
         const d = await coachDay(env, token);
@@ -280,7 +280,7 @@ await Promise.all([
 
     group('El primer envío demorado no pisa al segundo', async (ok) => {
         const { env, p, t, token, drain } = await controlled();
-        await t.eval(fill(6, '100', '5')); await t.eval('finishRoutineSession()');
+        await t.eval(fill(6, '100', '5')); await t.eval('finishRoutineSession()'); await t.until('__on>0');
         await t.eval(NEXT); await t.eval(fill(6, '60', '5')); await t.eval('finishRoutineSession()'); await t.tap('aparte'); await t.eval('__resend()');
         ok('mientras sale el primero, el segundo espera', await t.eval('[__on,coachOutbox().length].join()') === '1,1', await t.eval('[__on,coachOutbox().length]'));
         ok('la cola termina vacía', await drain());
