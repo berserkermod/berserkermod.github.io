@@ -1,6 +1,6 @@
 // La app abierta en dos lados a la vez (auditoría dic 2026, A-3 y A-25): dos pestañas, o la app instalada y Chrome.
 // Lo que se anota en una no puede pisar, borrar ni duplicar lo de la otra.
-import { browser, call, crash, KEPT, makeCoach, makeEnv, ready, sleep, SNAP, suite } from './banco.mjs';
+import { askReset, browser, call, crash, KEPT, makeCoach, makeEnv, ready, sleep, SNAP, suite } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -220,7 +220,7 @@ await Promise.all([
         await a.eval(`state.sessions=[];saveSessions()`); await a.eval(`setTimeout(()=>applyBackup(${old}),0)`); await a.until(`state.sessions.length===1`);
         await z.until(`state.sessions.length===1`, 8000); await z.eval(`saveSessions()`);
         ok('restaurar una copia trae también lo que se había borrado', (await read(z, 'bm-sessions')).length === 1 && s1.length === 1);
-        await a.eval(`switchTab('profile');${press('prof_reset')}`); await a.eval(`[...document.querySelectorAll('.bm-confirm button')].pop().click()`);
+        await askReset(a);
         await a.until(`!state.user&&!localStorage.getItem('bm-user')`, 8000); await same(a, z);
         await z.eval(`state.user&&saveUser();saveSessions()`).catch(() => { });
         ok('después de resetear, los datos no vuelven desde la otra', await a.eval(`localStorage.getItem('bm-user')`) === null && !(await read(a, 'bm-sessions') || []).length, await a.eval(`Object.keys(localStorage)`));
@@ -349,7 +349,7 @@ await Promise.all([
         await crash([a, z], some); await a.until(`state.sessions.length===${n0 + 1}`); ss = await read(a, 'bm-sessions');
         ok('si se corrigió en la otra, vuelve corregido', ss.length === n0 + 1 && ss[0].exercises[0].sets[0].kg === 91, [ss.length, ss[0].exercises[0].sets[0].kg]);
         // Y borrado en la otra
-        await z.until(`state.sessions.length===${n0 + 1}`); await z.eval(`state.sessions=state.sessions.slice(1);saveSessions()`); await same(z, a); await done((l) => l.every((r) => !r.s)); await crash([a, z], some); await sleep(400);
+        await z.until(`state.sessions.length===${n0 + 1}`); await z.eval(`state.sessions=state.sessions.slice(1);saveSessions()`); await same(z, a); await done((l) => l.every((r) => !r.s)); await crash([a, z], some); await a.until(idle); await z.until(idle);
         ok('si se borró en la otra, no vuelve ni en curso', (await read(a, 'bm-sessions')).length === n0 && await a.eval(idle) && await z.eval(idle), (await read(a, 'bm-sessions')).length);
         ok('sin errores en las páginas', a.errors.length + z.errors.length === 0, [a.errors, z.errors]);
     }),

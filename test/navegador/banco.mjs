@@ -198,6 +198,12 @@ export const putKept = (l) => `await new Promise((ok)=>{const r=indexedDB.open('
 // atrás a mano (SNAP es cómo estaba) con la app ya cerrada, desde otra página del sitio. Con varias pestañas, se cierran
 // todas y se vuelven a abrir a la vez.
 export const SNAP = `JSON.stringify(Object.assign({},localStorage))`;
+// Perfil → Resetear App. yes: también lo confirma
+export async function askReset(t, yes = true) {
+    const ok = `[...document.querySelectorAll('.bm-confirm button,.fv-modal .btn-danger')].pop()`;
+    await t.eval(`switchTab('profile');[...document.querySelectorAll('#view-profile button')].filter(x=>x.textContent.trim()===t('prof_reset')).pop().click()`);
+    await t.until(`!!${ok}`); if (yes) await t.eval(`${ok}.click()`);
+}
 export async function crash(tabs, snap) {
     const l = [].concat(tabs), sorted = (s) => JSON.stringify(Object.entries(JSON.parse(s)).sort());
     for (const t of l) { await t.cdp('Page.navigate', { url: APP.replace(/[^/]*$/, 'sw.js') }); await t.until(`location.pathname.endsWith('sw.js')`); }

@@ -1,5 +1,5 @@
 // Que lo anotado no se pierda al guardar (auditoría dic 2026): sin lugar en el teléfono (A-8) y cierre brusco de Chrome (A-25).
-import { browser, call, crash, KEPT, makeCoach, makeEnv, putKept, ready, seed, sleep, SNAP, suite, visible } from './banco.mjs';
+import { askReset, browser, call, crash, KEPT, makeCoach, makeEnv, putKept, ready, seed, sleep, SNAP, suite, visible } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -253,7 +253,7 @@ await Promise.all([
         ok('y una de antes no vuelve', await idle() && await gone(t), await t.eval(LIVE));
         // Resetear
         await t.eval(ROUTINES); await t.eval(fill(3, '50', '5')); await onDisk(t); old = await t.eval(KEPT);
-        await t.eval(`switchTab('profile');${press('prof_reset')}`); await t.eval(`[...document.querySelectorAll('.bm-confirm button')].pop().click()`); await t.until(`typeof state!=='undefined'&&!state.user`);
+        await askReset(t); await t.until(`typeof state!=='undefined'&&!state.user`);
         ok('al resetear se borra', await gone(t)); if (old.length) await t.eval(putKept(old)); await t.eval(seed(2));
         ok('y no aparece en el perfil nuevo', await idle(), await t.eval(LIVE));
         ok('sin errores en la página', t.errors.length === 0, t.errors);
@@ -419,8 +419,9 @@ await Promise.all([
             const live = await t.eval(LIVE) === again(4, '80x8') && await t.eval(LIST) === 'Sentadilla:100' && await t.until(`document.body.innerText.includes(t('draft_title'))`, 4000);
             await t.eval(press('draft_save')); await t.eval(ROUTINES); await t.eval('finishRoutineSession()'); await t.eval(press('session_merge_no'));
             const saved = (await read(t, 'bm-sessions')).length === 4 && await t.eval(LIVE) === '';
-            await t.eval(`switchTab('profile');${press('prof_reset')}`); await t.eval(`[...document.querySelectorAll('.bm-confirm button')].pop().click()`);
+            await askReset(t);
             ok(what + ': sigue lo que estaba en curso, guarda y resetea', live && saved && await t.until(`typeof state!=='undefined'&&!state.user`, 6000) && t.errors.length === 0, [live, saved, t.errors]);
+            ok(what + ': y si no sabe si borró las fotos, lo dice', await t.until(`/menos tus fotos/.test((document.querySelector('.fv-modal')||{}).innerText||'')`), await t.text('body'));
             await t.close();
         }
     }),

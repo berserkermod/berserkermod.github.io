@@ -1,6 +1,6 @@
 // Copias de seguridad, reseteo y fotos propias (auditoría dic 2026, A-9, A-10 y A-11): que reemplazar los datos sea todo o
 // nada, aunque no entre o Chrome se cierre a la mitad, y que ninguna copia tape a otra sin preguntar.
-import { APP, browser, crash, KEPT, makeEnv, putKept, ready, sleep, SNAP, suite, visible } from './banco.mjs';
+import { APP, askReset, browser, crash, KEPT, makeEnv, putKept, ready, seed, sleep, SNAP, suite, visible } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -10,7 +10,7 @@ const read = (t, key) => t.eval(`JSON.parse(localStorage.getItem('${key}')||'nul
 const press = (key, sel = 'button') => `(()=>{const l=[...document.querySelectorAll('${sel}')].filter(x=>x.getClientRects().length&&x.textContent.trim()===t('${key}'));if(l.length)l.pop().click();return l.length})()`;
 const fill = (n, kg = '80', reps = '8') => `(()=>{const set=(i,v)=>{i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))};[...document.querySelectorAll('#view-routines .rt-set-row')].slice(0,${n}).forEach(x=>{const [k,p]=x.querySelectorAll('input');set(k,'${kg}');set(p,'${reps}')})})()`;
 const LIVE = `Object.values((state.routineSession||{}).exercises||{}).flat().filter(s=>s.kg!==''&&s.reps!=='').length`;
-const sheet = (t) => t.text('.fv-modal');
+const sheet = async (t) => (await t.text('.fv-modal')).replace(/\u00a0/g, ' ');
 // Todo lo que es del usuario, tal cual está guardado. Afuera queda lo que la app anota sola al abrir
 const HOUSE = ['bm-sync', 'bm-schema-version', 'bm-flash-once', 'bm-coach-id', 'bm-coach-bound', 'bm-last-backup', 'bm-errors', 'bm-device-id', 'bm-health-prefs', 'bm-health-sync-queue', 'bm-xfer-done'];
 const DATA = `(()=>{const o={};for(const k of Object.keys(localStorage).sort())if(k.startsWith('bm-')&&!${JSON.stringify(HOUSE)}.includes(k))o[k]=localStorage.getItem(k).replace(/"savedAt":\\d+/,'');return o})()`;
@@ -35,45 +35,119 @@ const away = async (t) => { await t.cdp('Page.navigate', { url: APP.replace(/[^/
 // ── El corte en cada paso ──
 // La app muere después de n escrituras (cuentan las de localStorage y las de IndexedDB): las que siguen no llegan
 const DIE = (n) => `{let left=${n},all=0;const cut=(P,f,mine)=>{const o=P[f];P[f]=function(){if(mine(this)){sessionStorage.setItem('ops',++all);if(left--<=0)throw new Error('cortado')}return o.apply(this,arguments)}};
-    for(const f of ['setItem','removeItem','clear'])cut(Storage.prototype,f,(x)=>x===localStorage);for(const f of ['put','delete','clear'])cut(IDBObjectStore.prototype,f,()=>true)}`;
-// Anota cada escritura de localStorage, para poder armar cómo estaba el disco después de cada una
-const LOG = `{for(const f of ['setItem','removeItem']){const o=Storage.prototype[f];Storage.prototype[f]=function(k,v){const r=o.apply(this,arguments);if(this===localStorage){const l=JSON.parse(sessionStorage.getItem('log')||'[]');l.push([k,f==='setItem'?String(v):null]);sessionStorage.setItem('log',JSON.stringify(l))}return r}}}`;
+    for(const f of ['setItem','removeItem','clear'])cut(Storage.prototype,f,(x)=>x===localStorage);for(const f of ['put','delete','clear'])cut(IDBObjectStore.prototype,f,()=>true);if(window.__push)cut(__push,'unsubscribe',()=>true)}`;
+// Anota cada escritura de localStorage (en window.name, que sigue al recargar), para armar cómo estaba el disco después de cada una
+const LOG = `{const l=[];for(const f of ['setItem','removeItem']){const o=Storage.prototype[f];Storage.prototype[f]=function(k,v){const r=o.apply(this,arguments);if(this===localStorage){l.push([k,f==='setItem'?String(v):null]);window.name=JSON.stringify(l)}return r}}}`;
 const applied = (snap, log) => { const o = JSON.parse(snap); log.forEach(([k, v]) => { if (v === null) delete o[k]; else o[k] = v; }); return JSON.stringify(o); };
+const NONE = { set: '0', get: `''`, '': '', from: '', to: '' };   // lo que se mira además de localStorage: cómo se prepara, cómo se lee, y qué tiene que dar antes y después
+const look = (t, rest) => t.eval(`document.readyState==='complete'&&typeof state!=='undefined'?[${DATA},${rest.get}]:null`);
 const PATIENCE = Number(process.env.BM_ESPERA) || 12000;   // contra una versión sin el arreglo, espera menos: BM_ESPERA=2500
 // Espera a que haya quedado como tiene que quedar, y que no cambie después. Devuelve '' o qué quedó distinto
-const settled = async (t, want) => {
-    let bad = ['sin abrir'];
-    for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(40)) {
-        const now = await Promise.race([t.eval(`document.readyState==='complete'&&typeof state!=='undefined'?${DATA}:null`).catch(() => null), sleep(1500)]);
-        if (now && !(bad = diff(now, want)).length) break;
+const settled = async (t, want, rest = NONE, side = '') => {
+    let bad = ['sin abrir'], same = 0;   // dos veces seguidas: entre una recarga y otra puede coincidir de casualidad
+    for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(bad.length ? 40 : 200)) {
+        const now = await Promise.race([look(t, rest).catch(() => null), sleep(1500)]);
+        if (!now) { same = 0; continue; }
+        bad = diff(now[0], want).concat(now[1] === rest[side] ? [] : now[1]);
+        if (bad.length) same = 0; else if (++same > 1) break;
     }
-    if (!bad.length) { await sleep(200); bad = diff(await t.eval(DATA).catch(() => ({})), want); }
     return bad.join();
 };
 // act: lo que se hace (una expresión) · from y to: cómo tiene que quedar. first: hasta qué paso queda lo de antes
-async function everyStep(ok, { tabs, act, before, from, to, first = 1 }) {
-    const [a, z] = tabs, both = tabs.length > 1, start = async () => { for (const t of tabs) await away(t); await a.eval(EMPTY_KEPT); await crash(tabs, before); };
+async function everyStep(ok, { tabs, act, before, from, to, first = 1, rest = NONE }) {
+    const [a, z] = tabs, both = tabs.length > 1, start = async () => { for (const t of tabs) await away(t); await a.eval(EMPTY_KEPT); await a.eval(rest.set); await crash(tabs, before); };
     const run = (n) => a.eval(`sessionStorage.removeItem('ops');${DIE(n)};window.__run=1;setTimeout(async()=>{try{await ${act}}catch{}window.__run=2},0)`);
     await start(); await run(1e6); await a.until(`typeof __run==='undefined'&&document.readyState==='complete'`);
     const total = Number(await a.eval(`sessionStorage.getItem('ops')`)), bad = [];
-    for (const t of tabs) { const x = await settled(t, to); if (x) bad.push('entero: ' + x); }
+    for (const t of tabs) { const x = await settled(t, to, rest, 'to'); if (x) bad.push('entero: ' + x); }
     ok(`sin cortes queda todo lo nuevo (${total} escrituras)`, !bad.length && total > 5, bad); bad.length = 0;
     for (let n = 0; n <= total; n++) {
         await start(); await run(n); await a.until(`typeof __run==='undefined'||__run===2`);
-        const want = n <= first ? from : to;
-        if (both) { await away(a); const x = await settled(z, want); if (x) bad.push(`paso ${n}, la otra: ${x}`); }
-        await a.go(); const x = await settled(a, want); if (x) bad.push(`paso ${n}: ${x}`);
-        if (both) { const y = await settled(z, want); if (y) bad.push(`paso ${n}, la otra después: ${y}`); }
+        const side = n <= first ? 'from' : 'to', want = n <= first ? from : to;
+        if (both) { await away(a); const x = await settled(z, want, rest, side); if (x) bad.push(`paso ${n}, la otra: ${x}`); }
+        await a.go(); const x = await settled(a, want, rest, side); if (x) bad.push(`paso ${n}: ${x}`);
+        if (both) { const y = await settled(z, want, rest, side); if (y) bad.push(`paso ${n}, la otra después: ${y}`); }
     }
     ok('se cierre donde se cierre, queda todo lo de antes o todo lo nuevo', !bad.length, bad.slice(0, 6)); bad.length = 0;
     // El disco viene atrasado: IndexedDB tiene todo, y localStorage llegó hasta la escritura n
-    await start(); await a.eval(`sessionStorage.removeItem('log');${LOG};window.__run=1;setTimeout(()=>{${act}},0)`); await a.until(`typeof __run==='undefined'&&document.readyState==='complete'`); await settled(a, to);
-    const log = await a.eval(`JSON.parse(sessionStorage.getItem('log'))`);
-    for (let n = 0; n < log.length; n++) { await crash(tabs, applied(before, log.slice(0, n))); for (const t of tabs) { const x = await settled(t, to); if (x) bad.push(`escritura ${n}: ${x}`); } }
+    await start(); await a.eval(`window.name='[]';${LOG};window.__run=1;setTimeout(()=>{${act}},0)`); await a.until(`typeof __run==='undefined'&&document.readyState==='complete'`); await settled(a, to, rest, 'to');
+    const log = await a.eval(`JSON.parse(window.name)`);
+    for (let n = 0; n < log.length; n++) { await crash(tabs, applied(before, log.slice(0, n))); for (const t of tabs) { const x = await settled(t, to, rest, 'to'); if (x) bad.push(`escritura ${n}: ${x}`); } }
     ok(`si el disco venía atrasado, queda todo lo nuevo (${log.length} casos)`, !bad.length && log.length > 5, bad.slice(0, 6));
 }
 
+// ── Resetear ──
+// Lo que hace el botón después de confirmar, en cada versión
+const RESET = `(typeof wipeAll==='function'?wipeAll():(localStorage.clear(),newLife().then(()=>location.reload())))`;
+const DB = (fn) => `await (async()=>{const db=await new Promise((ok)=>{const r=indexedDB.open('bm-progress',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos',{keyPath:'id'});r.onsuccess=()=>ok(r.result)}),tx=db.transaction('photos','readwrite'),st=tx.objectStore('photos');${fn};await new Promise((ok)=>{tx.oncomplete=ok});db.close();return n})()`;
+const PHOTOS = DB(`let n;st.getAllKeys().onsuccess=(e)=>{n=e.target.result.length}`), putPhotos = (n, from = 1) => DB(`const n=0;${from === 1 ? 'st.clear();' : ''}for(let i=${from};i<${from + n};i++)st.put({id:Date.now()-i*6048e5,date:new Date(Date.now()-i*6048e5).toISOString().slice(0,10),blob:new Blob(['foto '+i],{type:'image/jpeg'})})`);
+// Los avisos de este teléfono: un navegador sin ventana no los tiene. Prendidos o no, queda en una cookie. traba: ni las
+// fotos ni los avisos se dejan borrar
+const PUSH = `{const has=(x)=>document.cookie.includes(x+'=1');window.__push={unsubscribe:async()=>{if(has('traba'))return false;document.cookie='avisos=0;path=/';return true}};
+    if(navigator.serviceWorker)navigator.serviceWorker.getRegistration=async()=>({pushManager:{getSubscription:async()=>has('avisos')?{endpoint:'https://push.prueba/abc',unsubscribe:()=>__push.unsubscribe()}:null}});
+    const o=IDBObjectStore.prototype.delete;IDBObjectStore.prototype.delete=function(){if(this.name==='photos'&&has('traba'))throw new Error('no deja');return o.apply(this,arguments)}}`;
+const cookie = (t, k, v) => t.eval(`document.cookie='${k}=${v};path=/'`), REST = { set: `(document.cookie='avisos=1;path=/',${putPhotos(3)})`, get: `(${PHOTOS})+' fotos, avisos '+/avisos=(.)/.exec(document.cookie)[1]`, from: '3 fotos, avisos 1', to: '0 fotos, avisos 0' };
+// Un teléfono con 3 fotos y los avisos prendidos
+async function used(n = 3) {
+    const posts = [], env = makeEnv(), { p, t } = await ready(b, { env, onApi: (q, u) => { if (u.pathname === '/api/push/unsubscribe') posts.push(q.postData); } }, n); await visible(t);
+    await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: PUSH }); await t.eval(MORE); await t.eval(REST.set); await cookie(t, 'traba', 0); await t.go();
+    return { p, t, posts };
+}
+const license = (t, o, more = '') => t.eval(`localStorage.setItem('bm-license',btoa(JSON.stringify(${JSON.stringify({ tier: 'premium', deviceId: 'x', ...o })}))+'.x');localStorage.setItem('bm-license-checked',Date.now());applyLicense();${more}`);
+
 await Promise.all([
+    group('Resetear: la pregunta enumera lo que se pierde y ofrece una copia', async (ok) => {
+        const { t } = await used(); await t.eval(`switchTab('routines')`); await t.eval(fill(3)); await license(t, { product: 'premium', code: 'BMOD-ABCD-1234' }, `switchTab('profile')`);
+        const before = await t.eval(DATA), rest = await t.eval(REST.get), told = async () => { await askReset(t, false); return sheet(t); }, shut = () => t.eval(press('btn_cancel'));
+        let text = await told();
+        ok('dice cuántos entrenos, cardio, comidas y fotos', /Entrenos: 3 · Cardio: 0 · Comidas: 1 · Fotos: 3/.test(text), text);
+        ok('que las fotos no van en la copia', /fotos no entran en la copia/i.test(text), text); ok('que hay un entreno en curso', /entreno en curso/.test(text), text);
+        ok('que se va el Premium, con el código para volver a activarlo', /Premium/.test(text) && text.includes('BMOD-ABCD-1234'), text);
+        ok('y qué no se borra: la copia de Drive y lo que ya tiene el coach', /No se borran tu copia de Google Drive.*tu coach/s.test(text), text);
+        await t.eval(`window.__copy=null;URL.createObjectURL=(x)=>{__copy=x;return 'blob:prueba'}`); await t.tap('Descargar una copia'); await t.until('!!__copy', 2000);
+        const j = await t.eval(`__copy?JSON.parse(await __copy.text()):null`); ok('la copia lleva todo, con el entreno en curso como terminado, y el código', !!j && JSON.parse(j.data['bm-sessions']).length === 4 && !!j.data['bm-food'] && j.license.code === 'BMOD-ABCD-1234', j && Object.keys(j.data));
+        await shut(); ok('"Cancelar" no cambia nada', diff(before, await t.eval(DATA)).length === 0 && await t.eval(REST.get) === rest && !(await sheet(t)), diff(before, await t.eval(DATA)));
+        await license(t, { product: 'premium', trial: true, exp: Date.now() + 864e5 }); text = await told(); ok('con la prueba gratis, que se termina', /Se termina tu prueba gratis de Premium/.test(text) && !/código/.test(text), text); await shut();
+        await license(t, { product: 'premium_play', exp: Date.now() + 864e5 }); text = await told(); ok('con una suscripción de Google Play, que sigue activa', /suscripción de Google Play sigue activa/.test(text), text); await shut();
+        await license(t, { product: 'coach', code: 'BMOD-ABCD-1234' }, `localStorage.setItem('bm-coach-bound',getCoachId())`); text = await told(); ok('si es coach, que el panel vuelve con su código', /panel vuelve cuando actives de nuevo tu código/.test(text) && /desactiva el Coach/.test(text), text); await shut();
+        await license(t, { product: 'coach', trial: true, exp: Date.now() + 864e5 }, `localStorage.removeItem('bm-coach-bound')`); text = await told(); ok('y con la prueba de Coach, que solo vuelve con la copia', /panel solo vuelve si restaurás la copia/.test(text), text); await shut();
+        await t.eval(`clearLicense();localStorage.setItem('bm-coach-outbox',JSON.stringify([{token:'x',payload:{date:'2026-01-01'}}]))`); text = await told(); ok('sin Premium no lo nombra; y avisa si algo no le llegó al coach', !/👑|alumnos/.test(text) && /todavía no le llegaron a tu coach/.test(text), text); await shut();
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Resetear: borra también las fotos, lo de IndexedDB y los avisos', async (ok) => {
+        const { t, posts } = await used(); await t.eval(`switchTab('routines')`); await t.eval(fill(2)); await t.eval('finishRoutineSession()'); await t.eval(`closeShareModal();switchTab('routines')`); await t.eval(fill(2)); await t.eval(`sessionStorage.setItem('bm-xfer-live','x');localStorage.setItem('otra','x')`); await sleep(200);
+        const old = await t.eval(SNAP); await askReset(t); const x = await settled(t, {}, REST, 'to'); ok('no queda ningún dato, ni fotos, ni avisos', x === '', x);
+        ok('el servidor se entera de que no hay que avisar más', posts.length === 1 && posts[0].includes('push.prueba/abc'), posts);
+        const k = await t.eval(KEPT); ok('ni en IndexedDB ni en la pestaña', k.every((r) => r.id === 'swap' && !r.old && !Object.keys(r.put).length) && await t.eval(`sessionStorage.length===0&&localStorage.getItem('otra')===null`), k);
+        ok('y la app abre como nueva, sin avisar nada', await t.eval(`document.getElementById('onboarding').style.display!=='none'`) && !(await sheet(t)), await sheet(t));
+        await crash(t, old); const y = await settled(t, {}, REST, 'to'); ok('si el disco venía atrasado, tampoco vuelve nada', y === '', y);
+        // Otra persona empieza de cero y saca una foto. Aunque se corte, esa foto no se toca
+        await t.eval(seed(1)); await t.eval(putPhotos(1, 0)); await t.go(); await sleep(300); ok('lo que se anota después queda', (await read(t, 'bm-sessions')).length === 1 && await t.eval(PHOTOS) === 1);
+        await crash(t, old); await t.until(`!state.user`); await sleep(300); ok('y una foto nueva no se borra nunca sola', await t.eval(PHOTOS) === 1 && await read(t, 'bm-user') === null, await t.eval(PHOTOS));
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Resetear: si algo no se pudo borrar, lo dice', async (ok) => {
+        const { t } = await used(); await cookie(t, 'traba', 1); await askReset(t); await t.until(`!state.user&&/menos tus fotos/.test((document.querySelector('.fv-modal')||{}).innerText||'')`);
+        const text = await sheet(t); ok('las fotos y los avisos', /menos tus fotos de progreso/.test(text) && /no se pudieron cancelar los avisos/.test(text), text); ok('y el resto se borró', diff(await t.eval(DATA), {}).length === 0, diff(await t.eval(DATA), {}));
+        await cookie(t, 'traba', 0); await t.go(); const x = await settled(t, {}, REST, 'to'); ok('al abrir de nuevo se completa, sin decir nada', x === '' && !(await sheet(t)), [x, await sheet(t)]);
+        // Con otro perfil ya no se borra nada solo
+        await t.eval(REST.set); await t.eval(seed(1)); await cookie(t, 'traba', 1); await t.go(); await askReset(t); await t.until(`!state.user&&!!document.querySelector('.fv-modal')`); await t.eval(seed(2)); await cookie(t, 'traba', 0); await t.go(); await sleep(400);
+        ok('si ya hay otro perfil, no se borra nada solo', await t.eval(PHOTOS) === 3 && (await read(t, 'bm-sessions')).length === 2, await t.eval(PHOTOS));
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Resetear: un corte en cada paso', async (ok) => {
+        const { t } = await used(); await t.eval(`switchTab('routines')`); await t.eval(fill(3)); await sleep(100);
+        await everyStep(ok, { tabs: [t], act: RESET, before: await t.eval(SNAP), from: await t.eval(DATA), to: {}, rest: REST });
+    }),
+
+    group('Resetear: un corte en cada paso, con la app abierta en dos lados', async (ok) => {
+        const { p, t } = await used(), z = await p.tab(); await visible(z); await z.cdp('Page.addScriptToEvaluateOnNewDocument', { source: PUSH }); await z.go();
+        await everyStep(ok, { tabs: [t, z], act: RESET, before: await t.eval(SNAP), from: await t.eval(DATA), to: {}, rest: REST });
+    }),
+
     group('Restaurar: una copia que no sirve no toca nada, y se dice por qué', async (ok) => {
         const { t, copy } = await phone(), before = await t.eval(DATA), d = copy.data, ss = JSON.parse(d['bm-sessions']);
         const but = (k, v) => ({ ...copy, data: { ...d, [k]: v } });
