@@ -2,8 +2,8 @@
   "version": "2-66",
   "files": {
     "app/health.js": "1facee04c5d54442",
-    "app/i18n-en.js": "20b17eb129107d8f",
-    "app/i18n-pt.js": "03caa85066d3a701",
+    "app/i18n-en.js": "aacfb9e38b40705a",
+    "app/i18n-pt.js": "42d6c3902a695b12",
     "core/calc.js": "1a396a1aa67f18b5",
     "core/i18n-data.js": "788e8b89af314c9d",
     "fonts/inter-latin-ext.woff2": "34b9c504cab7a73e",

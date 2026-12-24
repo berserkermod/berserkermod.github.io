@@ -245,12 +245,12 @@ await Promise.all([
         await crash(t, none); ok('y aguanta un cierre brusco', await t.until(`${LIVE}==='${again(3, '50x5')}'`), await t.eval(LIVE));
         await t.eval(`switchTab('routines');state.activeRoutineIdx++;renderRoutines();${press('draft_discard')}`); await gone(t); if (old.length) await t.eval(putKept(old));
         ok('descartado, no vuelve', await idle(), await t.eval(LIVE));
-        // Restaurar una copia: lo que está en curso no viaja en ella y, como siempre, queda como está
+        // Restaurar una copia: lo que está en curso se descarta (la ventana lo avisa antes)
         await t.eval(ROUTINES); await t.eval(fill(4, '50', '5')); await onDisk(t); old = await t.eval(KEPT); await t.eval(fill(3, '55', '5')); await onDisk(t);
         await t.eval(`window.__before=1;setTimeout(()=>applyBackup(${plain}),0)`); await t.until(`typeof __before==='undefined'&&typeof state!=='undefined'&&!!state.user`);
         ok('al restaurar una copia se borra', await gone(t)); if (old.length) await t.eval(putKept(old.map((r) => ({ ...r, savedAt: r.savedAt + 6e5 }))));
         await t.go(); await sleep(300);
-        ok('y una de antes no cambia lo que está en curso', await t.eval(LIVE) === again(3, '55x5') + ' 50x5' && await gone(t), await t.eval(LIVE));
+        ok('y una de antes no vuelve', await idle() && await gone(t), await t.eval(LIVE));
         // Resetear
         await t.eval(ROUTINES); await t.eval(fill(3, '50', '5')); await onDisk(t); old = await t.eval(KEPT);
         await t.eval(`switchTab('profile');${press('prof_reset')}`); await t.eval(`[...document.querySelectorAll('.bm-confirm button')].pop().click()`); await t.until(`typeof state!=='undefined'&&!state.user`);

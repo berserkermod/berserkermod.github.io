@@ -2601,7 +2601,7 @@
                 play_manage: "Administrar suscripción",
                 tester_title: "🎁 Sos tester de BERSERKERMOD", tester_msg: "Gracias por probar la app desde Google Play. Tu recompensa: Premium vitalicio, gratis, atado a este teléfono.", tester_btn: "Reclamar Premium vitalicio", tester_ok: "¡Premium vitalicio activado! Gracias por testear.", tester_err: "No se pudo reclamar. Probá de nuevo más tarde.", tester_closed: "La prueba cerrada ya terminó — el reclamo está cerrado.", tester_full: "Se completó el cupo de testers. Escribinos y lo vemos.", tester_code_label: "Tu código de tester", tester_code_hint: "Guardalo: si cambiás de teléfono, lo activás en Perfil → Activar código.",
                 push_title: "Recordatorio diario", push_sub: "Una notificación a las 18 h de tu hora local, solo los días que todavía no entrenaste. Sin spam.", push_on_btn: "Activar recordatorio", push_off_btn: "Desactivar recordatorio", push_enabled: "¡Listo! Te avisamos a las 18 h si ese día todavía no entrenaste.", push_disabled: "Recordatorio desactivado.", push_denied: "Bloqueaste las notificaciones — habilitalas en los ajustes del navegador.", push_fail: "No se pudo activar. Probá de nuevo.", push_full: "Los recordatorios están completos por ahora. Probá de nuevo en unos días.", push_ios_hint: "En iPhone: instalá la app (Compartir → Agregar a inicio) para poder recibir recordatorios.",
-                prof_import: "Importar Datos", imp_invalid: "El archivo no es un backup válido de BERSERKERMOD", imp_title: "Restaurar backup", imp_sessions: "{n} sesiones de entrenamiento", imp_foods: "{n} comidas registradas", imp_exported: "exportado el {date}", imp_warning: "Al restaurar se reemplazan todos los datos actuales de este dispositivo.", imp_confirm: "Restaurar", imp_done: "Backup restaurado", imp_has_premium: "Incluye tu Premium: se reactiva solo", imp_lic_ok: "Premium reactivado en este dispositivo", imp_lic_fail_title: "No pudimos reactivar tu Premium", imp_lic_fail_body: "Tus datos se restauraron bien, pero el servidor no aceptó el código de la copia. Revisá el motivo y, si querés, activalo en Perfil con este código:", imp_lic_go: "Ir a Perfil",
+                prof_import: "Importar Datos", imp_invalid: "El archivo no es un backup válido de BERSERKERMOD", imp_title: "Restaurar backup", imp_warning: "Al restaurar se reemplazan todos los datos actuales de este dispositivo.", imp_confirm: "Restaurar", bk_count: "Entrenos: {s} · Cardio: {c} · Comidas: {f}", imp_broken: "Esta copia está dañada: tiene datos que la app no puede leer. No se cambió nada en este teléfono.", imp_newer: "Esta copia es de una versión más nueva de la app. Cerrá la app, volvé a abrirla para que se actualice y probá de nuevo. No se cambió nada en este teléfono.", imp_full: "La copia no entra en este teléfono: ocupa más que el lugar que tiene la app para guardar datos. No se cambió nada: siguen los datos de antes.", imp_fail: "No se pudo restaurar. No se cambió nada: siguen los datos de antes.", imp_undone: "La copia no se llegó a restaurar. No se cambió nada: siguen los datos de antes.", imp_half: "La copia quedó restaurada a medias. Volvé a restaurarla.", imp_busy: "Restaurando…", imp_live: "Tenés un entreno en curso: si restaurás, se descarta. Terminalo antes, o descargá una copia de lo de ahora: ahí queda como terminado.", imp_live_c: "Tenés un cardio en curso: si restaurás, se descarta. Terminalo antes.", imp_copy: "Descargar una copia de lo de ahora", imp_done: "Backup restaurado", imp_has_premium: "Incluye tu Premium: se reactiva solo", imp_lic_ok: "Premium reactivado en este dispositivo", imp_lic_fail_title: "No pudimos reactivar tu Premium", imp_lic_fail_body: "Tus datos se restauraron bien, pero el servidor no aceptó el código de la copia. Revisá el motivo y, si querés, activalo en Perfil con este código:", imp_lic_go: "Ir a Perfil",
                 backup_remind_title: "💾 Protegé tus datos", backup_remind_msg: "Tu historial vive solo en este dispositivo. Descargá un backup cada tanto para no perderlo si cambiás o perdés el teléfono.",
                 prof_male: "Masculino", prof_female: "Femenino", prof_export: "Exportar Datos", prof_backup: "📦 Backup descargado", prof_no_nutri: "No tenés un plan nutricional activo.", prof_act_nutri: "🥗 Activar Plan Nutricional",
                 prof_watch: "⌚ Conectar Smartwatch", prof_watch_sub: "Bluetooth LE · Frecuencia cardíaca",
@@ -3676,7 +3676,7 @@
             'bm-fav-exercises': ['favExercises', '[]'], 'bm-custom-yt-videos': ['customVideos', '{}'], 'bm-custom-gifs': ['customGifs', '{}'],
             'bm-coach-templates': ['coachTemplates', '[]', (x) => x && '=' + String(x.name || '').toLowerCase()]
         };
-        const LOOSE = ['bm-coma', 'bm-measures', 'bm-bodyweight', 'bm-cycle', 'bm-run-plan', 'bm-supersets'];   // no quedan en memoria: se leen cada vez
+        const LOOSE = { 'bm-coma': '{}', 'bm-measures': '[]', 'bm-bodyweight': '[]', 'bm-cycle': '{}', 'bm-run-plan': '{}', 'bm-supersets': '{}' };   // no quedan en memoria: se leen cada vez
         function read(k) { try { return localStorage.getItem(k); } catch { return null; } }
         function parsed(text) { try { return JSON.parse(text || 'null'); } catch { return null; } }
         function parseStore(k, text) { return parsed(text) || JSON.parse(STORE[k][1]); }
@@ -3691,7 +3691,7 @@
         // otra copia la cambió: si es así une las dos (mergeList y merge3, en core/calc.js) en vez de pisarla.
         // bm-sync es para que lo borrado o terminado no vuelva desde una copia que todavía lo tiene: gone = lo que se
         // borró de cada lista, live = los entrenos ya cerrados (con el día, para olvidarlo a los 60), ep = cambia cuando
-        // los datos pasan a ser otros (newLife).
+        // los datos pasan a ser otros (replaceAll).
         const _seen = {}, _ids = {}, _owe = {};   // _owe: desde cuándo falta en el teléfono algo de acá (lo pisó una versión anterior, que no une)
         function owe(k, yes) { _owe[k] = yes ? performance.now() : 0; }
         let _marks = {}, _stale = false;          // _stale: falta volver a dibujar la pantalla
@@ -3740,23 +3740,94 @@
                 if (i < 0) state.routineDayPicked = false;
             }
         }
-        // Mientras se escriben varias claves que tienen que leerse juntas (pasar de kg a lb, restaurar), las otras copias
-        // esperan. Si la app se cierra en el medio, a los 5 segundos ya no vale.
+        // Mientras se escriben varias claves que tienen que leerse juntas (pasar de kg a lb), las otras copias esperan. Si la
+        // app se cierra en el medio, a los 5 segundos ya no vale.
         function holdText(on) { return JSON.stringify(Object.assign({}, marks(), { hold: on ? Date.now() : undefined })); }
-        function hold(on) { try { localStorage.setItem('bm-sync', holdText(on)); } catch { } }
         function onHold() { return Math.abs(Date.now() - (marks().hold || 0)) < 5000; }
-        // Al resetear, restaurar una copia o traer los datos de otro teléfono. Borra también lo que haya en curso en
-        // IndexedDB, sin esperarlo más de un segundo (si no se pudo, por ep no vuelve).
-        function newLife() {
-            try { localStorage.setItem('bm-sync', JSON.stringify({ ep: Math.max(Date.now(), ((_life && _life.ep) || 0) + 1) })); } catch { }
-            _kept.clear();
-            return Promise.race([keptTx('readwrite', (st) => { st.clear(); }).catch(() => { }), new Promise(r => setTimeout(r, 1000))]);
+        // ── Reemplazar todo lo guardado (auditoría dic 2026, A-10 y A-11) ──
+        // Restaurar una copia, resetear o traer los datos de otro teléfono: queda todo lo de antes o todo lo nuevo, nunca una
+        // mezcla, aunque no entre o Chrome se cierre a la mitad. Lo nuevo y lo de antes van primero a IndexedDB (el registro
+        // 'swap'). Con eso a salvo se escribe todo junto, con una marca en bm-sync desde la primera escritura hasta la última.
+        // Al abrir:
+        // · Con la marca, quedó a la mitad: se termina antes de mostrar nada (finishSwap).
+        // · Sin la marca, y con el registro más nuevo que lo guardado (ep): si se había completado (done), el disco venía
+        //   atrasado y se hace de nuevo; si no, nunca empezó y sigue lo de antes (openSwap).
+        // Mientras está la marca, las otras copias no guardan (otherLife).
+        // put: {clave: texto}, todo lo que tiene que quedar · stay: las que no se tocan (true: no se borra ninguna).
+        // Devuelve '' si quedó lo nuevo; 'full' (no entra) o 'fail' si quedó todo como estaba. No muestra nada ni vuelve a
+        // abrir la app: eso es del que llama.
+        function replaceAll(put, stay) {
+            return swapTurn(async () => {
+                if (otherLife()) return 'fail';
+                const r = { id: 'swap', ep: Math.max(Date.now(), marks().ep + 1), put, stay, old: Object.assign({}, localStorage) };
+                const no = await soon(keptDb(), 2000) || await soon(keptTx('readwrite', (st) => st.put(r), 'strict'));
+                if (no === 'QuotaExceededError') return 'full';   // sin IndexedDB se hace igual
+                if (!applySwap(r)) { keep('swap', null); return 'full'; }
+                _kept.clear();
+                await soon(swapDone(r), no && 500);
+                return '';
+            });
+        }
+        // De a una copia por vez. Si la que lo tenía se cerró, el turno queda libre
+        function swapTurn(fn) { return navigator.locks ? navigator.locks.request('bm-swap', fn) : Promise.resolve().then(fn); }
+        // Espera a IndexedDB, pero no para siempre. '' si pudo
+        function soon(p, ms) { return Promise.race([p.then(() => '', (e) => (e && e.name) || 'error'), new Promise(r => setTimeout(() => r('slow'), ms || 8000))]); }
+        // Todas las escrituras, o ninguna si no entran. back: volver a lo de antes
+        function applySwap(r, back) {
+            const put = back ? r.old : r.put, stay = back ? [] : r.stay, mark = ['bm-sync', JSON.stringify({ ep: marks().ep, swap: Date.now() })];
+            const gone = stay === true ? [] : Object.keys(localStorage).filter(k => k.startsWith('bm-') && k !== 'bm-sync' && !(k in put) && !stay.includes(k));
+            const all = gone.map(k => [k, null]).concat(Object.entries(put).filter(([k]) => k !== 'bm-sync'), [['bm-sync', back ? put['bm-sync'] || null : JSON.stringify({ ep: r.ep })]]);
+            return [[mark], [['bm-user', null], mark]].some(first => writeAll(first.concat(all)));   // sin lugar ni para la marca: antes se saca el perfil
+        }
+        // Quedó lo nuevo: se borra lo que había en curso o recién terminado. El registro sigue, sin lo de antes, por si el
+        // disco viene atrasado
+        function swapDone(r) {
+            r.done = Date.now(); delete r.old;
+            return keptTx('readwrite', (st) => {
+                const q = st.getAll();
+                q.onsuccess = () => { q.result.forEach(x => { if (!(x.ep >= r.ep)) st.delete(x.id); }); st.put(r); };
+                return q;
+            });
+        }
+        // Al abrir: lo nuevo y, si no entra, lo de antes. Después hay que volver a abrir la app (why: lo que le falta decir)
+        function redoSwap(r) {
+            if (applySwap(r)) return r.done ? '' : soon(swapDone(r));
+            if (r.old) applySwap(r, true);
+            return soon(keptTx('readwrite', (st) => st.put({ id: 'swap', ep: r.ep, why: 'imp_full' })));
+        }
+        // Al abrir con la marca puesta
+        function finishSwap() {
+            $('onb-steps').replaceChildren(h('div', { className: 'oracle-loading', style: { padding: '80px 20px' } }, h('div', { className: 'oracle-spinner' }), t('imp_busy')));
+            const late = () => new Promise((ok, no) => setTimeout(() => no(new Error('swap')), 8000));
+            swapTurn(async () => {
+                if (!marks().swap) return;   // la terminó otra copia
+                const r = await Promise.race([keptTx('readonly', (st) => st.get('swap')), late()]);
+                if (r && r.put && r.ep > marks().ep) await redoSwap(r);
+                if (marks().swap) writeAll([['bm-sync', JSON.stringify({ ep: marks().ep })], ['bm-flash-once', 'imp_half']]);   // no hay de dónde terminarla
+            }).then(() => location.reload(), (e) => { logAppError('swap', e); showBootRecovery(e); });
+        }
+        // Al abrir, sin la marca. true: la app se vuelve a abrir. El registro se borra en una apertura al menos un día después
+        async function openSwap(r) {
+            const ep = marks().ep;
+            if (!r || marks().swap) return false;
+            if (r.ep > ep && r.put && (r.done || read('bm-user') === null)) {   // sin perfil: había empezado sin lugar para la marca (applySwap)
+                await swapTurn(() => r.ep > marks().ep && redoSwap(r));   // o ya la hizo otra copia
+                location.reload(); return true;
+            }
+            if (r.ep > ep) setTimeout(() => tell(t(r.why || 'imp_undone')), 600);
+            if (r.ep !== ep || Date.now() - r.done > 864e5) keep('swap', null);
+            else if (!r.done) swapDone(r).catch(() => { });
+            return false;
         }
         // Otra copia hizo eso, o creó el perfil: lo de acá es de antes. No se guarda, y
         // la app se vuelve a abrir (en el link de un alumno se relee, sin sacarlo de donde está).
-        let _life = null;
+        let _life = null, _swapping = false;
         function otherLife() {
             if (!_life) return false;
+            if (marks().swap) {   // otra está reemplazando todo. Con su turno libre ya terminó, o se cerró a la mitad: al abrir se completa
+                if (!_swapping) { _swapping = true; swapTurn(() => { _swapping = false; if (marks().swap) location.reload(); else reread(); }); }
+                return true;
+            }
             const id = read('bm-coach-id'), ep = marks().ep, none = _seen['bm-user'] == null, born = none && read('bm-user') !== null;
             if (id === _life.id && ep === _life.ep && !born) return false;
             // El mismo coach recuperó su panel, o todavía no hay ningún perfil: los datos son los mismos
@@ -3789,7 +3860,7 @@
             if (onHold() || otherLife()) return false;
             pullUnit();
             Object.keys(STORE).forEach(pull);
-            LOOSE.forEach(k => { const v = read(k); if (v !== _seen[k]) { _seen[k] = v; _stale = true; _comma = null; } });
+            Object.keys(LOOSE).forEach(k => { const v = read(k); if (v !== _seen[k]) { _seen[k] = v; _stale = true; _comma = null; } });
             Object.keys(LIVE).forEach(pullLive);
             // Lo que falta en el teléfono se repone, pero no en el acto: si la otra está justo guardando, taparía lo suyo
             Object.keys(_owe).forEach(k => {
@@ -3905,7 +3976,7 @@
         function load() {
             migrateSchema();
             Object.keys(STORE).forEach(k => { state[STORE[k][0]] = readStore(k); });
-            LOOSE.forEach(k => { _seen[k] = read(k); });
+            Object.keys(LOOSE).forEach(k => { _seen[k] = read(k); });
             try { state.unit = localStorage.getItem('bm-unit') === 'lbs' ? 'lbs' : 'kg'; } catch { state.unit = 'kg'; }
             try { state.foodSearchCache = JSON.parse(localStorage.getItem('bm-food-search-cache') || '{}'); } catch { state.foodSearchCache = {}; }
             loadWatchPref();
@@ -4061,8 +4132,8 @@
                 r.onerror = () => no(r.error);
             });
         }
-        async function keptTx(mode, fn) {
-            const db = await keptDb(), tx = db.transaction('drafts', mode), q = fn(tx.objectStore('drafts'));
+        async function keptTx(mode, fn, durability) {
+            const db = await keptDb(), tx = db.transaction('drafts', mode, durability ? { durability } : {}), q = fn(tx.objectStore('drafts'));
             return new Promise((ok, no) => { tx.oncomplete = () => ok(q && q.result); tx.onerror = tx.onabort = () => no(tx.error); });
         }
         async function keep(id, rec) {
@@ -4082,10 +4153,10 @@
         async function openKept() {
             const was = {};
             Object.keys(LIVE).forEach(k => { if (LIVE[k].kept) was[k] = parsed(_seen[k]); });
-            const all = await keptTx('readonly', (st) => st.getAll());
-            if (!all.length || onHold() || otherLife()) return;
+            const all = await keptTx('readonly', (st) => st.getAll());   // de una sola vez: lo que se anote mientras tanto espera
+            if (await openSwap(all.find(r => r.id === 'swap')) || !all.length || onHold() || otherLife()) return;
             pullUnit();
-            openDone(all.filter(r => r.done), was);
+            openDone(all.filter(r => r.done && r.kind), was);
             all.sort((a, b) => b.savedAt - a.savedAt).forEach(r => {
                 const k = r.kind, L = LIVE[k], d = L && L.kept && parsed(r.text), ls = was[k], m = marks();
                 if (!d) return;
@@ -4115,7 +4186,7 @@
         const cutOut = (k, id) => ('k' + id) in (marks().gone[k] || {});   // se borró (ver listKeys)
         // Cambia los registros de lo terminado, también los que falta escribir. fn devuelve si hay que guardarlo
         function eachDone(fn) {
-            const each = (r) => !!(r && r.done && r.ep === marks().ep && fn(r));
+            const each = (r) => !!(r && r.done && r.kind && r.ep === marks().ep && fn(r));
             _kept.forEach(each);
             return keptTx('readwrite', (st) => {
                 const q = st.getAll();
@@ -4841,30 +4912,30 @@
             const code = p && typeof p.code === 'string' ? p.code.trim().toUpperCase() : '';
             return LICENSE_CODE_RE.test(code) ? code : null;
         }
-        function buildBackup() {
+        function buildBackup(live) {   // live: con el entreno a medio hacer, como terminado
             const data = {};
             for (let i = 0; i < localStorage.length; i++) {
                 const k = localStorage.key(i);
                 if (!k || !k.startsWith('bm-') || BACKUP_EXCLUDE.includes(k)) continue;
                 data[k] = localStorage.getItem(k);
             }
-            // Lo que no entró en el teléfono también va, y el entreno a medio hacer como uno más
+            // Lo que no entró en el teléfono también va
             try {
                 Object.keys(_unsaved).forEach((k) => {
                     const [v, was] = _unsaved[k], disk = read(k);   // otra copia pudo guardar algo después
                     if (!BACKUP_EXCLUDE.includes(k)) data[k] = !STORE[k] || disk === was ? v : JSON.stringify(joined(k, was, parseStore(k, v), disk));
                 });
                 const rs = state.routineSession, add = (k, items) => { if (items.length) data[k] = JSON.stringify(items.concat(JSON.parse(data[k] || '[]'))); };
-                if (_lost.has(rs) && routineHasData(rs)) { const r = routineToSession(rs); add('bm-cardio', r.cardio.reverse()); add('bm-sessions', r.sess ? [r.sess] : []); }
-                if (_lost.has(state.sessionSets) && state.sessionSets.length) add('bm-sessions', [freeSession()]);
+                if ((live || _lost.has(rs)) && routineHasData(rs)) { const r = routineToSession(rs); add('bm-cardio', r.cardio.reverse()); add('bm-sessions', r.sess ? [r.sess] : []); }
+                if ((live || _lost.has(state.sessionSets)) && state.sessionSets.length) add('bm-sessions', [freeSession()]);
             } catch (e) { logAppError('backup', e); }
             const out = { app: 'BERSERKERMOD', schema: SCHEMA_VERSION, exportedAt: new Date().toISOString(), data };
             const code = backupLicenseCode();
             if (code) out.license = { code };
             return out;
         }
-        function exportBackup() {
-            const d = JSON.stringify(buildBackup());
+        function exportBackup(live) {
+            const d = JSON.stringify(buildBackup(live));
             const b = new Blob([d], { type: 'application/json' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(b);
@@ -4876,83 +4947,97 @@
         function parseBackup(json) {
             if (!json || typeof json !== 'object') return null;
             if (json.app === 'BERSERKERMOD' && json.data && typeof json.data === 'object') {
-                const keys = {};
+                const keys = {}; let bad = false;
                 Object.keys(json.data).forEach((k) => {
-                    if (k.startsWith('bm-') && typeof json.data[k] === 'string' && !BACKUP_EXCLUDE.includes(k)) keys[k] = json.data[k];
+                    if (!k.startsWith('bm-') || BACKUP_EXCLUDE.includes(k)) return;
+                    if (typeof json.data[k] === 'string') keys[k] = json.data[k]; else bad = true;
                 });
                 if (!Object.keys(keys).length) return null;
                 const lc = json.license && typeof json.license.code === 'string' ? json.license.code.trim().toUpperCase() : '';
-                return { keys, schema: Number(json.schema) || 1, exportedAt: json.exportedAt || null, licenseCode: LICENSE_CODE_RE.test(lc) ? lc : null };
+                return { keys, bad, schema: Number(json.schema) || 1, exportedAt: json.exportedAt || null, licenseCode: LICENSE_CODE_RE.test(lc) ? lc : null };
             }
             // Legacy backup: { user, sessions, cardio }
             if (json.user || Array.isArray(json.sessions)) {
                 const keys = {};
-                if (json.user && typeof json.user === 'object') keys['bm-user'] = JSON.stringify(json.user);
-                if (Array.isArray(json.sessions)) keys['bm-sessions'] = JSON.stringify(json.sessions);
-                if (Array.isArray(json.cardio)) keys['bm-cardio'] = JSON.stringify(json.cardio);
-                if (!Object.keys(keys).length) return null;
+                [['bm-user', json.user], ['bm-sessions', json.sessions], ['bm-cardio', json.cardio]].forEach(([k, v]) => { if (v) keys[k] = JSON.stringify(v); });
                 return { keys, schema: 1, exportedAt: null };
             }
             return null;
         }
+        // Qué tiene de malo una copia ('' si nada), antes de tocar los datos: es de una versión más nueva, o trae algo que la
+        // app no puede leer
+        function backupTrouble(p) {
+            if (p.schema > SCHEMA_VERSION) return 'imp_newer';
+            const map = (x) => !!x && typeof x === 'object' && !Array.isArray(x), list = (x, fine) => Array.isArray(x) && x.every(fine);
+            const session = (s) => map(s) && list(s.exercises, (e) => map(e) && list(e.sets, map));
+            const fine = (k) => {
+                const kind = STORE[k] ? STORE[k][1] : LOOSE[k], v = kind ? JSON.parse(p.keys[k] || 'null') : null;   // sin kind es un ajuste: texto suelto
+                return v === null || (kind !== '[]' ? map(v) : list(v, k === 'bm-sessions' ? session : k === 'bm-cardio' ? map : () => true));
+            };
+            try { return !p.bad && Object.keys(p.keys).every(fine) ? '' : 'imp_broken'; } catch { return 'imp_broken'; }
+        }
         function importBackupFile(file) {
             const reader = new FileReader();
-            reader.onload = () => {
-                try {
-                    const parsed = parseBackup(JSON.parse(reader.result));
-                    if (!parsed) { flash(t('imp_invalid'), 'var(--red)'); return; }
-                    showImportConfirm(parsed);
-                } catch { flash(t('imp_invalid'), 'var(--red)'); }
-            };
-            reader.onerror = () => flash(t('imp_invalid'), 'var(--red)');
+            reader.onload = () => { let json = null; try { json = JSON.parse(reader.result); } catch { } openBackup(json); };
+            reader.onerror = () => openBackup(null);
             reader.readAsText(file);
         }
-        function showImportConfirm(parsed) {
-            const parts = [];
-            try { const u = parsed.keys['bm-user'] ? JSON.parse(parsed.keys['bm-user']) : null; if (u && u.name) parts.push('👤 ' + u.name); } catch { }
-            try { parts.push(t('imp_sessions').replace('{n}', JSON.parse(parsed.keys['bm-sessions'] || '[]').length)); } catch { }
-            try { parts.push(t('imp_foods').replace('{n}', JSON.parse(parsed.keys['bm-food'] || '[]').length)); } catch { }
-            if (parsed.exportedAt) parts.push(t('imp_exported').replace('{date}', String(parsed.exportedAt).slice(0, 10)));
-            if (parsed.licenseCode) parts.push('👑 ' + t('imp_has_premium'));
-            const ov = h('div', { style: { position: 'fixed', inset: '0', background: 'rgba(0,0,0,.6)', backdropFilter: 'blur(4px)', webkitBackdropFilter: 'blur(4px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' } });
-            const card = h('div', { style: { background: 'var(--sf1)', border: '1px solid var(--border)', borderRadius: '16px', padding: '24px', maxWidth: '380px', width: '100%' } });
-            card.appendChild(h('p', { style: { fontSize: '18px', fontWeight: 800, marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '8px' } }, ico('upload', 'ico-accent'), t('imp_title')));
-            card.appendChild(h('p', { style: { fontSize: '14px', color: 'var(--text2)', lineHeight: '1.6', marginBottom: '10px' } }, parts.join(' · ')));
-            card.appendChild(h('p', { style: { fontSize: '13px', color: 'var(--red)', lineHeight: '1.5', marginBottom: '20px' } }, t('imp_warning')));
-            card.appendChild(h('button', { className: 'btn btn-primary btn-full', style: { marginBottom: '8px' }, onclick: () => applyBackup(parsed) }, t('imp_confirm')));
-            card.appendChild(h('button', { className: 'btn btn-secondary btn-full', onclick: () => ov.remove() }, t('btn_cancel')));
-            ov.appendChild(card);
+        // Una copia, de un archivo o de Drive: si no sirve dice por qué, y si sirve pregunta
+        function openBackup(json) {
+            const p = parseBackup(json), why = p ? backupTrouble(p) : 'imp_invalid';
+            if (why) tell(t(why)); else showImportConfirm(p);
+        }
+        // Un aviso que hay que leer: queda hasta que lo cierra
+        function tell(msg) { dataSheet({ lines: [msg] }); }
+        // Ventana para lo que reemplaza o borra todo. lines: qué va a pasar (con ! adelante, en rojo) · copy: ofrece bajar una
+        // copia de lo de ahora · go: lo hace, y devuelve qué decir si no pudo (si pudo, la app se vuelve a abrir)
+        function dataSheet({ icon, title, lines, copy, ok, danger, busy, go }) {
+            const ov = h('div', { className: 'fv-modal', onclick: (e) => { if (e.target === ov) ov.remove(); } });
+            const card = h('div', { className: 'fv-card', role: 'alertdialog', 'aria-modal': 'true' });
+            const p = (x) => h('p', { style: { fontSize: '14px', color: x[0] === '!' ? 'var(--red)' : 'var(--text2)', lineHeight: 1.5, marginBottom: '12px', overflowWrap: 'anywhere' } }, x.replace(/^!/, ''));
+            const btn = (cls, onclick, ...ch) => h('button', { className: 'btn ' + cls + ' btn-full', style: { marginTop: '8px', whiteSpace: 'normal' }, onclick }, ...ch);
+            const close = btn(go ? 'btn-secondary' : 'btn-primary', () => ov.remove(), t(go ? 'btn_cancel' : 'pg_close'));
+            const run = async () => {
+                const wait = showBusy(busy); let no;
+                try { no = await go(); } catch (e) { logAppError('data', e); no = t('imp_fail'); }
+                if (!no) return;
+                wait.remove(); ov.remove(); tell(no);
+            };
+            if (title) card.appendChild(h('p', { className: 'fv-title', style: { display: 'flex', alignItems: 'center', gap: '8px' } }, ico(icon, danger ? 'ico-orange' : 'ico-accent'), title));
+            lines.filter(Boolean).forEach(x => card.appendChild(p(x)));
+            if (copy) card.appendChild(btn('btn-secondary', (e) => { const b = e.currentTarget; exportBackup(true); b.textContent = t('prof_backup'); }, ico('download'), ' ' + t('imp_copy')));   // el aviso corto queda tapado por la ventana
+            if (go) card.appendChild(btn(danger ? 'btn-danger' : 'btn-primary', run, ok));
+            card.appendChild(close); ov.appendChild(card);
             document.body.appendChild(ov);
         }
-        function applyBackup(parsed) {
-            try {
-                // Clean replace: wipe current bm-* data keys, write the backup,
-                // then reboot through load() so migrateSchema() upgrades older
-                // backups to the current schema.
-                // La suscripción de Play de ESTE dispositivo sobrevive: si la copia es
-                // de antes de suscribirse, borrarla cortaría la renovación automática.
-                const playSub = localStorage.getItem('bm-play-sub');
-                hold(true);
-                const wipe = [];
-                for (let i = 0; i < localStorage.length; i++) {
-                    const k = localStorage.key(i);
-                    if (k && k.startsWith('bm-') && !BACKUP_EXCLUDE.includes(k)) wipe.push(k);
-                }
-                wipe.forEach((k) => localStorage.removeItem(k));
-                Object.keys(parsed.keys).forEach((k) => localStorage.setItem(k, parsed.keys[k]));
-                if (!parsed.keys['bm-coma']) localStorage.setItem('bm-coma', '{"dot":true}');   // copia de antes de la 2-64: se vuelven a mirar los pesos
-                if (playSub) localStorage.setItem('bm-play-sub', playSub);
-                if (parsed.licenseCode) localStorage.setItem('bm-restore-license', parsed.licenseCode);
-                localStorage.setItem('bm-schema-version', String(parsed.schema || 1));
-                localStorage.setItem('bm-flash-once', 'imp_done');
-                newLife().then(() => location.reload());
-            } catch (e) {
-                // Los datos siguen siendo los de antes: lo que está en pantalla se puede volver a guardar
-                hold(false);
-                try { if (_life) localStorage.setItem('bm-coach-id', _life.id); } catch { }
-                logAppError('import', e);
-                flash(t('imp_invalid'), 'var(--red)');
-            }
+        // Lo que está a medio anotar y se descarta al reemplazar todo. Rutina y Libre van en la copia; el cardio, no
+        function liveNow() { return Object.keys(LIVE).filter(k => { const d = LIVE[k].get(); return !!d && LIVE[k].full(d); }); }
+        // De quién es una copia, de cuándo y cuánto tiene
+        function backupLabel(p) {
+            const u = parsed(p.keys['bm-user']), at = new Date(p.exportedAt || NaN), n = (k) => (parsed(p.keys[k]) || []).length;
+            return [u && u.name ? '👤 ' + u.name : '', isNaN(at) ? '' : at.toLocaleString(appLocale(), { dateStyle: 'short', timeStyle: 'short' }),
+                t('bk_count').replace('{s}', n('bm-sessions')).replace('{c}', n('bm-cardio')).replace('{f}', n('bm-food'))].filter(Boolean).join(' · ');
+        }
+        function showImportConfirm(p) {
+            pullAll();
+            const live = liveNow();
+            dataSheet({
+                icon: 'upload', title: t('imp_title'), lines: [backupLabel(p), p.licenseCode ? '👑 ' + t('imp_has_premium') : '', '!' + t('imp_warning'), live.length ? '!' + t(live.some(k => LIVE[k].kept) ? 'imp_live' : 'imp_live_c') : ''],
+                copy: true, ok: t('imp_confirm'), busy: t('imp_busy'), go: () => applyBackup(p)
+            });
+        }
+        // Restaura una copia ya leída (parseBackup): '' si pudo, y la app se vuelve a abrir (load() la pasa al formato de hoy),
+        // o qué decir si no, sin haber cambiado nada. Separada de la pantalla: sirve igual para lo que llegue de otro lado.
+        async function applyBackup(p) {
+            const why = backupTrouble(p); if (why) return t(why);
+            const put = Object.assign({}, p.keys, { 'bm-schema-version': String(p.schema || 1), 'bm-flash-once': 'imp_done' }), playSub = read('bm-play-sub');
+            if (!put['bm-coma']) put['bm-coma'] = '{"dot":true}';   // copia de antes de la 2-64: se vuelven a mirar los pesos
+            if (playSub) put['bm-play-sub'] = playSub;               // la suscripción de Play es de este teléfono: borrarla cortaría la renovación
+            if (p.licenseCode) put['bm-restore-license'] = p.licenseCode;
+            const no = await replaceAll(put, BACKUP_EXCLUDE.filter(k => !LIVE[k] && k !== 'bm-oracle-cache'));   // lo que estaba en curso y el análisis del Oracle son de los datos de antes
+            if (no) return t('imp_' + no);
+            location.reload();
+            return '';
         }
 
         // ─────────────────────────────────────────
@@ -5097,7 +5182,7 @@
                     if (rc > lc) {
                         busy.remove(); busy = null;
                         const choice = await askDriveOverwrite(rc, lc, remote && remote.exportedAt);
-                        if (choice === 'restore') { const parsed = parseBackup(remote); if (parsed) showImportConfirm(parsed); return; }
+                        if (choice === 'restore') { openBackup(remote); return; }
                         if (choice !== 'save') return;
                         busy = showBusy(t('dr_busy_save'));
                     }
@@ -5126,10 +5211,9 @@
                 await tk;
                 const cur = await driveFind(DRIVE_FILE);
                 if (!cur) { flash(t('dr_none'), 'var(--orange)'); return; }
-                const parsed = parseBackup(await driveRead(cur.id));
-                if (!parsed) { flash(t('imp_invalid'), 'var(--red)'); return; }
+                const remote = await driveRead(cur.id);
                 busy.remove(); busy = null;
-                showImportConfirm(parsed);
+                openBackup(remote);
             } catch (e) {
                 if (!driveCancelled(e)) logAppError('drive-restore', e);
                 if (/popup_failed/.test(String(e && e.message))) { driveRedirect('restore'); return; }
@@ -12789,7 +12873,7 @@
             ac.appendChild(h('button', {
                 className: 'btn btn-danger btn-full', onclick: async () => {
                     if ((await bmConfirm(t('prof_reset_msg')))) {
-                        localStorage.clear(); newLife().then(() => location.reload());
+                        await replaceAll({}, []); location.reload();
                     }
                 }
             }, ico('trash'), ' ' + t('prof_reset')));
@@ -17053,14 +17137,12 @@
             if (!k) throw new Error('xfer-no-key');
             return JSON.parse(new TextDecoder().decode(await xOpen(k, j.data)));
         }
-        function applyTransfer(b, id) {
+        async function applyTransfer(b, id) {
             if (!b || b.app !== 'BERSERKERMOD' || !b.data || typeof b.data !== 'object') throw new Error('xfer-bad-copy');
-            hold(true);
-            Object.keys(b.data).forEach(k => { if (k.startsWith('bm-') && typeof b.data[k] === 'string') localStorage.setItem(k, b.data[k]); });
-            const clean = newLife();
-            localStorage.setItem('bm-xfer-done', id || 'code');
-            localStorage.setItem('bm-flash-once', 'xf_done');
-            clean.then(() => location.replace(location.pathname));
+            const put = Object.fromEntries(Object.entries(b.data).filter(([k, v]) => k.startsWith('bm-') && typeof v === 'string'));
+            const no = await replaceAll(Object.assign(put, { 'bm-xfer-done': id || 'code', 'bm-flash-once': 'xf_done' }), true);
+            if (no) throw new Error('xfer-' + no);
+            location.replace(location.pathname);
         }
         function transferPassInUrl() { return /[?&]xfer=[a-z0-9]{20}(&|$)/.test(location.search); }
         // La app instalada se abre por primera vez (sin datos) con el pase: trae lo de Safari
@@ -17083,7 +17165,7 @@
                 res = await claimTransfer({ id, fp, code });
             }
             if (res.status === 200 && res.j.data) {
-                try { applyTransfer(await openTransferPayload(res.j, key, code), id); return; } catch { flash(t('xf_fail'), 'var(--red)'); }
+                try { await applyTransfer(await openTransferPayload(res.j, key, code), id); return; } catch { flash(t('xf_fail'), 'var(--red)'); }
             } else if (res.status === 410) flash(t('xf_dead'), 'var(--orange)');
             else if (res.status === 404) flash(t('xf_expired'), 'var(--orange)');
             else if (res.status === 0) flash(t('api_offline'), 'var(--orange)');
@@ -17107,7 +17189,7 @@
                 if (!code) return;
                 const res = await claimTransfer({ code });
                 if (res.status === 200 && res.j.data) {
-                    try { applyTransfer(await openTransferPayload(res.j, null, code), 'code'); } catch { flash(t('xf_fail'), 'var(--red)'); }
+                    try { await applyTransfer(await openTransferPayload(res.j, null, code), 'code'); } catch { flash(t('xf_fail'), 'var(--red)'); }
                     return;
                 }
                 if (res.status === 0) { flash(t('api_offline'), 'var(--orange)'); return; }
@@ -18924,7 +19006,9 @@
         const actLinkCode = takeActivationLink();
         // Check for alumno mode FIRST (overrides onboarding + main app)
         try {
-            if (detectAlumnoMode()) {
+            if (marks().swap) {
+                finishSwap();   // se cerró mientras se reemplazaba todo
+            } else if (detectAlumnoMode()) {
                 bootAlumnoMode();
             } else if (state.user) {
                 // App instalada que ya tiene datos: el pase que quedó en la dirección de inicio no hace falta
@@ -18937,7 +19021,7 @@
                 // One-shot flash queued before a reload (e.g. backup restored).
                 try {
                     const fo = localStorage.getItem('bm-flash-once');
-                    if (fo) { localStorage.removeItem('bm-flash-once'); setTimeout(() => { try { flash('✅ ' + t(fo)); } catch { } }, 400); }
+                    if (fo) { localStorage.removeItem('bm-flash-once'); setTimeout(() => { try { if (fo === 'imp_half') tell(t(fo)); else flash('✅ ' + t(fo)); } catch { } }, 400); }
                 } catch { }
             } else if (transferPassInUrl() && runningInstalled()) {
                 bootWithTransfer();   // primera vez desde el ícono: trae los datos de Safari
@@ -18949,6 +19033,7 @@
             logAppError('boot', err);
             showBootRecovery(err);
         }
+        if (!state.user || state.viewMode === 'alumno') keptTx('readonly', (st) => st.get('swap')).then(openSwap).catch(() => { });   // con perfil, lo hace openKept
         if (actLinkCode && state.viewMode !== 'alumno') setTimeout(() => { runActivationLink(actLinkCode).catch(() => { }); }, 700);
 
     </script>
