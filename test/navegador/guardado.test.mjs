@@ -1,5 +1,5 @@
-// Que lo anotado no se pierda al guardar (auditoría dic 2026): sin lugar en el teléfono (A-8).
-import { browser, makeEnv, ready, sleep, suite } from './banco.mjs';
+// Que lo anotado no se pierda al guardar (auditoría dic 2026): sin lugar en el teléfono (A-8) y cierre brusco de Chrome (A-25).
+import { APP, browser, KEPT, makeEnv, putKept, ready, seed, sleep, suite, visible } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -32,6 +32,19 @@ const copy = async (t) => {
     return (key) => (j ? JSON.parse(j.keys[key] || 'null') : null);
 };
 const said = async (t, re) => (await t.eval('__said')).filter((m) => re.test(m));
+
+// ── Cierre brusco de Chrome (A-25) ──
+// Chrome pasa localStorage al disco con demora: si el teléfono lo cierra de golpe, al abrir está como segundos antes.
+// Acá se lo vuelve atrás a mano (SNAP es cómo estaba) con la app ya cerrada, desde otra página del sitio, y se reabre.
+const SNAP = `JSON.stringify(Object.assign({},localStorage))`;
+const crash = async (t, snap) => { await t.cdp('Page.navigate', { url: APP.replace(/[^/]*$/, 'sw.js') }); await t.until(`location.pathname.endsWith('sw.js')`); await t.eval(`(()=>{localStorage.clear();Object.entries(JSON.parse(${JSON.stringify(snap)})).forEach(([k,v])=>localStorage.setItem(k,v))})()`); await t.go(); };
+// Espera a que IndexedDB tenga lo mismo que el borrador (una versión que no lo usa, sigue a los 2 segundos)
+const onDisk = async (t, key = 'bm-routine-draft') => { const now = await t.eval(`localStorage.getItem('${key}')`); for (const end = Date.now() + 2000; Date.now() < end; await sleep(20)) if ((await t.eval(KEPT)).some((r) => r.text === now)) return true; return false; };
+const gone = async (t) => { for (const end = Date.now() + 2000; Date.now() < end; await sleep(20)) if (!(await t.eval(KEPT)).length) return true; return false; };
+const LIVE = `Object.values((state.routineSession||{}).exercises||{}).flat().filter(s=>s.kg!==''&&s.reps!=='').map(s=>s.kg+'x'+s.reps).join(' ')`;
+const LIST = `state.sessionSets.map(e=>e.exercise+':'+e.sets.map(s=>s.kg).join()).join(' ')`;
+const press = (key) => `(()=>{const l=[...document.querySelectorAll('button')].filter(x=>x.getClientRects().length&&x.textContent.trim()===t('${key}'));if(l.length)l.pop().click();return l.length})()`;
+const again = (n, v) => Array(n).fill(v).join(' ');
 
 await Promise.all([
     group('Sin lugar: la rutina no se da por guardada', async (ok) => {
@@ -83,9 +96,11 @@ await Promise.all([
         ok('las 3 series siguen en pantalla y el borrador como estaba', await t.eval(`document.querySelectorAll('#view-train .set-card').length`) === 3 && diff(before, await t.eval(DATA)).length === 0, diff(before, await t.eval(DATA)));
         const c = await copy(t), ss = c('bm-sessions') || [];
         ok('la copia trae las 3', ss.length === n0 + 1 && setsOf(ss[0]) === 3, ss.length);
-        // Lo mismo desde "Sesión sin guardar", al volver a abrir
-        await t.go(); await t.eval(WATCH); await t.until(`document.body.innerText.includes('Guardar sesión')`); await t.tap('Guardar sesión'); await sleep(100);
-        ok('desde "Sesión sin guardar" tampoco se pierde, y queda a la vista', await notice(t) && await t.eval(`state.tab==='train'&&document.querySelectorAll('#view-train .set-card').length`) === 2, await t.eval(`document.querySelectorAll('#view-train .set-card').length`));
+        // Lo mismo desde "Sesión sin guardar", al volver a abrir. La serie que no entraba quedó en IndexedDB
+        await t.until(`(${KEPT}).some(r=>JSON.parse(r.text).sessionSets[0].sets.length===3)`, 2000);
+        await t.go(); await t.eval(WATCH); await t.until(`document.body.innerText.includes('Guardar sesión')`);
+        ok('al abrir no avisa: todavía no se quiso guardar nada', !await t.eval(`document.body.innerText.includes('${NOTICE}')`)); await t.tap('Guardar sesión'); await sleep(100);
+        ok('desde "Sesión sin guardar" tampoco se pierde, y quedan las 3 a la vista', await notice(t) && await t.eval(`state.tab==='train'&&document.querySelectorAll('#view-train .set-card').length`) === 3, await t.eval(`document.querySelectorAll('#view-train .set-card').length`));
         await close(t); await t.eval(ROOM); await t.eval('finishSession()'); await sleep(50);
         ok('con lugar se guarda una vez', (await read(t, 'bm-sessions')).length === n0 + 1 && await read(t, 'bm-train-draft') === null);
         ok('sin errores en la página', t.errors.length === 0, t.errors);
@@ -177,6 +192,102 @@ await Promise.all([
         await n.eval(ROOM); await n.eval('finishOnboarding()');
         ok('con lugar entra, con sus datos', (await read(n, 'bm-user') || {}).name === 'Prueba' && await n.eval(`$('app').style.display`) === 'block');
         ok('sin errores en la página', n.errors.length === 0, n.errors);
+    }),
+
+    group('Cierre brusco: la rutina vuelve con todo lo anotado', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }); await visible(t); await t.eval(ROUTINES);
+        const none = await t.eval(SNAP), n0 = (await read(t, 'bm-sessions')).length;
+        await t.eval(fill(2)); const some = await t.eval(SNAP);
+        await t.eval(fill(5, '82.5', '7')); await onDisk(t); await crash(t, some);
+        ok('al abrir, Inicio ofrece seguir', await t.until(`document.body.innerText.includes(t('home_continue'))`, 3000));
+        await t.eval(ROUTINES);
+        ok('están las últimas series, no las de segundos antes', await t.until(`${LIVE}==='${again(5, '82.5x7')}'`, 3000) && await t.eval(ON_SCREEN) === 5, await t.eval(LIVE));
+        ok('y quedan guardadas otra vez en los dos lados', await onDisk(t) && (await read(t, 'bm-routine-draft') || {}).sid > 0);
+        await crash(t, none); await t.until(`${LIVE}!==''`, 3000); await t.eval(ROUTINES);
+        ok('también si recién había empezado', await t.eval(ON_SCREEN) === 5, await t.eval(LIVE));
+        await t.eval(fill(6, '82.5', '7')); await t.eval('finishRoutineSession()');
+        const ss = await read(t, 'bm-sessions');
+        ok('se termina una sola vez, con todas', ss.length === n0 + 1 && setsOf(ss[0]) === 6, [ss.length, setsOf(ss[0])]);
+        ok('y la copia se borra', await gone(t), await t.eval(KEPT));
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Cierre brusco: Libre también', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }); await visible(t); const none = await t.eval(SNAP), n0 = (await read(t, 'bm-sessions')).length;
+        await t.eval(free(100, 5)); const some = await t.eval(SNAP);
+        await t.eval(free(105, 5)); await t.eval(free(60, 8, 'Press de banca')); await onDisk(t, 'bm-train-draft'); await crash(t, some);
+        const asks = `document.body.innerText.includes(t('draft_msg').replace('{ex}',2).replace('{sets}',3).replace(/<[^>]+>/g,'').slice(0,40))`;
+        ok('la pregunta al abrir cuenta todas las series', await t.until(asks, 4000) && await t.eval(LIST) === 'Sentadilla:100,105 Press de banca:60', await t.eval(LIST));
+        // Borrar una y que se corte ahí: no vuelve la borrada
+        await t.eval(press('draft_continue')); await t.eval(`document.querySelector('#view-train .set-del').click()`); await onDisk(t, 'bm-train-draft');
+        await crash(t, some); await t.until(asks.replace("'{sets}',3", "'{sets}',2"), 4000);
+        ok('una serie borrada no vuelve', await t.eval(LIST) === 'Sentadilla:105 Press de banca:60', await t.eval(LIST));
+        await crash(t, none); ok('también si recién había empezado', await t.until(`${LIST}==='Sentadilla:105 Press de banca:60'`, 3000), await t.eval(LIST));
+        await t.until(`document.body.innerText.includes(t('draft_title'))`, 4000); await t.eval(press('draft_save'));
+        const ss = await read(t, 'bm-sessions');
+        ok('se guarda una sola vez y la copia se borra', ss.length === n0 + 1 && setsOf(ss[0]) === 2 && await gone(t), [ss.length, setsOf(ss[0]), await t.eval(KEPT)]);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Cierre brusco: un entreno cerrado no reaparece', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }); await visible(t); const none = await t.eval(SNAP);
+        const idle = async () => { await t.go(); await sleep(300); return await t.eval(LIVE) === '' && await gone(t); };
+        await t.eval(ROUTINES); await t.eval(fill(6)); ok('mientras se entrena hay una copia', await onDisk(t)); let old = await t.eval(KEPT);
+        const plain = await t.eval(`JSON.stringify({keys:{'bm-user':JSON.stringify(state.user),'bm-sessions':JSON.stringify(state.sessions),'bm-coach-id':localStorage.getItem('bm-coach-id')},schema:SCHEMA_VERSION})`);
+        await t.eval('finishRoutineSession()'); ok('al terminar se borra', await gone(t));
+        if (old.length) await t.eval(putKept(old));   // otra copia de la app la escribió tarde
+        ok('y si quedara una vieja, no vuelve', await idle(), await t.eval(LIVE));
+        // Descartar, y deshacer
+        await t.eval(ROUTINES); await t.eval(fill(3, '50', '5')); await onDisk(t); old = await t.eval(KEPT);
+        await t.eval(`state.activeRoutineIdx++;renderRoutines();${press('draft_discard')}`); ok('al descartar se borra', await gone(t));
+        await t.eval(`document.querySelector('#undo-bar button').click()`); ok('con "Deshacer" vuelve a estar', await onDisk(t));
+        await crash(t, none); ok('y aguanta un cierre brusco', await t.until(`${LIVE}==='${again(3, '50x5')}'`, 3000), await t.eval(LIVE));
+        await t.eval(`switchTab('routines');state.activeRoutineIdx++;renderRoutines();${press('draft_discard')}`); await gone(t); if (old.length) await t.eval(putKept(old));
+        ok('descartado, no vuelve', await idle(), await t.eval(LIVE));
+        // Restaurar una copia: lo que está en curso no viaja en ella y, como siempre, queda como está
+        await t.eval(ROUTINES); await t.eval(fill(4, '50', '5')); await onDisk(t); old = await t.eval(KEPT); await t.eval(fill(3, '55', '5')); await onDisk(t);
+        await t.eval(`window.__before=1;setTimeout(()=>applyBackup(${plain}),0)`); await t.until(`typeof __before==='undefined'&&typeof state!=='undefined'&&!!state.user`);
+        ok('al restaurar una copia se borra', await gone(t)); if (old.length) await t.eval(putKept(old.map((r) => ({ ...r, savedAt: r.savedAt + 6e5 }))));
+        await t.go(); await sleep(300);
+        ok('y una de antes no cambia lo que está en curso', await t.eval(LIVE) === again(3, '55x5') + ' 50x5' && await gone(t), await t.eval(LIVE));
+        // Resetear
+        await t.eval(ROUTINES); await t.eval(fill(3, '50', '5')); await onDisk(t); old = await t.eval(KEPT);
+        await t.eval(`switchTab('profile');${press('prof_reset')}`); await t.eval(`[...document.querySelectorAll('.bm-confirm button')].pop().click()`); await t.until(`typeof state!=='undefined'&&!state.user`);
+        ok('al resetear se borra', await gone(t)); if (old.length) await t.eval(putKept(old)); await t.eval(seed(2));
+        ok('y no aparece en el perfil nuevo', await idle(), await t.eval(LIVE));
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Cierre brusco: vale lo más nuevo, y lo que anotó una versión anterior se suma', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }); await visible(t); await t.eval(ROUTINES);
+        await t.eval(fill(2)); await onDisk(t); const old = await t.eval(KEPT); await t.eval(fill(2, '90', '4')); await onDisk(t); if (old.length) await t.eval(putKept(old));   // corrigió las dos
+        await t.go(); await sleep(300);
+        ok('si IndexedDB quedó atrás, vale localStorage', await t.eval(LIVE) === again(2, '90x4'), await t.eval(LIVE));
+        // La 2-64 no usa IndexedDB, y en Libre no guarda de qué entreno es
+        await t.eval(free(100, 5)); await onDisk(t, 'bm-train-draft');
+        await t.eval(`(()=>{const d=JSON.parse(localStorage.getItem('bm-train-draft'));delete d.sid;delete d.savedAt;d.sessionSets[0].sets.push({kg:110,unit:'kg',reps:3,at:Date.now()});localStorage.setItem('bm-train-draft',JSON.stringify(d))})()`);
+        await t.go(); await sleep(300);
+        ok('lo que agregó la versión anterior queda, sin repetir', await t.eval(LIST) === 'Sentadilla:100,110', await t.eval(LIST));
+        ok('y sigue siendo un solo entreno', (await t.eval(KEPT)).filter((r) => r.kind === 'bm-train-draft').length <= 1, await t.eval(KEPT));
+        // Pasar a libras y que se corte: localStorage vuelve en kg
+        const kg = await t.eval(SNAP); await t.eval(`setTrainingUnit('lbs')`); await t.eval(free(225, 2)); await onDisk(t, 'bm-train-draft'); await crash(t, kg);
+        ok('con el cambio a libras perdido, los pesos vuelven en kg', await t.until(`${LIST}==='Sentadilla:100,110,102'`, 3000) && await t.eval('state.unit') === 'kg', [await t.eval('state.unit'), await t.eval(LIST)]);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Si IndexedDB falla o no contesta, la app abre y anota igual', async (ok) => {
+        const broken = { 'no existe': `Object.defineProperty(window,'indexedDB',{value:undefined})`, 'da error': `IDBFactory.prototype.open=()=>{throw new Error('no anda')}`, 'no contesta': `IDBFactory.prototype.open=()=>({})`,
+            'no deja escribir': `IDBDatabase.prototype.transaction=()=>{throw new Error('no anda')}` };
+        for (const [what, source] of Object.entries(broken)) {
+            const p = await b.phone({ env: makeEnv() }), t = await p.tab(); await visible(t); await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source });
+            await t.go(); await t.eval(seed(2)); await t.go(); await t.eval(ROUTINES); await t.eval(fill(4)); await t.eval(free(100, 5)); await t.go();
+            const live = await t.eval(LIVE) === again(4, '80x8') && await t.eval(LIST) === 'Sentadilla:100' && await t.until(`document.body.innerText.includes(t('draft_title'))`, 4000);
+            await t.eval(press('draft_save')); await t.eval(ROUTINES); await t.eval('finishRoutineSession()'); await t.eval(press('session_merge_no'));
+            const saved = (await read(t, 'bm-sessions')).length === 4 && await t.eval(LIVE) === '';
+            await t.eval(`switchTab('profile');${press('prof_reset')}`); await t.eval(`[...document.querySelectorAll('.bm-confirm button')].pop().click()`);
+            ok(what + ': sigue lo que estaba en curso, guarda y resetea', live && saved && await t.until(`typeof state!=='undefined'&&!state.user`, 6000) && t.errors.length === 0, [live, saved, t.errors]);
+            await t.close();
+        }
     }),
 ]);
 

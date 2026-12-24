@@ -3745,8 +3745,13 @@
         function holdText(on) { return JSON.stringify(Object.assign({}, marks(), { hold: on ? Date.now() : undefined })); }
         function hold(on) { try { localStorage.setItem('bm-sync', holdText(on)); } catch { } }
         function onHold() { return Math.abs(Date.now() - (marks().hold || 0)) < 5000; }
-        // Al resetear, restaurar una copia o traer los datos de otro teléfono
-        function newLife() { try { localStorage.setItem('bm-sync', JSON.stringify({ ep: Date.now() })); } catch { } }
+        // Al resetear, restaurar una copia o traer los datos de otro teléfono. Borra también lo que haya en curso en
+        // IndexedDB, sin esperarlo más de un segundo (si no se pudo, por ep no vuelve).
+        function newLife() {
+            try { localStorage.setItem('bm-sync', JSON.stringify({ ep: Math.max(Date.now(), ((_life && _life.ep) || 0) + 1) })); } catch { }
+            _kept.clear();
+            return Promise.race([keptTx('readwrite', (st) => { st.clear(); }).catch(() => { }), new Promise(r => setTimeout(r, 1000))]);
+        }
         // Otra copia hizo eso, o creó el perfil: lo de acá es de antes. No se guarda, y
         // la app se vuelve a abrir (en el link de un alumno se relee, sin sacarlo de donde está).
         let _life = null;
@@ -3790,7 +3795,7 @@
             Object.keys(_owe).forEach(k => {
                 if (!_owe[k]) return;
                 if (performance.now() - _owe[k] < 1000) heard(1000);
-                else if ((LIVE[k] ? saveDraft : trySave)(k)) _owe[k] = 0;
+                else if (LIVE[k] ? saveDraft(k, true) : trySave(k)) _owe[k] = 0;
             });
             return true;
         }
@@ -3874,16 +3879,17 @@
         function draftPair(k) {
             const v = LIVE[k].get(); if (!v) return null;
             v.savedAt = _at[k] = Math.max(Date.now(), (_at[k] || 0) + 1);
-            return [k, JSON.stringify(v)];
+            return [k, JSON.stringify(v), v.sid];
         }
-        function saveDraft(k) {
+        function saveDraft(k, quiet) {   // quiet: lo hace la app sola (al abrir o al releer), sin aviso
             if (otherLife()) return false;
             pullUnit(); pullLive(k);
             const p = draftPair(k); if (!p) return true;
             const ok = writeAll([p]);
+            keepDraft(p);
             if (ok) { _seen[k] = p[1]; delete _owe[k]; }
-            else { if (LIVE[k].live) _lost.add(LIVE[k].live()); if (!_draftTold[k]) tellFull(); }
-            _draftTold[k] = !ok;
+            else { if (LIVE[k].live) _lost.add(LIVE[k].live()); if (!quiet && !_draftTold[k]) tellFull(); }
+            if (!quiet) _draftTold[k] = !ok;
             return ok;
         }
         // No se borra nada para hacer lugar: lo decide el usuario
@@ -3912,7 +3918,8 @@
         // las copias: sid dice cuál es. Una copia sin nada anotado no escribe ni borra; lo que se termina o se descarta
         // queda marcado (bm-sync) y no vuelve desde otra.
         // get: como se guarda (null si no hay nada) · full: tiene algo anotado · key: con qué se reconoce el mismo, además
-        // de sid · join: los dos en uno · set: pasarlo a memoria (con same, sin cambiar de objeto; null: soltarlo)
+        // de sid · join: los dos en uno · set: pasarlo a memoria (con same, sin cambiar de objeto; null: soltarlo) · kept: va
+        // también a IndexedDB
         const firstAt = (...l) => { const x = l.filter(n => n > 0); return x.length ? Math.min(...x) : null; };
         const restOff = () => { if (state.restInterval) stopRestTimer(); setWorkoutAwake(false); };
         const LIVE = {
@@ -3940,7 +3947,7 @@
                 }
             },
             'bm-train-draft': {
-                get: trainDraft, live: () => state.sessionSets, full: (d) => Array.isArray(d.sessionSets) && d.sessionSets.length > 0, key: (d) => d.sessionDate || '',
+                kept: true, get: trainDraft, live: () => state.sessionSets, full: (d) => Array.isArray(d.sessionSets) && d.sessionSets.length > 0, key: (d) => d.sessionDate || '',
                 join: (was, mine, disk, soft) => {   // las series no se corrigen: se agregan y se borran
                     const flat = (d) => ((d && d.sessionSets) || []).flatMap(e => (e.sets || []).map(s => [e.exercise, s])), out = [];
                     mergeList(flat(was), flat(mine), flat(disk), (p) => '=' + p[0] + '|' + p[1].at, () => !soft).forEach(([exercise, s]) => {
@@ -3959,7 +3966,7 @@
                 }
             },
             'bm-routine-draft': {
-                get: routineDraft, live: () => state.routineSession, full: (d) => !!(d.date && d.exercises && routineHasData(d)),
+                kept: true, get: routineDraft, live: () => state.routineSession, full: (d) => !!(d.date && d.exercises && routineHasData(d)),
                 key: (d) => [d.date, d.planKey || planKeyAt(d.planIdx), d.plan, d.dayIdx || 0].join('|'),
                 join: (was, mine, disk, soft) => {
                     const out = merge3(was, mine, disk, true, soft), at = firstAt(mine.startedAt, disk.startedAt);
@@ -4023,6 +4030,7 @@
             }
             if (!sameLive(k, mine, disk)) return;   // son dos distintos: cada copia sigue con el suyo
             const next = Object.assign(L.join(base && sameLive(k, base, mine) ? base : undefined, mine, disk, soft), { sid: disk.sid || mine.sid });
+            if (L.kept && next.sid !== mine.sid) keep(mine.sid, null);   // los dos son ahora el mismo
             owe(k, JSON.stringify(next) !== was);
             L.set(next, true); _stale = true;
         }
@@ -4033,7 +4041,66 @@
             m.live[sid] = dayNo();
             writeMarked([['bm-sync', marksText(m)]], own);
             _seen[k] = read(k); delete _owe[k];
+            if (LIVE[k].kept) keep(sid, null);
         }
+
+        // ── Copia del entreno en curso en IndexedDB (auditoría dic 2026, A-25) ──
+        // Chrome pasa localStorage al disco con demora: si el teléfono lo cierra de golpe se pierden los últimos segundos
+        // (medimos hasta 34). IndexedDB se escribe en el momento, así que Rutina y Libre van a los dos lados, un registro
+        // por entreno. Nada espera a esta copia: si falla o no contesta, la app sigue igual que sin ella.
+        const _kept = new Map();   // lo que falta escribir: por entreno, lo último (null: borrarlo)
+        let _keptDb = null, _keeping = false;
+        function keptDb() {
+            return _keptDb = _keptDb || new Promise((ok, no) => {
+                const r = indexedDB.open('bm-drafts', 1);
+                r.onupgradeneeded = () => r.result.createObjectStore('drafts', { keyPath: 'id' });
+                r.onsuccess = () => { const db = r.result; db.onclose = db.onversionchange = () => { db.close(); _keptDb = null; }; ok(db); };
+                r.onerror = () => no(r.error);
+            });
+        }
+        async function keptTx(mode, fn) {
+            const db = await keptDb(), tx = db.transaction('drafts', mode), q = fn(tx.objectStore('drafts'));
+            return new Promise((ok, no) => { tx.oncomplete = () => ok(q && q.result); tx.onerror = tx.onabort = () => no(tx.error); });
+        }
+        async function keep(id, rec) {
+            _kept.set(id, rec);
+            if (_keeping) return;   // se está escribiendo: al terminar va lo último
+            _keeping = true;
+            try {
+                while (_kept.size) {
+                    const l = [..._kept]; _kept.clear();
+                    await keptTx('readwrite', (st) => { l.forEach(([id, rec]) => { if (rec) st.put(rec); else st.delete(id); }); });
+                }
+            } catch { _keptDb = null; }   // la próxima serie prueba de nuevo
+            _keeping = false;
+        }
+        function keepDraft([k, text, sid]) { if (LIVE[k].kept) keep(sid, { id: sid, kind: k, savedAt: _at[k], unit: state.unit, ep: marks().ep, text }); }
+        // Al abrir, vale lo más nuevo de los dos lados. Lo que ya se cerró se borra y no vuelve.
+        async function openKept() {
+            const was = {};
+            Object.keys(LIVE).forEach(k => { if (LIVE[k].kept) was[k] = parsed(_seen[k]); });
+            const all = await keptTx('readonly', (st) => st.getAll());
+            if (!all.length || onHold() || otherLife()) return;
+            pullUnit();
+            all.sort((a, b) => b.savedAt - a.savedAt).forEach(r => {
+                const k = r.kind, L = LIVE[k], d = L && L.kept && parsed(r.text), ls = was[k], m = marks();
+                if (!d) return;
+                const mine = L.get(), kin = !!ls && r.id === (mine || ls).sid;   // kin: es el mismo que está en localStorage
+                if (kin && ls.savedAt >= r.savedAt) return;
+                if (r.unit !== state.unit) convertLive(d.sessionSets, d, r.unit, state.unit);
+                if (m.live[r.id] !== undefined || r.ep < m.ep || (!mine && (!L.full(d) || inHistory(k, d)))) { keep(r.id, null); return; }
+                if (mine && !sameLive(k, mine, d)) return;   // hay otro en curso: este aparece cuando no quede ninguno
+                // Se suman sin sacar nada si son de dos copias que no llegaron a unirse, o si una versión anterior siguió anotando
+                const soft = !kin || lastAt(ls) > r.savedAt;
+                [ls, d].forEach(x => { if (x) delete x.savedAt; });
+                if (mine) L.set(Object.assign(L.join(soft ? undefined : ls, mine, d, soft), { sid: mine.sid }), true);
+                else L.set(d);
+                saveDraft(k, true); _stale = true;
+                if (mine && !kin) keep(r.id, null);
+            });
+            if (_stale && document.visibilityState === 'visible') redraw();
+        }
+        function lastAt(d) { return Math.max(0, ...(d.sessionSets ? d.sessionSets.flatMap(e => e.sets || []) : Object.values(d.exercises || {}).flat()).map(s => (s && s.at) || 0)); }
         // "Deshacer" un descarte
         function reopenLive(sid) { const m = deepCopy(marks()); delete m.live[sid]; writeAll([['bm-sync', marksText(m)]]); }
 
@@ -4161,7 +4228,7 @@
                 state.sessionSets = graft(state.sessionSets, was[0]); if (rs && rs.exercises) graft(rs.exercises, was[1]);
                 tellFull(); return;
             }
-            pairs.forEach(([k, v]) => { _seen[k] = v; });
+            pairs.forEach(p => { _seen[p[0]] = p[1]; if (LIVE[p[0]]) keepDraft(p); });
             flash(t(to === 'lbs' ? 'unit_now_lbs' : 'unit_now_kg'));
         }
         // Peso del cuerpo y altura en la unidad de Perfil (kg/cm o lb/pies). Se guardan siempre en
@@ -4794,8 +4861,7 @@
                 if (parsed.licenseCode) localStorage.setItem('bm-restore-license', parsed.licenseCode);
                 localStorage.setItem('bm-schema-version', String(parsed.schema || 1));
                 localStorage.setItem('bm-flash-once', 'imp_done');
-                newLife();
-                location.reload();
+                newLife().then(() => location.reload());
             } catch (e) {
                 // Los datos siguen siendo los de antes: lo que está en pantalla se puede volver a guardar
                 hold(false);
@@ -12638,7 +12704,7 @@
             ac.appendChild(h('button', {
                 className: 'btn btn-danger btn-full', onclick: async () => {
                     if ((await bmConfirm(t('prof_reset_msg')))) {
-                        localStorage.clear(); newLife(); location.reload();
+                        localStorage.clear(); newLife().then(() => location.reload());
                     }
                 }
             }, ico('trash'), ' ' + t('prof_reset')));
@@ -16905,10 +16971,10 @@
             if (!b || b.app !== 'BERSERKERMOD' || !b.data || typeof b.data !== 'object') throw new Error('xfer-bad-copy');
             hold(true);
             Object.keys(b.data).forEach(k => { if (k.startsWith('bm-') && typeof b.data[k] === 'string') localStorage.setItem(k, b.data[k]); });
-            newLife();
+            const clean = newLife();
             localStorage.setItem('bm-xfer-done', id || 'code');
             localStorage.setItem('bm-flash-once', 'xf_done');
-            location.replace(location.pathname);
+            clean.then(() => location.replace(location.pathname));
         }
         function transferPassInUrl() { return /[?&]xfer=[a-z0-9]{20}(&|$)/.test(location.search); }
         // La app instalada se abre por primera vez (sin datos) con el pase: trae lo de Safari
@@ -18777,10 +18843,11 @@
             } else if (state.user) {
                 // App instalada que ya tiene datos: el pase que quedó en la dirección de inicio no hace falta
                 if (transferPassInUrl() && runningInstalled()) { try { history.replaceState(history.state, '', location.pathname); } catch { } }
+                const kept = Promise.race([openKept().catch(() => { }), new Promise(r => setTimeout(r, 1500))]);
                 $('onboarding').style.display = 'none'; $('app').style.display = 'block'; initApp();
                 try { resumeRestTimer(); } catch { }
                 // If a free-training session was left unsaved, remind the user on return.
-                setTimeout(() => { try { showTrainDraftPrompt(); } catch { } }, 600);
+                setTimeout(() => kept.then(() => { try { showTrainDraftPrompt(); } catch { } }), 600);
                 // One-shot flash queued before a reload (e.g. backup restored).
                 try {
                     const fo = localStorage.getItem('bm-flash-once');

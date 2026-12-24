@@ -1,6 +1,6 @@
-// La app abierta en dos lados a la vez (auditoría dic 2026, A-3): dos pestañas, o la app instalada y Chrome.
+// La app abierta en dos lados a la vez (auditoría dic 2026, A-3 y A-25): dos pestañas, o la app instalada y Chrome.
 // Lo que se anota en una no puede pisar, borrar ni duplicar lo de la otra.
-import { browser, makeCoach, makeEnv, call, ready, suite } from './banco.mjs';
+import { browser, call, KEPT, makeCoach, makeEnv, ready, sleep, suite } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -310,6 +310,27 @@ await Promise.all([
         const ss = await read(z, 'bm-sessions');
         ok('y al terminar ahí no falta nada', ss.length === n0 + 1 && setsOf(ss[0]) === 2, [ss.length, setsOf(ss[0])]);
         await look(a, z); ok('la otra lo da por terminado', await a.eval('routineHasData(state.routineSession)') === false);
+        ok('sin errores en las páginas', a.errors.length + z.errors.length === 0, [a.errors, z.errors]);
+    }),
+
+    group('A-25: la copia en IndexedDB, con la app abierta en dos lados', async (ok) => {
+        const { a, z } = await two(true);
+        const kinds = async (t, n) => { let l = []; for (const end = Date.now() + 2000; Date.now() < end; await sleep(20)) if ((l = (await t.eval(KEPT)).map((r) => r.kind)).length === n) break; return l; };
+        await a.eval(ROUTINES); await a.eval(row(1, 80, 8)); await look(z, a); await z.eval(ROUTINES); await z.eval(row(2, 80, 7)); await look(a, z);
+        ok('el mismo entreno en las dos es una sola copia', (await kinds(a, 1)).join() === 'bm-routine-draft', await kinds(a, 1));
+        await a.eval('finishRoutineSession()'); await same(a, z); await z.eval('saveRoutineDraft()');   // la segunda todavía no se enteró
+        ok('terminado en una, la otra no lo vuelve a escribir', !(await kinds(z, 0)).length, await kinds(z, 0));
+        await a.go(); await z.go(); await sleep(300);
+        ok('y no reaparece en ninguna', !await a.eval('routineHasData(state.routineSession)') && !await z.eval('routineHasData(state.routineSession)'));
+        // Uno distinto en cada una (dos días de la rutina): en localStorage entra uno solo
+        const day = (i) => `switchTab('routines');state.activeRoutineIdx=${i};state.routineDayPicked=true;renderRoutines()`, now = `Object.values((state.routineSession||{}).exercises||{}).flat().filter(s=>s.kg).map(s=>s.kg).join()`;
+        await a.eval(day(0)); await a.eval(row(1, 81, 8)); await z.eval(day(1)); await z.eval(row(1, 52, 5)); await same(z, a);
+        ok('dos entrenos distintos: cada uno tiene su copia', (await kinds(a, 2)).length === 2, await kinds(a, 2));
+        const n0 = (await read(a, 'bm-sessions')).length, first = async () => { await a.go(); await a.until(`${now}!==''`, 3000); return a.eval(now); };
+        await z.close(); const one = await first(); await a.eval('finishRoutineSession()'); await a.eval(APART); const other = await first();
+        ok('si se cierran las dos, al abrir vuelve uno, y al terminarlo el otro', one === '52' && other === '81', [one, other]);
+        await a.eval('finishRoutineSession()'); await a.eval(APART);
+        ok('y se guardan los dos', (await read(a, 'bm-sessions')).length === n0 + 2 && !(await kinds(a, 0)).length, [(await read(a, 'bm-sessions')).length - n0, await kinds(a, 0)]);
         ok('sin errores en las páginas', a.errors.length + z.errors.length === 0, [a.errors, z.errors]);
     }),
 

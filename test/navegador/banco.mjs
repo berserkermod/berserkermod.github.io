@@ -190,6 +190,13 @@ export async function makeCoach(b, env, name, students, plan) {
     return { p, t, shares: out.map((r) => ({ id: r.id || r.routine_id, token: r.share_token || r.token || '' })) };
 }
 
+// Los entrenos en curso que hay en IndexedDB (ninguno, en una versión que no lo usa)
+export const KEPT = `await new Promise((ok)=>{const r=indexedDB.open('bm-drafts');r.onupgradeneeded=()=>r.transaction.abort();r.onerror=()=>ok([]);r.onsuccess=()=>{const q=r.result.transaction('drafts').objectStore('drafts').getAll();q.onsuccess=()=>{r.result.close();ok(q.result)}}})`;
+// Los vuelve a poner, como si otra copia de la app los hubiera escrito tarde
+export const putKept = (l) => `await new Promise((ok)=>{const r=indexedDB.open('bm-drafts');r.onsuccess=()=>{const x=r.result.transaction('drafts','readwrite');${JSON.stringify(l)}.forEach((d)=>x.objectStore('drafts').put(d));x.oncomplete=()=>{r.result.close();ok()}}})`;
+// La pestaña está a la vista desde que abre (las del banco figuran ocultas)
+export const visible = (t) => t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'visible'});Object.defineProperty(document,'hidden',{configurable:true,get:()=>false})` });
+
 // ── Resultado ──
 export function suite(title) {
     let pass = 0, fail = 0;
