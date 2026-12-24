@@ -160,6 +160,28 @@ await Promise.all([
             ok('la última vez llegó ' + form + ': cada tarjeta trae lo suyo', c === 'Cinta: 10, | Press de banca: 70x5 70x5 | Remo con barra: 60x8 60x8 | Press de banca: 50x12 50x12 | Cinta: 20,', c);
         }
     }),
+
+    group('A-27: los tildes del cobro y de las fotos se ven y conservan lo guardado', async (ok) => {
+        // El cuadradito de la última ventana: tamaño, si está a la vista (lo que hay en ese punto es él) y si está tildado
+        const BOX = `(()=>{const i=[...document.querySelectorAll('input[type=checkbox]')].pop();if(!i)return 'no está';i.scrollIntoView({block:'center'});const r=i.getBoundingClientRect();return [Math.round(r.width)+'x'+Math.round(r.height),r.width>0&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===i?'a la vista':'no se ve',i.checked?'tildado':'sin tildar'].join(' ')})()`;
+        const CLICK = `[...document.querySelectorAll('input[type=checkbox]')].pop().click()`, SEEN = '18x18 a la vista ';
+        // Cobro: el coach lo guarda en el servidor y lo vuelve a abrir
+        const env = makeEnv(), { t } = await makeCoach(b, env, 'Ana', ['Prueba'], PLAN), saved = `(state.myStudents[0].billing||{}).on`;
+        const bill = async () => { await t.eval(`document.querySelectorAll('.rup-overlay').forEach(x=>x.remove());await loadMyStudents();openBillingSheet(state.myStudents[0].billing,async(x)=>{await api('PUT','/api/routines/'+state.myStudents[0].id,x);await loadMyStudents();window.__done=(window.__done||0)+1})`); return t.eval(BOX); };
+        const send = async () => { await t.eval('window.__done=0'); await t.tap('Guardar'); await t.until('__done===1'); };
+        let c = await bill(); ok('cobro nuevo: se ve, tildado', c === SEEN + 'tildado', c);
+        await t.eval(CLICK); await send(); c = await bill();
+        ok('sin tildar se guarda así y al volver sigue igual', c === SEEN + 'sin tildar' && await t.eval(saved) === false, [c, await t.eval(saved)]);
+        await t.eval(CLICK); await send(); c = await bill();
+        ok('y tildado también', c === SEEN + 'tildado' && await t.eval(saved) !== false, [c, await t.eval(saved)]);
+        // Fotos: el control semanal del alumno, desde su link
+        const l = await link(PLAN), sheet = async () => { await l.t.eval(`state.alumnoPhotosLink='https://drive.google.com/x';document.querySelectorAll('.fv-modal').forEach(x=>x.remove());renderAlumnoView();[...document.querySelectorAll('button')].filter(x=>[t('chk_open'),t('chk_edit')].includes(x.textContent.trim())).pop().click()`); return l.t.eval(BOX); };
+        c = await sheet(); ok('fotos: se ve, sin tildar', c === SEEN + 'sin tildar', c);
+        await l.t.eval(CLICK); await l.t.eval(`[...document.querySelectorAll('.fv-modal button')].find(x=>x.textContent.trim()===t('chk_send')).click()`);
+        await l.t.until(`(state.alumnoCheckins||[]).some(x=>x.photos)`); await l.reload(); c = await sheet();
+        ok('tildado, le llega al coach y al volver sigue así', c === SEEN + 'tildado' && await l.t.eval(`state.alumnoCheckins[0].photos`) === true, c);
+        ok('sin errores en las páginas', !t.errors.length && !l.t.errors.length, t.errors.concat(l.t.errors));
+    }),
 ]);
 
 await b.close();

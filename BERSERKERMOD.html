@@ -15780,10 +15780,10 @@
             note.value = (b && b.note) || '';
             card.appendChild(note);
             let on = b ? b.on !== false : true;
-            const onRow = h('label', { style: { display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', marginBottom: '12px' } });
-            const chk = h('input', { type: 'checkbox', className: 'cyc-check' });
+            const onRow = h('label', { className: 'cyc-check', style: { alignItems: 'center', fontSize: '13px', margin: '0 0 12px' } });
+            const chk = h('input', { type: 'checkbox' });
             chk.checked = on; chk.onchange = () => { on = chk.checked; };
-            onRow.append(chk, t('bl_alerts_on'));
+            onRow.append(chk, h('span', {}, t('bl_alerts_on')));
             card.appendChild(onRow);
             card.appendChild(h('button', { className: 'btn btn-primary btn-full', onclick: async () => {
                 if (!due.value) { flash(t('bl_due_required'), 'var(--orange)'); return; }
@@ -18449,10 +18449,10 @@
                 ask('chk_q_photos');
                 const phRow = h('div', { style: { display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' } });
                 phRow.appendChild(h('a', { className: 'btn btn-secondary btn-sm', href: o.photosLink, target: '_blank', rel: 'noopener noreferrer', style: { textDecoration: 'none' } }, '📂 ' + t('ph_open_folder')));
-                const phChk = h('input', { type: 'checkbox', className: 'cyc-check' });
+                const phChk = h('input', { type: 'checkbox' });
                 phChk.checked = !!d.photos;
                 phChk.onchange = () => { d.photos = phChk.checked; };
-                phRow.appendChild(h('label', { style: { display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' } }, phChk, t('chk_photos_done')));
+                phRow.appendChild(h('label', { className: 'cyc-check', style: { alignItems: 'center', fontSize: '13px', margin: 0 } }, phChk, h('span', {}, t('chk_photos_done'))));
                 card.appendChild(phRow);
             }
             // Peso y mensaje
