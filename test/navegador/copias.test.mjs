@@ -1,6 +1,6 @@
 // Copias de seguridad, reseteo y fotos propias (auditoría dic 2026, A-9, A-10 y A-11): que reemplazar los datos sea todo o
 // nada, aunque no entre o Chrome se cierre a la mitad, y que ninguna copia tape a otra sin preguntar.
-import { APP, askReset, browser, crash, KEPT, makeEnv, putKept, ready, seed, sleep, SNAP, suite, visible } from './banco.mjs';
+import { APP, askReset, browser, crash, KEPT, makeDrive, makeEnv, putKept, ready, seed, sleep, SNAP, suite, visible } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -95,7 +95,83 @@ async function used(n = 3) {
 }
 const license = (t, o, more = '') => t.eval(`localStorage.setItem('bm-license',btoa(JSON.stringify(${JSON.stringify({ tier: 'premium', deviceId: 'x', ...o })}))+'.x');localStorage.setItem('bm-license-checked',Date.now());applyLicense();${more}`);
 
+// ── Google Drive ──
+const CUR = 'berserkermod-backup.json', PREV = 'berserkermod-backup-anterior.json';
+// El teléfono de alguien, conectado a esa cuenta de Google y con n entrenos propios. from: desde qué número
+async function linked(drive, name, n, from) {
+    const { t } = await ready(b, { env: makeEnv(), drive }, n); await visible(t); await own(t, name, n, from); return t;
+}
+async function own(t, name, n, from) {
+    await t.eval(`localStorage.setItem('bm-user',JSON.stringify({...JSON.parse(localStorage.getItem('bm-user')),name:'${name}'}));localStorage.setItem('bm-sessions',JSON.stringify(JSON.parse(localStorage.getItem('bm-sessions')).slice(0,${n}).map((s,i)=>({...s,id:${from}+i}))))`);
+    await t.go(); await t.eval(`Drive.token='de prueba';Drive.exp=Date.now()+36e5;switchTab('profile')`);
+}
+const toast = (t) => t.eval(`document.getElementById('flash').textContent`);
+// Guarda en Drive y espera a que termine: '' si guardó sin preguntar, o lo que dice la ventana
+async function toDrive(t, fn = press('dr_save', '#view-profile button')) {
+    await t.eval(`document.querySelectorAll('.fv-modal').forEach(x=>x.remove());document.getElementById('flash').textContent=''`);
+    return after(t, fn);
+}
+const after = async (t, fn) => { await t.eval(`document.getElementById('flash').textContent='';${fn}`); await t.until(`!document.querySelector('.fv-busy')&&(!!document.querySelector('.fv-modal')||document.getElementById('flash').textContent!=='')`); await sleep(50); return sheet(t); };
+const who = (o) => o && JSON.parse(o.data['bm-user']).name, many = (o) => o && JSON.parse(o.data['bm-sessions']).length;
+
 await Promise.all([
+    group('Drive: dos personas con la misma cuenta', async (ok) => {
+        const d = makeDrive(), ana = await linked(d, 'Ana', 3, 100), beto = await linked(d, 'Beto', 3, 200);
+        ok('la primera vez guarda sin preguntar', await toDrive(ana) === '' && who(d.get(CUR)) === 'Ana' && !d.get(PREV), d.log);
+        ok('y de nuevo tampoco pregunta: la de antes queda como anterior', await toDrive(ana) === '' && who(d.get(PREV)) === 'Ana', d.log);
+        let n = d.log.length, text = await toDrive(beto);
+        ok('con la misma cantidad pero de otra persona, pregunta antes de guardar', /¿Reemplazar la copia de Drive\?/.test(text) && d.log.length === n, [text, d.log.slice(n)]);
+        ok('dice de quién es cada una, de cuándo y cuánto tiene', /actual en Drive: 👤 Ana · \d+\/\d+\/\d+.* · Entrenos: 3 .*En este teléfono: 👤 Beto · \d+\/\d+\/\d+.* · Entrenos: 3 /s.test(text) && /no están en este teléfono: 3\./.test(text), text);
+        ok('la anterior no se nombra: lo suyo está en la actual', !/anterior se pierde/.test(text), text);
+        await beto.eval(press('btn_cancel')); ok('"Cancelar" no guarda nada', d.log.length === n && who(d.get(CUR)) === 'Ana');
+        await toDrive(beto); text = await after(beto, press('dr_more_save')); ok('"Guardar igual" guarda, y la de Ana queda como anterior', text === '' && who(d.get(CUR)) === 'Beto' && who(d.get(PREV)) === 'Ana', [text, d.log.slice(n)]);
+        text = await toDrive(beto); ok('la próxima no pregunta, guarda y no pisa la de Ana: lo dice', /La copia anterior no se tocó.*: 3\..*👤 Ana/s.test(text) && who(d.get(CUR)) === 'Beto' && who(d.get(PREV)) === 'Ana', [text, who(d.get(PREV))]);
+        await beto.eval(press('pg_close')); text = await toDrive(ana); ok('a Ana también le pregunta. Su copia anterior no se pierde: la tiene en el teléfono', /👤 Beto.*👤 Ana/s.test(text) && !/anterior se pierde/.test(text), text);
+        const caro = await linked(d, 'Caro', 5, 300); text = await toDrive(caro);
+        ok('si además se pierde la anterior, lo dice', /👤 Beto.*👤 Caro.*Copia anterior: 👤 Ana.*La copia anterior se pierde.*: 3\./s.test(text), text);
+        text = await after(caro, press('dr_more_save')); ok('y si acepta, quedan la de Caro y la de Beto', text === '' && who(d.get(CUR)) === 'Caro' && who(d.get(PREV)) === 'Beto', [text, who(d.get(PREV))]);
+        await toDrive(caro); text = await after(caro, press('dr_prev_swap')); ok('la anterior se puede reemplazar, si lo pide', text === '' && who(d.get(CUR)) === 'Caro' && who(d.get(PREV)) === 'Caro', [text, who(d.get(PREV))]);
+        ok('sin errores en las páginas', ![ana, beto, caro].some((t) => t.errors.length), [ana, beto, caro].map((t) => t.errors));
+    }),
+
+    group('Drive: contar no alcanza, y lo borrado acá no cuenta', async (ok) => {
+        const d = makeDrive(), t = await linked(d, 'Ana', 5, 100); await t.eval(`localStorage.setItem('bm-cardio',JSON.stringify([{id:900,date:'2026-12-01',sport:'running',duration:30,calories:300},{id:901,date:'2026-12-02',sport:'running',duration:30,calories:300}]))`); await t.go();
+        await t.eval(`Drive.token='x';Drive.exp=Date.now()+36e5;switchTab('profile')`); await toDrive(t);
+        await t.eval(`state.sessions=state.sessions.filter(s=>s.id!==101);saveSessions();state.cardioSessions=state.cardioSessions.filter(s=>s.id!==900);saveCardio()`);
+        ok('un entreno y un cardio borrados acá: guarda sin preguntar', await toDrive(t) === '' && many(d.get(CUR)) === 4, [await sheet(t), many(d.get(CUR))]);
+        // Tres meses después: la marca de lo borrado sigue, y la copia de entonces también
+        await t.eval(`(()=>{const m=JSON.parse(localStorage.getItem('bm-sync'));for(const k in m.gone)for(const x in m.gone[k])m.gone[k][x]-=90;localStorage.setItem('bm-sync',JSON.stringify(m))})();state.sessions=state.sessions.filter(s=>s.id!==102);saveSessions()`);
+        ok('tampoco tres meses después', await toDrive(t) === '' && many(d.get(CUR)) === 3 && many(d.get(PREV)) === 4, [await sheet(t), many(d.get(PREV))]);
+        const old = d.get(CUR); await t.eval(`localStorage.setItem('bm-sessions',JSON.stringify(JSON.parse(localStorage.getItem('bm-sessions')).filter(s=>s.id!==103).concat([1,2,3,4,5].map(i=>({...JSON.parse(localStorage.getItem('bm-sessions'))[0],id:500+i})))))`); await t.go();
+        await t.eval(`Drive.token='x';Drive.exp=Date.now()+36e5;switchTab('profile')`); let text = await toDrive(t);
+        ok('con más entrenos que la copia, pero sin uno que nadie borró, pregunta', /no están en este teléfono: 1\./.test(text) && JSON.stringify(d.get(CUR)) === JSON.stringify(old), text);
+        // Mientras contesta, desde otro teléfono guardan otra
+        const more = JSON.parse(JSON.stringify(old)), ss = JSON.parse(more.data['bm-sessions']); more.data['bm-sessions'] = JSON.stringify(ss.concat([{ ...ss[0], id: 700 }, { ...ss[0], id: 701 }])); d.put(CUR, more); const n = d.log.length;
+        text = await after(t, press('dr_more_save')); ok('si la copia cambió mientras contestaba, pregunta de nuevo', /no están en este teléfono: 3\./.test(text) && d.log.length === n, text);
+        text = await after(t, press('dr_more_restore')); ok('"Restaurar la copia de Drive" lleva a la pregunta de siempre', /Restaurar backup.*Entrenos: 5 .*reemplazan todos los datos/s.test(text), text); await t.eval(press('btn_cancel'));
+        // Una copia que esta versión no entiende
+        d.put(CUR, { ...more, schema: 99 }); text = await toDrive(t); ok('una de una versión más nueva: pregunta y lo dice', /versión más nueva/.test(text), text);
+        await after(t, press('dr_more_save')); ok('y al reemplazarla queda entera como anterior', (d.get(PREV) || {}).schema === 99 && many(d.get(CUR)) === 7, [d.get(PREV) && d.get(PREV).schema, many(d.get(CUR))]);
+        d.put(PREV, old); d.put(CUR, '{"app":"BERSERKERMOD","da'); text = await toDrive(t); ok('si el archivo está cortado, la anterior no se toca', text === '' && many(d.get(CUR)) === 7 && JSON.stringify(d.get(PREV)) === JSON.stringify(old), [text, await toast(t)]);
+        // Sin conexión a mitad de camino
+        const cur = d.files[CUR].text; d.fail = (q) => q.startsWith('PATCH'); await toDrive(t); ok('si no se pudo guardar, no dice que sí, y la copia sigue', /No se pudo conectar/.test(await toast(t)) && d.files[CUR].text === cur, await toast(t));
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Drive: se puede restaurar la actual o la anterior', async (ok) => {
+        const d = makeDrive(), t = await linked(d, 'Ana', 3, 100), from = () => after(t, press('dr_restore', '#view-profile button'));
+        await from(); ok('sin copias, lo dice', /Todavía no hay ninguna copia/.test(await toast(t)), await toast(t));
+        await toDrive(t); let text = await from(); ok('con una sola, va directo', /Restaurar backup.*👤 Ana.*Entrenos: 3 /s.test(text), text); await t.eval(press('btn_cancel'));
+        await t.eval(`state.sessions=state.sessions.concat({...state.sessions[0],id:50});saveSessions();state.user.name='Ana María';saveUser()`); await toDrive(t);
+        text = await from(); ok('con dos, muestra las dos', /actual en Drive: 👤 Ana María · .*Entrenos: 4 .*Copia anterior: 👤 Ana · .*Entrenos: 3 /s.test(text), text);
+        await t.eval(press('btn_cancel')); ok('"Cancelar" no cambia nada', (await read(t, 'bm-sessions')).length === 4 && !(await sheet(t)));
+        await from(); text = await after(t, press('dr_pick_prev')); ok('al elegir la anterior, pregunta por esa', /Restaurar backup.*👤 Ana · .*Entrenos: 3 /s.test(text), text);
+        await t.eval(press('imp_confirm')); ok('y es la que restaura', await t.until(`state.user&&state.user.name==='Ana'&&state.sessions.length===3`));
+        await t.until(`document.readyState==='complete'`); await sleep(300); await t.eval(`Drive.token='x';Drive.exp=Date.now()+36e5;switchTab('profile')`); await from(); await after(t, press('dr_pick_cur')); await t.eval(press('imp_confirm')); ok('la actual también', await t.until(`state.user&&state.user.name==='Ana María'&&state.sessions.length===4`));
+        await sleep(300); await t.eval(`Drive.token='x';Drive.exp=Date.now()+36e5;switchTab('profile')`); d.put(CUR, 'esto no es una copia'); text = await from(); ok('si la actual está dañada, lo dice y se puede usar la anterior', /no es un backup válido.*Copia anterior: 👤 Ana · /s.test(text) && /Restaurar backup.*👤 Ana · /s.test(await after(t, press('dr_pick_prev'))), text);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
     group('Resetear: la pregunta enumera lo que se pierde y ofrece una copia', async (ok) => {
         const { t } = await used(); await t.eval(`switchTab('routines')`); await t.eval(fill(3)); await license(t, { product: 'premium', code: 'BMOD-ABCD-1234' }, `switchTab('profile')`);
         const before = await t.eval(DATA), rest = await t.eval(REST.get), told = async () => { await askReset(t, false); return sheet(t); }, shut = () => t.eval(press('btn_cancel'));

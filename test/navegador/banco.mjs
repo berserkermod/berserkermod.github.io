@@ -65,6 +65,25 @@ class Conn {
     on(event, f, sessionId = '') { const k = sessionId + event; this.handlers.set(k, (this.handlers.get(k) || []).concat(f)); }
 }
 
+// Un Google Drive de mentira: la carpeta privada de la app, con lo que contesta la API (listar, leer, crear y pisar).
+// files: nombre → { id, at, text }. log: lo que se escribió, "crear nombre" o "pisar nombre". fail(pedido) = true: contesta 500
+export function makeDrive() {
+    const files = {}, log = [], d = { files, log, fail: () => false }; let clock = Date.now();
+    const at = () => new Date(clock += 1000).toISOString(), byId = (u) => { const id = u.pathname.split('/').pop(); return Object.keys(files).find((k) => files[k].id === id); };
+    d.put = (name, obj) => { files[name] = { id: files[name] ? files[name].id : 'f' + clock + Object.keys(files).length, at: at(), text: typeof obj === 'string' ? obj : JSON.stringify(obj) }; };
+    d.get = (name) => files[name] && JSON.parse(files[name].text);
+    d.answer = (method, u, body) => {
+        if (d.fail(method + ' ' + u.pathname)) return [500, '{}'];
+        const name = byId(u);
+        if (method === 'GET' && u.searchParams.get('alt') === 'media') return name ? [200, files[name].text] : [404, '{}'];
+        if (method === 'GET') { const n = /name='([^']+)'/.exec(u.searchParams.get('q'))[1]; return [200, JSON.stringify({ files: files[n] ? [{ id: files[n].id, name: n, modifiedTime: files[n].at }] : [] })]; }
+        if (method === 'PATCH' && name) { log.push('pisar ' + name); d.put(name, body); return [200, '{}']; }
+        const parts = String(body).split(/\r\n--[^\r\n]+|\r\n\r\n/), n = JSON.parse(parts[1]).name;   // multipart: los datos del archivo y el archivo
+        log.push('crear ' + n); d.put(n, parts[3]); return [200, JSON.stringify({ id: files[n].id })];
+    };
+    return d;
+}
+
 // null si no hay Chrome en esta computadora (en CI es un error: ahí tiene que estar)
 export async function browser({ lang = 'es-AR' } = {}) {
     const bin = chromePath();
@@ -88,7 +107,8 @@ export async function browser({ lang = 'es-AR' } = {}) {
     // net.on = false corta la red. onApi(request, url) puede contestar en lugar del Worker.
     // locale: el idioma del teléfono (decide si los números usan coma o punto). Se fija siempre: si no,
     // en CI mandaría el de esa máquina.
-    async function phone({ env, width = Number(process.env.BM_W) || 390, height = 844, net = { on: true }, onApi, ua, locale = lang } = {}) {
+    // drive: la cuenta de Google (makeDrive). Dos teléfonos con la misma comparten las copias.
+    async function phone({ env, width = Number(process.env.BM_W) || 390, height = 844, net = { on: true }, onApi, drive, ua, locale = lang } = {}) {
         const { browserContextId } = await c.send('Target.createBrowserContext', { disposeOnDetach: true });
         const mine = groupPhones.getStore();
         if (mine) mine.push(() => c.send('Target.disposeBrowserContext', { browserContextId }).catch(() => { }));
@@ -117,13 +137,15 @@ export async function browser({ lang = 'es-AR' } = {}) {
                     if (!fs.existsSync(f)) return reply(404, { 'content-type': 'text/plain' }, Buffer.from('404'));
                     return reply(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }, fs.readFileSync(f));
                 }
+                const body = async () => p.request.postData ?? (p.request.hasPostData ? (await s('Network.getRequestPostData', { requestId: p.networkId })).postData : undefined);
+                if (drive && u.origin === 'https://www.googleapis.com') { const [code, out] = drive.answer(p.request.method, u, await body()); return reply(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, Buffer.from(out)); }
                 if (u.origin !== API || !env) return fail();
                 ph.log.push(p.request.method + ' ' + u.pathname);
                 const own = onApi && await onApi(p.request, u);
                 if (own) return reply(own.status, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, Buffer.from(JSON.stringify(own.body)));
                 try {
                     const init = { method: p.request.method, headers: { ...p.request.headers, 'CF-Connecting-IP': '10.0.0.9' } };
-                    if (!['GET', 'HEAD'].includes(p.request.method)) init.body = p.request.postData ?? (p.request.hasPostData ? (await s('Network.getRequestPostData', { requestId: p.networkId })).postData : undefined);
+                    if (!['GET', 'HEAD'].includes(p.request.method)) init.body = await body();
                     const r = await worker.fetch(new Request(p.request.url, init), env, ctx);
                     return reply(r.status, Object.fromEntries(r.headers), Buffer.from(await r.arrayBuffer()));
                 } catch (e) { t.errors.push('Worker: ' + e.message); return fail(); }
