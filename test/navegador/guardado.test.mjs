@@ -1,5 +1,5 @@
 // Que lo anotado no se pierda al guardar (auditoría dic 2026): sin lugar en el teléfono (A-8) y cierre brusco de Chrome (A-25).
-import { askReset, browser, call, crash, KEPT, makeCoach, makeEnv, putKept, ready, seed, sleep, SNAP, suite, visible } from './banco.mjs';
+import { askReset, browser, call, crash, KEPT, makeCoach, makeEnv, putKept, ready, seed, sleep, SNAP, suite, visible, license } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -127,7 +127,7 @@ await Promise.all([
     }),
 
     group('Sin lugar: cardio, medidas y peso', async (ok) => {
-        const { t } = await ready(b, { env: makeEnv() }); await t.eval(WATCH);
+        const { t } = await ready(b, { env: makeEnv() }); await license(t, { product: 'premium' }); await t.eval(WATCH);   // agregar medidas pide Premium
         const SHEET = `(document.querySelector('.fv-modal input[inputmode=decimal]')||{}).value`, type = (v) => `(()=>{const i=document.querySelector('.fv-modal input[inputmode=decimal]');i.value='${v}';i.dispatchEvent(new Event('input'))})()`;
         await t.eval(`switchTab('cardio');openCardioSheet({sport:'running',level:1,duration:0,date:todayStr()},'manual');${type(30)}`);
         await t.eval(full()); await t.tap('Guardar'); await sleep(50);
@@ -141,7 +141,7 @@ await Promise.all([
         ok('una corrección que no entra no cambia nada', JSON.stringify(await read(t, 'bm-cardio')) === JSON.stringify(one) && await t.eval('JSON.stringify(state.cardioSessions)') === JSON.stringify(one) && await notice(t), await t.eval('state.cardioSessions'));
         ok('y sigue escrita', await t.eval(SHEET) === '300'); await close(t); await t.eval(`document.querySelector('.fv-modal').remove()`);
         // Medidas y peso
-        await t.eval(`{const c=document.createElement('div');c.id='prueba';document.body.appendChild(c);renderMeasuresCard(c);c.querySelector('input').value='81'}`);
+        await t.eval(`{const c=document.createElement('div');c.id='prueba';document.body.appendChild(c);renderProgressSection(c);c.querySelector('input').value='81'}`);
         await t.eval(`document.querySelector('#prueba .btn-primary').click()`);
         ok('las medidas no dicen "guardadas"', await notice(t) && await read(t, 'bm-measures') === null && (await said(t, /medidas/i)).length === 0 && await t.eval(`document.querySelector('#prueba input').value`) === '81', await t.eval('__said'));
         const c = await copy(t);

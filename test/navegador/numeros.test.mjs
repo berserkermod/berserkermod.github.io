@@ -1,5 +1,5 @@
 // Que los números queden como se escribieron (auditoría dic 2026: A-13, A-14, A-6, A-7 y A-12) y el nombre del plan (A-24).
-import { browser, call, makeCoach, makeEnv, ready, sleep, suite } from './banco.mjs';
+import { browser, call, makeCoach, makeEnv, ready, seed, sleep, suite } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -242,6 +242,50 @@ await Promise.all([
         ok('lo Libre no se le manda', got.every((s) => s.exercises.every((e) => e.name !== 'Curl con barra')), got);
         ok('sin nada pendiente ni avisos', !(await t.eval(COMMA)).days && !(await t.eval(COMMA)).tell && await t.eval('coachOutbox().length') === 0, await t.eval(COMMA));
         ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Coach: un día corregido con más de 12 series de un ejercicio', async (ok) => {
+        // Dos días iguales: uno lo mandó la app partido en dos entradas; el otro es de antes de la 2-66 y el servidor lo cortó en 12
+        const env = makeEnv(), plan = [{ name: 'Día A', exercises: [lift('Sentadilla', 7, '5'), lift('Sentadilla', 7, '5')] }], long = Array(14).fill(70).fill(725, 0, 3);
+        const ana = await makeCoach(b, env, 'Ana', ['Prueba'], plan), A = ana.shares[0], split = session(4, 3, { Sentadilla: long }), whole = session(2, 9, { Sentadilla: long });
+        const { t } = await badPhone([split, BAD[1], whole, BAD[3]], { env });
+        await t.eval(`{const s=await apiGetShareByToken('${A.token}');linkCoachRoutine(Object.assign({share_token:'${A.token}'},s.routine),true,s)}`);
+        const had = (s, parts) => call(env, 'POST', '/api/shares/' + A.token + '/sessions', { date: s.date, day_name: s.day, exercises: parts.map((sets) => ({ name: 'Sentadilla', sets })) }), sets = split.exercises[0].sets;
+        await had(split, [sets.slice(0, 12), sets.slice(12)]); await had(whole, [sets]);
+        const theirs = async (d) => { const x = ((await call(env, 'GET', '/api/shares/' + A.token)).body.sessions || []).find((s) => s.date === d); return x.exercises.map((e) => e.sets.length + ': ' + e.sets.slice(0, 4).map((k) => k.kg).join('/')).join(' | '); };
+        await t.eval(`switchTab('home')`); await t.tap('Revisar'); await sleep(80);
+        for (let i = 0; i < 6; i++) { await answer(t, 'Era 72,5'); await sleep(60); }
+        await t.eval(`document.getElementById('undo-bar').remove()`); await t.eval('await sendFixedDays()');
+        ok('el que se mandó partido llega corregido y entero', await theirs(split.date) === '12: 72.5/72.5/72.5/70 | 2: 70/70', await theirs(split.date));
+        ok('el que estaba cortado, también', await theirs(whole.date) === '12: 72.5/72.5/72.5/70 | 2: 70/70', await theirs(whole.date));
+        ok('sin nada pendiente ni avisos', !(await t.eval(COMMA)).days && !(await t.eval(COMMA)).tell, await t.eval(COMMA));
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('En Libre, el peso que quedó escrito cambia con la unidad', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }, 0), now = () => t.eval(`switchTab('train');$('inp-kg').value+' | '+state.sessionSets[0].sets.map(s=>s.kg+s.unit).join(' ')`), add = () => t.eval(`addSet();stopRestTimer()`);
+        await t.eval(`switchTab('train')`); await free(t, 100, 5);
+        await t.eval(`switchTab('profile');setTrainingUnit('lbs')`); let x = await now();
+        ok('de 100 kg pasa a 220,5 lb, como la serie anotada', x === '220.5 | 220.5lbs', x);
+        await add(); x = await now();
+        ok('y al agregar otra anota lo mismo', x === '220.5 | 220.5lbs 220.5lbs', x);
+        await t.eval(`switchTab('profile');setTrainingUnit('kg')`); x = await now();
+        ok('de vuelta en kilos, 100', x === '100 | 100kg 100kg', x);
+        await t.eval(`$('inp-kg').value='';$('inp-kg').dispatchEvent(new Event('input',{bubbles:true}));setTrainingUnit('lbs')`); x = await now();
+        ok('un campo vacío sigue vacío', x.startsWith(' | '), x);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Primer ingreso: si se reabre antes de terminarlo, sigue en el idioma del teléfono', async (ok) => {
+        for (const [locale, lang] of [['en-US', 'en'], ['pt-BR', 'pt'], ['es-AR', 'es']]) {
+            const p = await b.phone({ env: makeEnv(), locale }), t = await p.tab(), open = async () => { await t.go(); return t.eval('state.lang'); };
+            await t.cdp('Emulation.setUserAgentOverride', { userAgent: await t.eval('navigator.userAgent'), acceptLanguage: locale });
+            const seen = [await open(), await open(), await open()];
+            ok(locale, seen.join() === [lang, lang, lang].join(), seen);
+            if (lang !== 'en') continue;
+            await t.eval(seed(1)); await t.eval(`localStorage.removeItem('bm-lang')`);
+            ok('una app ya usada, de cuando no se guardaba el idioma, sigue en castellano', await open() === 'es', await t.eval('state.lang'));
+        }
     }),
 
     group('"15.000" en el cobro y en las calorías son quince mil', async (ok) => {

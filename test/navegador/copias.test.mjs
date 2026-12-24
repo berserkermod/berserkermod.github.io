@@ -1,6 +1,6 @@
 // Copias de seguridad, reseteo y fotos propias (auditoría dic 2026, A-9, A-10 y A-11): que reemplazar los datos sea todo o
 // nada, aunque no entre o Chrome se cierre a la mitad, y que ninguna copia tape a otra sin preguntar.
-import { APP, askReset, browser, crash, KEPT, makeDrive, makeEnv, putKept, ready, seed, sleep, SNAP, suite, visible } from './banco.mjs';
+import { APP, askReset, browser, crash, KEPT, makeDrive, makeEnv, putKept, ready, seed, sleep, SNAP, suite, visible, license } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -93,7 +93,6 @@ async function used(n = 3) {
     await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: PUSH }); await t.eval(MORE); await t.eval(REST.set); await cookie(t, 'traba', 0); await t.go();
     return { p, t, posts };
 }
-const license = (t, o, more = '') => t.eval(`localStorage.setItem('bm-license',btoa(JSON.stringify(${JSON.stringify({ tier: 'premium', deviceId: 'x', ...o })}))+'.x');localStorage.setItem('bm-license-checked',Date.now());applyLicense();${more}`);
 
 // ── Google Drive ──
 const CUR = 'berserkermod-backup.json', PREV = 'berserkermod-backup-anterior.json';

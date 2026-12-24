@@ -197,11 +197,13 @@ await Promise.all([
     group('A-3: pasar a libras en una', async (ok) => {
         const { a, z } = await two(true), kg0 = (await read(a, 'bm-sessions'))[0].exercises[0].sets[0].kg, lb = (kg) => Math.round(kg / 0.45359237 * 10) / 10;
         await z.eval(ROUTINES); await z.eval(row(1, 60, 5)); await look(a, z);
+        await z.eval(`state.trainVals={Sentadilla:{kg:'100',reps:'5'}}`);   // lo último que se escribió en Libre
         await a.eval(`setTrainingUnit('lbs')`); await same(a, z);
         await z.eval(row(2, 62.5, 5));   // la segunda todavía muestra kg
         await look(z, a);
         const kgs = await z.eval(`Object.values(state.routineSession.exercises).flat().filter(s=>s.kg).map(s=>Number(s.kg))`);
         ok('la otra pasa a libras con lo que tenía a medio anotar', await z.eval('state.unit') === 'lbs' && kgs.length === 2 && Math.abs(kgs[0] - lb(60)) < 0.2 && Math.abs(kgs[1] - lb(62.5)) < 0.2, [await z.eval('state.unit'), kgs]);
+        ok('y el peso escrito en Libre', await z.eval('state.trainVals.Sentadilla.kg') === '220.5', await z.eval('state.trainVals'));
         await z.eval('finishRoutineSession()');
         const ss = await read(z, 'bm-sessions'), old = ss[1].exercises[0].sets[0];
         ok('y al guardar no mezcla kilos con libras', Math.abs(old.kg - lb(kg0)) < 0.2 && old.orig === kg0 && Math.abs(ss[0].exercises[0].sets[0].kg - lb(60)) < 0.2, [old, ss[0].exercises[0].sets[0]]);

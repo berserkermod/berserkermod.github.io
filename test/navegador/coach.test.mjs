@@ -1,6 +1,6 @@
 // Panel del coach sin conexión (auditoría dic 2026, A-15) y el link del alumno cuando hace dos días
 // de la rutina en la misma fecha: el servidor guarda uno por fecha, así que tiene que viajar todo junto.
-import { browser, makeEnv, makeCoach, call, sleep, suite, APP } from './banco.mjs';
+import { browser, makeEnv, makeCoach, call, ready, sleep, suite, APP } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -22,7 +22,7 @@ async function link(plan) {
     await t.go(url); await t.eval(`localStorage.setItem('bm-lang','es');localStorage.setItem('bm-terms-ok',TERMS_VERSION)`); await reload();
     const rows = `[...document.querySelectorAll('.fv-modal .fv-card > div > div')].filter(x=>x.querySelector('input'))`;
     return {
-        t, reload,
+        t, reload, env, token: s.token,
         post: async (body) => { await call(env, 'POST', '/api/shares/' + s.token + '/sessions', { date: await t.eval('todayStr()'), ...body }); await reload(); },
         day: async () => ((await call(env, 'GET', '/api/shares/' + s.token)).body.sessions || [])[0],
         open: () => t.eval(`openAlumnoSessionSheet(state.alumnoLocalPlan[0])`),
@@ -149,6 +149,21 @@ await Promise.all([
         await l3.open(); c = await l3.cards();
         ok('y al volver a abrir, las que agregó siguen en su tarjeta', c === 'Press de banca: ' + Array(9).fill('70x5').join(' ') + ' | Press de banca: ' + Array(5).fill('50x12').join(' '), c);
         ok('sin errores en la página', [l, l2, l3].every((x) => !x.t.errors.length), [l, l2, l3].flatMap((x) => x.t.errors));
+    }),
+
+    group('Más de 12 series de un ejercicio en el día, desde la app: le llegan todas', async (ok) => {
+        // El mismo ejercicio dos veces, de 7 series: en el teléfono queda una sola vez, con las 14
+        const l = await link([{ name: 'Día A', exercises: [lift('Press de banca', 7, '5'), lift('Press de banca', 7, '12')] }]);
+        const { t } = await ready(b, { env: l.env }, 0), heavy = Array(7).fill('70x5'), light = Array(7).fill('50x12'), all = heavy.concat(light);
+        await t.eval(`{const s=await apiGetShareByToken('${l.token}');linkCoachRoutine(Object.assign({share_token:'${l.token}'},s.routine),true,s)}`); await t.go();
+        await t.eval(`switchTab('routines');[...document.querySelectorAll('#view-routines .rt-set-row')].forEach((r,i)=>[...r.querySelectorAll('input')].forEach((e,k)=>{e.value=(i<7?['70','5']:['50','12'])[k];e.dispatchEvent(new Event('input',{bubbles:true}))}));finishRoutineSession()`);
+        await t.until('!coachOutbox().length'); const d = await l.day();
+        ok('el servidor guarda hasta 12 por entrada: van en dos y en orden', show(d && d.exercises) === 'Press de banca ' + all.slice(0, 12).join(' ') + ' | Press de banca ' + all.slice(12).join(' '), show(d && d.exercises));
+        await l.reload(); await l.open(); const c = await l.cards();
+        ok('en el link, cada tarjeta muestra las suyas', c === 'Press de banca: ' + heavy.join(' ') + ' | Press de banca: ' + light.join(' '), c);
+        await l.save(); const again = await l.day();
+        ok('y guardar sin tocar nada lo deja igual', !!d && same(again.exercises, d.exercises), show(again && again.exercises));
+        ok('sin errores en la página', !t.errors.length && !l.t.errors.length, [t.errors, l.t.errors]);
     }),
 
     group('A-28: lo que se precarga otro día', async (ok) => {

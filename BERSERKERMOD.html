@@ -27,7 +27,7 @@
             try {
                 var saved = localStorage.getItem('bm-lang');
                 if (saved === 'es' || saved === 'en' || saved === 'pt') return saved;
-                var used = Object.keys(localStorage).some(function (k) { return k.indexOf('bm-') === 0 && !/^bm-(landing-lang|schema-version|device-id|errors|twa|flash-once|install-snooze|sync)$/.test(k); });
+                var used = Object.keys(localStorage).some(function (k) { return k.indexOf('bm-') === 0 && !/^bm-(landing-lang|schema-version|device-id|coach-id|errors|twa|flash-once|install-snooze|sync)$/.test(k); });
                 if (used) return 'es';
                 var nav = String((navigator.languages && navigator.languages[0]) || navigator.language || '').slice(0, 2).toLowerCase();
                 return nav === 'es' ? 'es' : nav === 'pt' ? 'pt' : 'en';
@@ -3876,8 +3876,10 @@
             const ss = was('bm-sessions'), free = was('bm-train-draft'), rs = was('bm-routine-draft');
             convertSessionsUnit(ss || [], from, to); convertLive(free && free.sessionSets, rs, from, to);
             put('bm-sessions', ss); put('bm-train-draft', free); put('bm-routine-draft', rs);
-            state.unit = to; _stale = true;
+            state.unit = to; _stale = true; convertTyped(from, to);
         }
+        // En Libre, el peso que quedó escrito para la serie que sigue
+        function convertTyped(from, to) { Object.values(state.trainVals || {}).forEach(v => { if (v.kg) v.kg = String(convertLoad(v.kg, from, to)); }); }
         // Las series de lo que está en curso: Libre las guarda como número y Rutina como se escribieron
         function convertLive(free, rs, from, to) {
             (free || []).forEach(e => (e.sets || []).forEach(st => { st.kg = convertLoad(st.kg, from, to); st.unit = to; }));
@@ -4414,6 +4416,7 @@
                 tellFull(); return;
             }
             pairs.forEach(p => { _seen[p[0]] = p[1]; if (LIVE[p[0]]) keepDraft(p); });
+            convertTyped(from, to);
             flash(t(to === 'lbs' ? 'unit_now_lbs' : 'unit_now_kg'));
         }
         // Peso del cuerpo y altura en la unidad de Perfil (kg/cm o lb/pies). Se guardan siempre en
@@ -15057,7 +15060,8 @@
                 if (it.payload.date === _coachAsking || !coachOutbox().some(x => JSON.stringify(x) === raw)) continue;   // falta que elija, ya se mandó o la reemplazó una más nueva
                 const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);   // uno colgado no traba a los demás: queda en cola
                 const out = () => { unqueueCoachSession(it.token, it.payload); coachGot(it.token, it.payload); };
-                try { await apiPostShareSession(it.token, it.payload, ctl.signal); _coachSent.add(raw); out(); }
+                // El servidor corta cada ejercicio en 12 series: las que siguen van en otra entrada
+                try { await apiPostShareSession(it.token, Object.assign({}, it.payload, { exercises: logLimit(it.payload.exercises) }), ctl.signal); _coachSent.add(raw); out(); }
                 catch (e) { if (e.closed || it.payload.date < cutoff) out(); }   // el acceso terminó, o tiene más de 14 días y no pudo salir
                 finally { clearTimeout(timer); }
             }
@@ -15117,9 +15121,11 @@
                 name: String(e.name || '').trim().slice(0, 60), sets: (e.sets || []).slice(0, 12).map(s => ({ kg: n(s.kg, 1000), reps: n(s.reps, 200) })).filter(s => s.reps > 0)
             })).filter(e => e.name && e.sets.length);
         }
-        function coachDaySets(r, list, unit) {
+        // cut: como llegaba hasta la 2-65, sin las series que pasan de 12
+        function coachDaySets(r, list, unit, cut) {
             const own = list.filter(s => isCoachRef(r, s.coachRef)), l = own.length ? own : (list.some(s => s.coachRef) ? [] : list);
-            return coachSets(joinExercises(l.slice().reverse()).map(e => ({ name: e.exercise, sets: e.sets.map(x => ({ kg: coachKg(x, unit), reps: x.reps })) })));
+            const day = joinExercises(l.slice().reverse()).map(e => ({ name: e.exercise, sets: e.sets.map(x => ({ kg: coachKg(x, unit), reps: x.reps })) }));
+            return coachSets(cut ? day : logLimit(day));
         }
         let _fixTurn = Promise.resolve();
         function sendFixedDays() { return _fixTurn = _fixTurn.then(fixTurn, fixTurn); }   // de a uno, como la cola
@@ -15152,7 +15158,7 @@
                     if (!rec) { if (has.length >= 30 && d < has[has.length - 1].date && d >= since) late(); continue; }   // el servidor muestra las últimas 30
                     const theirs = coachSets(rec.exercises);
                     if (sig(theirs) === sig(now)) continue;   // ya lo tiene corregido
-                    if (sig(theirs) === sig(was) && shape(was) === shape(now)) {
+                    if ([was, coachDaySets(r, days[d].list, days[d].unit, true)].some(l => sig(l) === sig(theirs)) && shape(was) === shape(now)) {
                         const payload = { date: d, day_name: rec.day_name || '', exercises: now.concat((rec.exercises || []).filter(e => e && e.kind === 'cardio')) };
                         if (rec.rpe) payload.rpe = rec.rpe;
                         if (rec.note) payload.note = rec.note;

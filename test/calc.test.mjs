@@ -245,7 +245,7 @@ console.log('Link del alumno: repartir lo enviado entre las tarjetas y volver a 
     // Abrir y guardar sin tocar: para todos los planes de hasta 3 tarjetas y todo lo enviado de hasta 3 entradas
     const seqs = (abc) => { let all = [[]], last = [[]]; for (let i = 0; i < 3; i++) { last = last.flatMap((l) => abc.map((x) => l.concat(x))); all = all.concat(last); } return all; };
     const plans = seqs([L(1), L(3), { name: 'Remo', kind: 'strength', sets: 2 }, RUN]);
-    const logs = seqs([{ name: 'Press', sets: S(1, 70) }, { name: 'Press', sets: S(4, 50) }, { name: 'press ', sets: S(2, 60) }, { name: 'Fondos', sets: S(2, 0) }, { name: 'Cinta', kind: 'cardio', min: 10 }, { name: 'Cinta', kind: 'cardio', min: 20, km: 3 }]);
+    const logs = seqs([{ name: 'Press', sets: S(1, 70) }, { name: 'Press', sets: S(4, 50) }, { name: 'press ', sets: S(2, 60) }, { name: 'Press', sets: S(12, 80) }, { name: 'Fondos', sets: S(2, 0) }, { name: 'Cinta', kind: 'cardio', min: 10 }, { name: 'Cinta', kind: 'cardio', min: 20, km: 3 }]);
     let n = 0, changed = 0, hidden = 0;
     for (const plan of plans) for (const log of logs) {
         n++;
@@ -261,7 +261,14 @@ console.log('Link del alumno: repartir lo enviado entre las tarjetas y volver a 
     ok('dos entradas: una con una, aunque tengan más series que el plan', eq(logRows(two, [{ name: 'Press', sets: S(3, 70) }, { name: 'Press', sets: S(1, 50) }]).map((r) => r.sets.map((s) => s.kg)), [[70, 70, 70], [50]]));
     ok('otro día se precarga igual', eq([0, 1].map((i) => prefillSets('Press', [{ exercises: app }], two[i], two, i).map((s) => s.kg)), [[70, 70], [50, 50, 50]]));
     ok('con una sola tarjeta y dos entradas, se precarga la primera', eq(prefillSets('Press', [{ exercises: [{ name: 'Press', sets: S(2, 70) }, { name: 'Press', sets: S(2, 50) }] }], L(2), [L(2)], 0).map((s) => s.kg), [70, 70]));
-    ok('más de 12 series van en dos entradas', eq(logLimit([{ name: 'Press', sets: S(14, 70) }, { name: 'Remo', sets: S(3, 60) }]).map((e) => e.name + e.sets.length), ['Press12', 'Press2', 'Remo3']));
+    const sizes = (l) => l.map((e) => e.name + e.sets.length), day14 = [{ name: 'Press', sets: S(7, 70).concat(S(7, 50)) }];
+    ok('más de 12 series van en dos entradas', eq(sizes(logLimit([{ name: 'Press', sets: S(14, 70) }, { name: 'Remo', sets: S(3, 60) }])), ['Press12', 'Press2', 'Remo3']));
+    // Con 7 y 7 en el teléfono (A-29): va partido en 12 y 2, y en el link cada tarjeta recupera las suyas
+    const both = [L(7), L(7)], cut = logLimit(day14), kg = (l) => l.map((s) => s.kg).join();
+    ok('partido en 12 y 2, cada tarjeta muestra las suyas', eq(sizes(cut), ['Press12', 'Press2']) && eq(logRows(both, cut).map((r) => kg(r.sets)), [kg(S(7, 70)), kg(S(7, 50))]), logRows(both, cut));
+    ok('y otro día se precargan igual', eq([0, 1].map((i) => kg(prefillSets('Press', [{ exercises: cut }], both[i], both, i))), [kg(S(7, 70)), kg(S(7, 50))]));
+    const full = Array.from({ length: 19 }, (_, i) => ({ name: 'Ej ' + i, sets: S(3, 10) }));
+    ok('si partirlo dejara afuera a otro ejercicio (el servidor guarda 20), no se parte', eq(sizes(logLimit(day14.concat(full))), ['Press14'].concat(sizes(full))) && logLimit(day14.concat(full.slice(1))).length === 20);
 }
 
 console.log('Ajuste por rendimiento (fatiga, progreso y volumen)');

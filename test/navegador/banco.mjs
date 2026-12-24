@@ -237,6 +237,8 @@ export async function crash(tabs, snap) {
 export const visible = (t) => t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'visible'});Object.defineProperty(document,'hidden',{configurable:true,get:()=>false})` });
 
 // ── Resultado ──
+// Una licencia ya activada en el teléfono: { product, trial, exp, code }
+export const license = (t, o, more = '') => t.eval(`localStorage.setItem('bm-license',btoa(JSON.stringify(${JSON.stringify({ tier: 'premium', deviceId: 'x', ...o })}))+'.x');localStorage.setItem('bm-license-checked',Date.now());applyLicense();${more}`);
 export function suite(title) {
     let pass = 0, fail = 0;
     // Como mucho 4 grupos a la vez (BM_JUNTOS lo cambia): con todos juntos la PC se satura y cada página tarda mucho más
