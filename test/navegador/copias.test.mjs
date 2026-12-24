@@ -114,7 +114,61 @@ async function toDrive(t, fn = press('dr_save', '#view-profile button')) {
 const after = async (t, fn) => { await t.eval(`document.getElementById('flash').textContent='';${fn}`); await t.until(`!document.querySelector('.fv-busy')&&(!!document.querySelector('.fv-modal')||document.getElementById('flash').textContent!=='')`); await sleep(50); return sheet(t); };
 const who = (o) => o && JSON.parse(o.data['bm-user']).name, many = (o) => o && JSON.parse(o.data['bm-sessions']).length;
 
+// ── Fotos y medidas propias ──
+const MEASURED = `localStorage.setItem('bm-measures',JSON.stringify([{date:'2025-10-01',waist:90,arm:35},{date:'2025-11-01',waist:88.5},{date:'2025-12-01',waist:86,arm:36}]))`;
+// Guarda lo que la app baja, en vez de bajarlo. FILE(i): [nombre, texto]
+const CATCH = `window.__files=[];{const o=URL.createObjectURL,all={};URL.createObjectURL=(x)=>{const u=o.call(URL,x);all[u]=x;return u};HTMLAnchorElement.prototype.click=function(){__files.push([this.download,all[this.href]])}}`;
+const FILE = `await (async()=>{const x=__files.pop();return x?[x[0],await x[1].text()]:null})()`;
+const THUMBS = `document.querySelectorAll('#view-stats .pg-th').length`, stats = (t) => t.eval(`switchTab('home');switchTab('stats')`);
+const upsell = async (t) => { const x = await t.eval(`document.getElementById('upgrade-modal').classList.contains('show')`); await t.eval('closeUpgradeModal()'); return x; };
+
 await Promise.all([
+    group('Fotos y medidas: sin Premium se ven, se bajan y se borran todas las propias', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }, 2); await visible(t); await stats(t); await sleep(200);
+        ok('sin ninguna, la invitación de siempre', await t.eval(`${THUMBS}===0&&!document.querySelector('.ms-cell')&&document.getElementById('view-stats').innerText.includes(t('pg_teaser'))`));
+        await t.eval(putPhotos(23)); await t.eval(MEASURED); await t.eval(CATCH); await stats(t); await t.until(`${THUMBS}===9`, 3000);
+        ok('con fotos de antes, se ven sin Premium', await t.eval(`!isPremium()&&${THUMBS}===9`), await t.eval(THUMBS));
+        await t.tap('Ver todas (23)').catch(() => { }); await t.until(`${THUMBS}===23`, 3000); ok('y se llega a todas', await t.eval(THUMBS) === 23, await t.eval(THUMBS));
+        await t.eval(`(document.querySelectorAll('#view-stats .pg-th')[4]||{click(){}}).click()`); await t.eval(press('pg_dl')); let f = await t.eval(FILE);
+        ok('se baja la que se abrió', !!f && /^progreso-\d{4}-\d\d-\d\d\.jpg$/.test(f[0]) && f[1] === 'foto 5', f);
+        // La más vieja: hay que elegirla en "Después"
+        await t.eval(`(document.querySelectorAll('.pg-pick')[1]||document.body).querySelector('button').click()`); await t.eval(press('pg_delete')); await t.until(`!!document.querySelector('.bm-confirm')`, 3000); const day = await t.eval(`localDateStr(new Date(Date.now()-23*6048e5)).split('-').reverse().join('/')`), asked = await t.text('.bm-confirm');
+        await t.eval(`(document.querySelector('.bm-confirm .btn-danger')||{click(){}}).click()`); await t.until(`${THUMBS}===22`, 3000); ok('se borra la que se eligió, después de decir cuál, y siguen todas a la vista', asked.includes(day) && await t.eval(THUMBS) === 22 && await t.eval(PHOTOS) === 22, [asked, day, await t.eval(THUMBS)]);
+        await t.tap('Descargar todas (22)').catch(() => { }); await t.until('__files.length>0', 3000); f = await t.eval(FILE);
+        ok('se bajan todas juntas', !!f && /^berserkermod-fotos-.*\.zip$/.test(f[0]) && f[1].startsWith('PK') && [1, 2, 22].every((i) => f[1].includes('foto ' + i)) && !f[1].includes('foto 23') && f[1].split('progreso-').length === 45, f && [f[0], f[1].length]);
+        await upsell(t); await t.eval(`[...document.querySelectorAll('#view-stats button')].filter(x=>x.textContent.trim()===t('pg_add')).forEach(x=>x.click())`); ok('agregar una pide Premium', await upsell(t) && await t.eval(`!document.querySelector('body>input[type=file]')`));
+        // Medidas
+        ok('las medidas se ven, sin campos para escribir', await t.eval(`[...document.querySelectorAll('#view-stats .ms-cell')].map(x=>x.innerText.replace(/\\s+/g,' ')).join('|')`) === 'CINTURA 86 -4 cm|BRAZO 36 +1 cm' && await t.eval(`!document.querySelector('.ms-inp')`), await t.eval(`[...document.querySelectorAll('#view-stats .ms-cell')].map(x=>x.innerText).join('|')`));
+        await t.eval(press('ms_save')); ok('agregar medidas también pide Premium', await upsell(t) && (await read(t, 'bm-measures')).length === 3);
+        await t.tap('Ver todas (3)').catch(() => { }); const rows = () => t.eval(`[...document.querySelectorAll('.ms-row')].map(x=>x.innerText.replace(/\\s+/g,' ')).join('|')`);
+        ok('y se llega a todas', await rows() === '01/12/2025 Cintura 86 · Brazo 36 ✕|01/11/2025 Cintura 88,5 ✕|01/10/2025 Cintura 90 · Brazo 35 ✕', await rows());
+        await t.eval(press('ms_dl')); f = await t.eval(FILE); ok('se bajan en una planilla', !!f && /medidas.*\.csv$/.test(f[0]) && f[1].replace('\uFEFF', '') === 'Fecha;Cintura (cm);Cadera (cm);Pecho (cm);Brazo (cm);Muslo (cm)\r\n2025-10-01;90;;;35;\r\n2025-11-01;88,5;;;;\r\n2025-12-01;86;;;36;', f);
+        await t.eval(`(document.querySelectorAll('.ms-row button')[1]||{click(){}}).click()`); const left = (await read(t, 'bm-measures')).map((x) => x.date); await t.eval(press('undo_btn'));
+        ok('se borra una fecha, y "Deshacer" la trae', left.join() === '2025-10-01,2025-12-01' && (await read(t, 'bm-measures')).map((x) => x.date + x.waist).join() === '2025-10-0190,2025-11-0188.5,2025-12-0186', [left, await read(t, 'bm-measures')]);
+        await t.eval(`state.sessions=[];saveSessions()`); await stats(t); await t.until(`${THUMBS}===9`, 3000); ok('aunque no quede ningún entreno en el historial', await t.eval(`${THUMBS}===9&&document.querySelectorAll('.ms-cell').length===2`), await t.eval(THUMBS));
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Fotos y medidas: con Premium sigue igual, y al terminarse no se pierde nada', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }, 2); await visible(t); await license(t, { product: 'premium', trial: true, exp: Date.now() + 864e5 }); await stats(t); await t.eval(CATCH);
+        // Elegir una foto como lo hace una persona. fails: el teléfono la acepta y a último momento no la guarda
+        const add = async (fails) => {
+            await t.eval(`document.getElementById('flash').textContent='';${fails ? `window.__put=IDBObjectStore.prototype.put;IDBObjectStore.prototype.put=function(){const q=__put.apply(this,arguments);q.addEventListener('success',()=>this.transaction.abort());return q};` : ''}
+                await (async()=>{const c=document.createElement('canvas');c.width=30;c.height=40;c.getContext('2d').fillRect(0,0,30,40);const blob=await new Promise(r=>c.toBlob(r,'image/png')),o=HTMLInputElement.prototype.click;
+                    HTMLInputElement.prototype.click=function(){const d=new DataTransfer();d.items.add(new File([blob],'f.png',{type:'image/png'}));this.files=d.files;this.dispatchEvent(new Event('change'))};
+                    [...document.querySelectorAll('#view-stats button')].find(x=>x.textContent.trim()===t('pg_add')).click();HTMLInputElement.prototype.click=o})()`);
+            await t.until(`document.getElementById('flash').textContent!==''`); await sleep(100); if (fails) await t.eval('IDBObjectStore.prototype.put=__put'); return toast(t);
+        };
+        ok('se agrega una foto', /Foto guardada/.test(await add()) && await t.eval(PHOTOS) === 1);
+        const said = await add(true); ok('si a último momento no entró, no dice que sí', !/Foto guardada/.test(said) && await t.eval(PHOTOS) === 1, [said, await t.eval(PHOTOS)]);
+        await t.eval(`(()=>{const i=document.querySelector('.ms-inp');i.value='85,5';i.dispatchEvent(new Event('input'))})()`); await t.eval(press('ms_save')); ok('y medidas', (await read(t, 'bm-measures') || []).map((x) => x.waist).join() === '85.5', await read(t, 'bm-measures'));
+        await license(t, { product: 'premium', trial: true, exp: Date.now() - 1000 }); await stats(t); await t.until(`${THUMBS}===1`, 3000);
+        ok('cuando se termina, siguen a la vista', await t.eval(`!isPremium()&&${THUMBS}===1&&document.querySelector('.ms-val').textContent==='85,5'`), await t.eval(THUMBS));
+        await t.eval(`(document.querySelector('.pg-th')||{click(){}}).click()`); await t.eval(press('pg_delete')); await t.until(`!!document.querySelector('.bm-confirm')`, 3000); await t.eval(`(document.querySelector('.bm-confirm .btn-danger')||{click(){}}).click()`);
+        ok('y al borrar la última vuelve la invitación', await t.until(`document.getElementById('view-stats').innerText.includes(t('pg_teaser'))`, 3000) && await t.eval(PHOTOS) === 0);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
     group('Drive: dos personas con la misma cuenta', async (ok) => {
         const d = makeDrive(), ana = await linked(d, 'Ana', 3, 100), beto = await linked(d, 'Beto', 3, 200);
         ok('la primera vez guarda sin preguntar', await toDrive(ana) === '' && who(d.get(CUR)) === 'Ana' && !d.get(PREV), d.log);

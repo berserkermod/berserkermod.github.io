@@ -1401,6 +1401,35 @@
         return out;
     }
 
+    // Un .zip sin comprimir, para bajar varias fotos juntas (ya vienen comprimidas). files: [{ name, date, bytes }], con
+    // nombres sin acentos. Devuelve los pedazos en orden: el encabezado de cada una, sus bytes, y el índice al final.
+    function zipParts(files) {
+        var out = [], index = [], at = 0;
+        function num(n, len) { var b = []; for (; len--; n = Math.floor(n / 256)) b.push(n % 256); return b; }
+        files.forEach(function (f) {
+            var name = f.name.split('').map(function (ch) { return ch.charCodeAt(0); }), d = String(f.date).split('-'), size = f.bytes.length;
+            // Versión, opciones, sin comprimir, hora (12:00), fecha, control, tamaños y largo del nombre: van en los dos lados
+            var head = [].concat(num(20, 2), num(0, 2), num(0, 2), num(12 << 11, 2), num(((d[0] - 1980) << 9) | (d[1] << 5) | d[2], 2), num(crc32(f.bytes), 4), num(size, 4), num(size, 4), num(name.length, 2), num(0, 2));
+            var local = num(0x04034b50, 4).concat(head, name);
+            out.push(new Uint8Array(local), f.bytes);
+            index = index.concat(num(0x02014b50, 4), num(20, 2), head, num(0, 10), num(at, 4), name);
+            at += local.length + size;
+        });
+        out.push(new Uint8Array(index.concat(num(0x06054b50, 4), num(0, 4), num(files.length, 2), num(files.length, 2), num(index.length, 4), num(at, 4), num(0, 2))));
+        return out;
+    }
+    var CRC_TABLE = [];
+    function crc32(bytes) {
+        for (var n = CRC_TABLE.length; n < 256; n++) {
+            var c = n;
+            for (var k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xEDB88320 : c >>> 1;
+            CRC_TABLE.push(c);
+        }
+        var x = -1;
+        for (var i = 0; i < bytes.length; i++) x = (x >>> 8) ^ CRC_TABLE[(x ^ bytes[i]) & 255];
+        return (x ^ -1) >>> 0;
+    }
+
     // ── Lo guardado y lo que está en pantalla ──
     // Con qué se reconoce cada elemento de una lista: su id (o lo que diga key) y, si se repite, qué repetición
     // es. Lo que no tiene id se reconoce por su contenido. Con key = true, por su posición.
@@ -1598,6 +1627,7 @@
         calc1RM: calc1RM,
         cardioKcal: cardioKcal,
         strengthKcal: strengthKcal,
-        workedMinutes: workedMinutes
+        workedMinutes: workedMinutes,
+        zipParts: zipParts
     };
 });

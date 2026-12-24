@@ -7,7 +7,7 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const calc = require(path.join(here, '..', 'core', 'calc.js'));
-const { logRows, logMerge, logLimit, sessionPerf, performanceSignals, planMuscleSets, adjustMuscleVolume, strengthKcal, proteinWeight, calcTDEE, calcMacros, formatPortion, calcDailyBalance, calc1RM, cardioKcal, platesPerSide, warmupSets, weightTrend, adaptiveTDEE, maintenanceOf, muscleTargets, muscleSets, isoWeek, topSet, exerciseTrend, prefillSets, localDateStr, cardioWeek } = calc;
+const { zipParts, logRows, logMerge, logLimit, sessionPerf, performanceSignals, planMuscleSets, adjustMuscleVolume, strengthKcal, proteinWeight, calcTDEE, calcMacros, formatPortion, calcDailyBalance, calc1RM, cardioKcal, platesPerSide, warmupSets, weightTrend, adaptiveTDEE, maintenanceOf, muscleTargets, muscleSets, isoWeek, topSet, exerciseTrend, prefillSets, localDateStr, cardioWeek } = calc;
 
 let pass = 0, fail = 0;
 function ok(name, cond, extra) { if (cond) { pass++; console.log('  ✓ ' + name); } else { fail++; console.log('  ✗ ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra) : '')); } }
@@ -791,6 +791,23 @@ console.log('La app abierta en dos lados: unir en vez de pisar (A-3)');
         if (copies.some(c => J(c.list) !== disk)) shape++;
     }
     ok('1.500 tandas de acciones al azar en tres copias: nada se pierde, se repite ni vuelve', bad === 0 && shape === 0, { bad, shape });
+}
+
+console.log('Bajar todas las fotos en un .zip');
+{
+    const files = [{ name: 'progreso-2026-12-20.jpg', date: '2026-12-20', bytes: Uint8Array.from(Buffer.from('123456789')) }, { name: 'progreso-2026-12-20-2.jpg', date: '2026-12-20', bytes: Uint8Array.from({ length: 700 }, (_, i) => i % 256) }];
+    const zip = Buffer.concat(zipParts(files).map((x) => Buffer.from(x))), end = zip.length - 22;
+    ok('termina con el índice, que dice cuántos hay y dónde empieza', zip.readUInt32LE(end) === 0x06054b50 && zip.readUInt16LE(end + 10) === 2 && zip.readUInt32LE(end + 16) + zip.readUInt32LE(end + 12) === end);
+    // Como lo lee cualquier programa: del índice a cada archivo
+    const got = []; let at = zip.readUInt32LE(end + 16);
+    for (let i = 0; i < 2; i++) {
+        const n = zip.readUInt16LE(at + 28), from = zip.readUInt32LE(at + 42), size = zip.readUInt32LE(at + 24), name = zip.toString('ascii', at + 46, at + 46 + n), start = from + 30 + zip.readUInt16LE(from + 26);
+        got.push({ sigs: zip.readUInt32LE(at) === 0x02014b50 && zip.readUInt32LE(from) === 0x04034b50, name, same: name === zip.toString('ascii', from + 30, start), crc: zip.readUInt32LE(at + 16), day: zip.readUInt16LE(at + 14), bytes: zip.subarray(start, start + size) });
+        at += 46 + n;
+    }
+    ok('cada foto con su nombre y sus bytes', got.every((g, i) => g.sigs && g.same && g.name === files[i].name && Buffer.compare(g.bytes, Buffer.from(files[i].bytes)) === 0), got.map(g => g.name));
+    ok('el control es el estándar (CRC-32) y la fecha, la de la foto', got[0].crc === 0xCBF43926 && got[0].day === ((46 << 9) | (12 << 5) | 20), [got[0].crc.toString(16), got[0].day]);
+    ok('sin fotos, un .zip vacío válido', Buffer.from(zipParts([])[0]).equals(Buffer.concat([Buffer.from([0x50, 0x4b, 5, 6]), Buffer.alloc(18)])));
 }
 
 console.log('\n=== ' + pass + ' passed, ' + fail + ' failed ===\n');
