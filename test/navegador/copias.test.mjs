@@ -34,7 +34,8 @@ const away = async (t) => { await t.cdp('Page.navigate', { url: APP.replace(/[^/
 
 // ── El corte en cada paso ──
 // La app muere después de n escrituras (cuentan las de localStorage y las de IndexedDB): las que siguen no llegan
-const DIE = (n) => `{let left=${n},all=0;const cut=(P,f,mine)=>{const o=P[f];P[f]=function(){if(mine(this)){sessionStorage.setItem('ops',++all);if(left--<=0)throw new Error('cortado')}return o.apply(this,arguments)}};
+// again: el segundo corte, al volver a abrir. Cuántas quedan va en una cookie, que sigue aunque la app se recargue sola
+const DIE = (n, again) => `${again ? 'if(/quedan=/.test(document.cookie))' : ''}{let left=${n},all=0,over=false;const dead=()=>{if(!${!!again})return left--<=0;const x=/quedan=(-?\\d+)/.exec(document.cookie);if(over||!x)return over=true;document.cookie='quedan='+(x[1]-1)+';path=/';return over=x[1]<=0},cut=(P,f,mine)=>{const o=P[f];P[f]=function(){if(mine(this)){sessionStorage.setItem('ops',++all);if(dead())throw new Error('cortado')}return o.apply(this,arguments)}};
     for(const f of ['setItem','removeItem','clear'])cut(Storage.prototype,f,(x)=>x===localStorage);for(const f of ['put','delete','clear'])cut(IDBObjectStore.prototype,f,()=>true);if(window.__push)cut(__push,'unsubscribe',()=>true)}`;
 // Anota cada escritura de localStorage (en window.name, que sigue al recargar), para armar cómo estaba el disco después de cada una
 const LOG = `{const l=[];for(const f of ['setItem','removeItem']){const o=Storage.prototype[f];Storage.prototype[f]=function(k,v){const r=o.apply(this,arguments);if(this===localStorage){l.push([k,f==='setItem'?String(v):null]);window.name=JSON.stringify(l)}return r}}}`;
@@ -69,6 +70,18 @@ async function everyStep(ok, { tabs, act, before, from, to, first = 1, rest = NO
         if (both) { const y = await settled(z, want, rest, side); if (y) bad.push(`paso ${n}, la otra después: ${y}`); }
     }
     ok('se cierre donde se cierre, queda todo lo de antes o todo lo nuevo', !bad.length, bad.slice(0, 6)); bad.length = 0;
+    // Quedó a la mitad y, al abrir, se vuelve a cortar mientras lo termina: en cada escritura, hasta que ya no corta
+    if (!both) {
+        const CUT = `/quedan=-/.test(document.cookie)`, n = Math.ceil(total / 2); let cuts = 0;
+        await a.cdp('Page.addScriptToEvaluateOnNewDocument', { source: DIE(0, true) });
+        for (let m = 0; m < 99; m++) {
+            await start(); await run(n); await a.until(`typeof __run==='undefined'||__run===2`); await away(a); await cookie(a, 'quedan', m); await a.cdp('Page.navigate', { url: APP });
+            await a.until(`${CUT}||typeof state!=='undefined'&&(x=>x.loadEventEnd>0&&performance.now()-x.loadEventEnd>1000)(performance.getEntriesByType('navigation')[0])`);
+            await away(a); const cut = await a.eval(CUT); await a.eval(`document.cookie='quedan=;max-age=0;path=/'`); if (!cut) break;
+            cuts++; await a.go(); const x = await settled(a, to, rest, 'to'); if (x) bad.push(`paso ${n} y ${m}: ${x}`);
+        }
+        ok(`si se corta de nuevo mientras lo termina, también (${cuts} casos)`, !bad.length && cuts > 5, bad.slice(0, 6)); bad.length = 0;
+    }
     // El disco viene atrasado: IndexedDB tiene todo, y localStorage llegó hasta la escritura n
     await start(); await a.eval(`window.name='[]';${LOG};window.__run=1;setTimeout(()=>{${act}},0)`); await a.until(`typeof __run==='undefined'&&document.readyState==='complete'`); await settled(a, to, rest, 'to');
     const log = await a.eval(`JSON.parse(window.name)`);
