@@ -1,5 +1,5 @@
 // Que lo anotado no se pierda al guardar (auditoría dic 2026): sin lugar en el teléfono (A-8) y cierre brusco de Chrome (A-25).
-import { APP, browser, KEPT, makeEnv, putKept, ready, seed, sleep, suite, visible } from './banco.mjs';
+import { browser, call, crash, KEPT, makeCoach, makeEnv, putKept, ready, seed, sleep, SNAP, suite, visible } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -27,20 +27,21 @@ const notice = async (t) => (await t.text('.bm-confirm')).includes(NOTICE);
 const close = (t) => t.eval(`[...document.querySelectorAll('.bm-confirm')].forEach(x=>x.click())`);   // tocar afuera
 // Baja la copia que ofrece el aviso y la lee como la leería la app al restaurarla
 const copy = async (t) => {
-    await t.eval('__copy=null'); await t.tap('Descargar una copia'); await t.until('!!__copy', 3000);
+    await t.eval('__copy=null'); await t.tap('Descargar una copia'); await t.until('!!__copy');
     const j = await t.eval(`__copy?parseBackup(JSON.parse(await __copy.text())):null`);
     return (key) => (j ? JSON.parse(j.keys[key] || 'null') : null);
 };
 const said = async (t, re) => (await t.eval('__said')).filter((m) => re.test(m));
 
 // ── Cierre brusco de Chrome (A-25) ──
-// Chrome pasa localStorage al disco con demora: si el teléfono lo cierra de golpe, al abrir está como segundos antes.
-// Acá se lo vuelve atrás a mano (SNAP es cómo estaba) con la app ya cerrada, desde otra página del sitio, y se reabre.
-const SNAP = `JSON.stringify(Object.assign({},localStorage))`;
-const crash = async (t, snap) => { await t.cdp('Page.navigate', { url: APP.replace(/[^/]*$/, 'sw.js') }); await t.until(`location.pathname.endsWith('sw.js')`); await t.eval(`(()=>{localStorage.clear();Object.entries(JSON.parse(${JSON.stringify(snap)})).forEach(([k,v])=>localStorage.setItem(k,v))})()`); await t.go(); };
-// Espera a que IndexedDB tenga lo mismo que el borrador (una versión que no lo usa, sigue a los 2 segundos)
-const onDisk = async (t, key = 'bm-routine-draft') => { const now = await t.eval(`localStorage.getItem('${key}')`); for (const end = Date.now() + 2000; Date.now() < end; await sleep(20)) if ((await t.eval(KEPT)).some((r) => r.text === now)) return true; return false; };
-const gone = async (t) => { for (const end = Date.now() + 2000; Date.now() < end; await sleep(20)) if (!(await t.eval(KEPT)).length) return true; return false; };
+// Espera a que IndexedDB tenga lo mismo que el borrador (una versión que no lo usa, sigue a los 8 segundos)
+const onDisk = async (t, key = 'bm-routine-draft') => { const now = await t.eval(`localStorage.getItem('${key}')`); for (const end = Date.now() + 8000; Date.now() < end; await sleep(20)) if ((await t.eval(KEPT)).some((r) => r.text === now)) return true; return false; };
+const gone = async (t) => { for (const end = Date.now() + 8000; Date.now() < end; await sleep(20)) if (!(await t.eval(KEPT)).some((r) => r.text)) return true; return false; };   // ninguno en curso
+// Los terminados que guarda la copia. Espera a que haya n (una versión que no los guarda, sigue a los 8 segundos)
+const ended = async (t, n = 1) => { let l = []; for (const end = Date.now() + 8000; Date.now() < end; await sleep(20)) if ((l = (await t.eval(KEPT)).filter((r) => r.done)).length === n) break; return l; };
+// IndexedDB contesta a los 2,5 segundos
+const SLOW = `{const o=IDBFactory.prototype.open;IDBFactory.prototype.open=function(...a){const r=o.apply(this,a),f={get result(){return r.result},get error(){return r.error}};r.onupgradeneeded=(e)=>f.onupgradeneeded&&f.onupgradeneeded(e);r.onerror=(e)=>f.onerror&&f.onerror(e);r.onsuccess=()=>setTimeout(()=>f.onsuccess&&f.onsuccess(),a[0]==='bm-drafts'?2500:0);return f}}`;
+const DAY = 864e5, older = (l, ms) => l.map((r) => ({ ...r, done: r.done - ms }));
 const LIVE = `Object.values((state.routineSession||{}).exercises||{}).flat().filter(s=>s.kg!==''&&s.reps!=='').map(s=>s.kg+'x'+s.reps).join(' ')`;
 const LIST = `state.sessionSets.map(e=>e.exercise+':'+e.sets.map(s=>s.kg).join()).join(' ')`;
 const press = (key) => `(()=>{const l=[...document.querySelectorAll('button')].filter(x=>x.getClientRects().length&&x.textContent.trim()===t('${key}'));if(l.length)l.pop().click();return l.length})()`;
@@ -199,16 +200,16 @@ await Promise.all([
         const none = await t.eval(SNAP), n0 = (await read(t, 'bm-sessions')).length;
         await t.eval(fill(2)); const some = await t.eval(SNAP);
         await t.eval(fill(5, '82.5', '7')); await onDisk(t); await crash(t, some);
-        ok('al abrir, Inicio ofrece seguir', await t.until(`document.body.innerText.includes(t('home_continue'))`, 3000));
+        ok('al abrir, Inicio ofrece seguir', await t.until(`document.body.innerText.includes(t('home_continue'))`));
         await t.eval(ROUTINES);
-        ok('están las últimas series, no las de segundos antes', await t.until(`${LIVE}==='${again(5, '82.5x7')}'`, 3000) && await t.eval(ON_SCREEN) === 5, await t.eval(LIVE));
+        ok('están las últimas series, no las de segundos antes', await t.until(`${LIVE}==='${again(5, '82.5x7')}'`) && await t.eval(ON_SCREEN) === 5, await t.eval(LIVE));
         ok('y quedan guardadas otra vez en los dos lados', await onDisk(t) && (await read(t, 'bm-routine-draft') || {}).sid > 0);
-        await crash(t, none); await t.until(`${LIVE}!==''`, 3000); await t.eval(ROUTINES);
+        await crash(t, none); await t.until(`${LIVE}!==''`); await t.eval(ROUTINES);
         ok('también si recién había empezado', await t.eval(ON_SCREEN) === 5, await t.eval(LIVE));
         await t.eval(fill(6, '82.5', '7')); await t.eval('finishRoutineSession()');
         const ss = await read(t, 'bm-sessions');
         ok('se termina una sola vez, con todas', ss.length === n0 + 1 && setsOf(ss[0]) === 6, [ss.length, setsOf(ss[0])]);
-        ok('y la copia se borra', await gone(t), await t.eval(KEPT));
+        ok('y ya no está en curso en ningún lado', await gone(t), await t.eval(KEPT));
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),
 
@@ -222,10 +223,10 @@ await Promise.all([
         await t.eval(press('draft_continue')); await t.eval(`document.querySelector('#view-train .set-del').click()`); await onDisk(t, 'bm-train-draft');
         await crash(t, some); await t.until(asks.replace("'{sets}',3", "'{sets}',2"), 4000);
         ok('una serie borrada no vuelve', await t.eval(LIST) === 'Sentadilla:105 Press de banca:60', await t.eval(LIST));
-        await crash(t, none); ok('también si recién había empezado', await t.until(`${LIST}==='Sentadilla:105 Press de banca:60'`, 3000), await t.eval(LIST));
+        await crash(t, none); ok('también si recién había empezado', await t.until(`${LIST}==='Sentadilla:105 Press de banca:60'`), await t.eval(LIST));
         await t.until(`document.body.innerText.includes(t('draft_title'))`, 4000); await t.eval(press('draft_save'));
         const ss = await read(t, 'bm-sessions');
-        ok('se guarda una sola vez y la copia se borra', ss.length === n0 + 1 && setsOf(ss[0]) === 2 && await gone(t), [ss.length, setsOf(ss[0]), await t.eval(KEPT)]);
+        ok('se guarda una sola vez y ya no está en curso', ss.length === n0 + 1 && setsOf(ss[0]) === 2 && await gone(t), [ss.length, setsOf(ss[0]), await t.eval(KEPT)]);
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),
 
@@ -234,14 +235,14 @@ await Promise.all([
         const idle = async () => { await t.go(); await sleep(300); return await t.eval(LIVE) === '' && await gone(t); };
         await t.eval(ROUTINES); await t.eval(fill(6)); ok('mientras se entrena hay una copia', await onDisk(t)); let old = await t.eval(KEPT);
         const plain = await t.eval(`JSON.stringify({keys:{'bm-user':JSON.stringify(state.user),'bm-sessions':JSON.stringify(state.sessions),'bm-coach-id':localStorage.getItem('bm-coach-id')},schema:SCHEMA_VERSION})`);
-        await t.eval('finishRoutineSession()'); ok('al terminar se borra', await gone(t));
+        await t.eval('finishRoutineSession()'); ok('al terminar deja de estar en curso', await gone(t));
         if (old.length) await t.eval(putKept(old));   // otra copia de la app la escribió tarde
         ok('y si quedara una vieja, no vuelve', await idle(), await t.eval(LIVE));
         // Descartar, y deshacer
         await t.eval(ROUTINES); await t.eval(fill(3, '50', '5')); await onDisk(t); old = await t.eval(KEPT);
         await t.eval(`state.activeRoutineIdx++;renderRoutines();${press('draft_discard')}`); ok('al descartar se borra', await gone(t));
         await t.eval(`document.querySelector('#undo-bar button').click()`); ok('con "Deshacer" vuelve a estar', await onDisk(t));
-        await crash(t, none); ok('y aguanta un cierre brusco', await t.until(`${LIVE}==='${again(3, '50x5')}'`, 3000), await t.eval(LIVE));
+        await crash(t, none); ok('y aguanta un cierre brusco', await t.until(`${LIVE}==='${again(3, '50x5')}'`), await t.eval(LIVE));
         await t.eval(`switchTab('routines');state.activeRoutineIdx++;renderRoutines();${press('draft_discard')}`); await gone(t); if (old.length) await t.eval(putKept(old));
         ok('descartado, no vuelve', await idle(), await t.eval(LIVE));
         // Restaurar una copia: lo que está en curso no viaja en ella y, como siempre, queda como está
@@ -258,6 +259,140 @@ await Promise.all([
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),
 
+    // ── Corte justo después de "Terminar" ──
+    // Todavía no pasó al disco: al abrir, localStorage está como antes de terminar. La copia tiene el entreno terminado.
+    group('Corte después de "Terminar": la rutina vuelve al historial', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }); await visible(t); const none = await t.eval(SNAP);
+        await t.eval(ROUTINES); await t.eval(fill(4)); const n0 = (await read(t, 'bm-sessions')).length, first = await t.eval('state.activeRoutineIdx'), some = await t.eval(SNAP);
+        await t.eval(`state.routineSession.cardio={'Cinta':{min:'20',km:'3',sport:'running'}}`); await t.eval(fill(6, '82.5', '7')); await t.eval('finishRoutineSession()');
+        const was = [(await read(t, 'bm-sessions'))[0], (await read(t, 'bm-cardio'))[0]]; await ended(t);
+        const all = async (what) => {
+            await t.until(`state.sessions.length===${n0 + 1}`); const ss = await read(t, 'bm-sessions'), cs = await read(t, 'bm-cardio') || [];
+            ok(what + ': está en el historial como quedó, una sola vez', ss.length === n0 + 1 && JSON.stringify(ss[0]) === JSON.stringify(was[0]), [ss.length, setsOf(ss[0])]);
+            ok('con su cardio', cs.length === 1 && JSON.stringify(cs[0]) === JSON.stringify(was[1]), cs);
+            ok('no queda nada en curso', await t.eval(LIVE) === '' && await read(t, 'bm-routine-draft') === null, await t.eval(LIVE));
+            ok('y toca el día siguiente', await t.eval(`${ROUTINES};state.activeRoutineIdx%4`) === (first + 1) % 4, [first, await t.eval('state.activeRoutineIdx')]);
+        };
+        await crash(t, some); await all('con series ya guardadas');
+        await crash(t, some); await all('si se corta otra vez');
+        await crash(t, none); await all('si ni el borrador había llegado al disco');
+        await t.go(); await all('al recargar');
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Corte después de "Terminar": solo cardio, y otro entreno ya empezado', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }); await visible(t); const n0 = (await read(t, 'bm-sessions')).length;
+        await t.eval(`${ROUTINES};state.routineSession.cardio={'Remo':{min:'15',km:'2',sport:'rowing'}};saveRoutineDraft()`); const some = await t.eval(SNAP);
+        await t.eval('finishRoutineSession()'); await ended(t); await crash(t, some); await t.until('state.cardioSessions.length===1');
+        ok('un día de solo cardio vuelve, sin un entreno de pesas vacío', (await read(t, 'bm-cardio') || []).length === 1 && (await read(t, 'bm-sessions')).length === n0 && await read(t, 'bm-routine-draft') === null, [await read(t, 'bm-cardio'), await read(t, 'bm-routine-draft')]);
+        // Termina uno, empieza otro y se corta
+        await t.eval(ROUTINES); await t.eval(fill(4)); const live = await t.eval(SNAP); await t.eval('finishRoutineSession()'); await t.eval('closeShareModal()');
+        await t.eval(ROUTINES); await t.eval(fill(2, '50', '5')); await onDisk(t); await crash(t, live); await t.until(`state.sessions.length===${n0 + 1}`);
+        ok('el terminado está en el historial', (await read(t, 'bm-sessions')).length === n0 + 1 && setsOf((await read(t, 'bm-sessions'))[0]) === 4, (await read(t, 'bm-sessions')).length);
+        ok('y el que había empezado sigue en curso', await t.eval(LIVE) === again(2, '50x5') && (await read(t, 'bm-routine-draft') || {}).sid > 0, await t.eval(LIVE));
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Corte después de "Terminar": Libre', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }); await visible(t); const n0 = (await read(t, 'bm-sessions')).length, none = await t.eval(SNAP);
+        await t.eval(free(100, 5)); const some = await t.eval(SNAP); await t.eval(free(105, 5)); await t.eval('finishSession()'); await ended(t);
+        await crash(t, some); await t.until(`state.sessions.length===${n0 + 1}`);
+        const one = async () => { const ss = await read(t, 'bm-sessions'); return ss.length === n0 + 1 && ss[0].exercises[0].sets.map((s) => s.kg).join() === '100,105' && await t.eval(LIST) === '' && await read(t, 'bm-train-draft') === null; };
+        ok('está en el historial, y no en curso', await one(), await t.eval(LIST));
+        await sleep(1200); ok('no pregunta por una sesión sin guardar', await t.until(`!document.body.innerText.includes(t('draft_title'))`), await t.text('body'));
+        await crash(t, none); await t.until(`state.sessions.length===${n0 + 1}`); ok('si ni el borrador había llegado, también', await one(), await t.eval(LIST));
+        // IndexedDB tarda: la pregunta llega a salir, y se cierra cuando aparece el terminado
+        const { identifier } = await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: SLOW }); await crash(t, some);
+        const asked = await t.until(`document.body.innerText.includes(t('draft_title'))`); await t.until(`state.sessions.length===${n0 + 1}`);
+        ok('si la pregunta llegó a salir, se cierra', asked && await t.until(`!document.body.innerText.includes(t('draft_title'))`, 1500) && await one(), [asked, await t.eval(LIST)]);
+        await t.cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Corte después de "Terminar": lo que se hizo enseguida', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }); await visible(t); const n0 = (await read(t, 'bm-sessions')).length;
+        const count = (n) => t.until(`state.sessions.length===${n0 + n}`), stored = async () => (await read(t, 'bm-sessions')).slice(0, -n0 || undefined), sum = async () => (await stored()).map((s) => s.exercises.flatMap((e) => e.sets.map((x) => x.kg)).join('+'));
+        const edit = (kg) => t.eval(`state.editSessId=state.sessions[0].id;state.editData=JSON.parse(JSON.stringify(state.sessions[0]));state.editFrom=JSON.parse(JSON.stringify(state.sessions[0]));switchTab('stats');(()=>{const i=document.querySelector('#view-stats input');i.value='${kg}';i.dispatchEvent(new Event('input'))})()`);
+        const del = `(async()=>{state.editSessId=state.sessions[0].id;state.editData=JSON.parse(JSON.stringify(state.sessions[0]));switchTab('stats');[...document.querySelectorAll('#view-stats .btn-full')].pop().click();await new Promise(r=>setTimeout(r,50));[...document.querySelectorAll('.bm-confirm button')].pop().click();await new Promise(r=>setTimeout(r,50))})()`;
+        const waits = async (fn) => { for (const end = Date.now() + 8000; Date.now() < end; await sleep(20)) if (fn((await t.eval(KEPT)).filter((r) => r.done))) return; };
+        // Corregido
+        await t.eval(free(100, 5)); let some = await t.eval(SNAP); await t.eval('finishSession();closeShareModal()'); await edit(105); await t.tap('Guardar Cambios');
+        await waits((l) => l.some((r) => r.s && r.s.exercises[0].sets[0].kg === 105)); await t.go(); await sleep(300); ok('corregido y guardado: al abrir no entra otra vez', (await sum()).join() === '105', await sum());
+        await crash(t, some); await count(1); ok('corregido y cortado: vuelve corregido', (await sum()).join() === '105', await sum());
+        // Borrado
+        await t.eval(`await ${del}`); await waits((l) => l.every((r) => !r.s)); await t.go(); await sleep(300); ok('borrado: al abrir no vuelve', (await sum()).join() === '', await sum());
+        ok('y la copia ya no lo tiene', (await t.eval(KEPT)).every((r) => !r.s && !r.text), await t.eval(KEPT));
+        await crash(t, some); await sleep(400); ok('borrado y cortado: no vuelve ni al historial ni en curso', (await sum()).join() === '' && await t.eval(LIST) === '', [await sum(), await t.eval(LIST)]);
+        // "Sumar" a otro del mismo día
+        some = await t.eval(SNAP); await t.eval(free(60, 8)); const live = await t.eval(SNAP); await t.eval('finishSession();closeShareModal()'); const one = await t.eval(SNAP);
+        await t.eval(free(70, 8)); await t.eval('finishSession()'); await t.eval(press('session_merge_yes')); await t.eval('closeShareModal()'); await waits((l) => l.filter((r) => r.s && r.s.exercises[0].sets.length === 2).length === 2); await t.go(); await sleep(300);
+        ok('sumado a otro: al abrir no vuelve aparte', (await sum()).join() === '60+70', await sum());
+        await crash(t, one); await t.until(`state.sessions[0].exercises[0].sets.length===2`);
+        ok('y cortado: vuelve sumado, no aparte', (await sum()).join() === '60+70', await sum());
+        await crash(t, live); await count(1); await t.until(`state.sessions[0].exercises[0].sets.length===2`); ok('si ninguno de los dos había llegado al disco, igual', (await sum()).join() === '60+70' && await t.eval(LIST) === '', [await sum(), await t.eval(LIST)]);
+        // Y los que se dejaron separados
+        await t.eval(free(80, 8)); await t.eval('finishSession()'); await t.eval(press('session_merge_no')); await t.eval('closeShareModal()'); await ended(t, 4); await crash(t, some); await count(2);
+        ok('separados: vuelven los dos, el último primero', (await sum()).join() === '80,60+70', await sum());
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Corte después de "Terminar": cuándo se borra la copia', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }); await visible(t); const n0 = (await read(t, 'bm-sessions')).length;
+        await t.eval(free(100, 5)); const some = await t.eval(SNAP); await t.eval('finishSession()'); await ended(t);
+        await t.go(); await sleep(300); let l = await ended(t); ok('al recargar sigue: todavía puede no estar en el disco', l.length === 1, l);
+        await t.eval(putKept(older(l, DAY - 6e4))); await t.go(); await sleep(300); ok('casi un día después, también', (await ended(t)).length === 1);
+        await t.eval(putKept(older(l, DAY + 6e4))); await crash(t, some); await t.until(`state.sessions.length===${n0 + 1}`);
+        ok('un día después, pero sin el entreno en el historial: entra', (await read(t, 'bm-sessions')).length === n0 + 1);
+        l = await ended(t); ok('y la copia sigue: vuelve a contar el día', l.length === 1 && Date.now() - l[0].done < 6e4, l);
+        await t.eval(putKept(older(l, DAY + 6e4))); await t.go(); await sleep(300);
+        ok('un día después y con el entreno en el historial: se borra', (await ended(t, 0)).length === 0 && (await read(t, 'bm-sessions')).length === n0 + 1, await t.eval(KEPT));
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Corte después de "Terminar": al coach le llega una sola vez', async (ok) => {
+        const day = (name, ex) => ({ name, exercises: ex.map((n) => ({ name: n, kind: 'strength', sets: 3, reps: '8' })) }), env = makeEnv(), net = { on: true };
+        const { shares: [s] } = await makeCoach(b, env, 'Ana', ['Prueba'], [day('A1', ['Sentadilla', 'Press de banca']), day('A2', ['Peso muerto', 'Remo con barra'])]);
+        let no = null; const { p, t } = await ready(b, { env, net, onApi: (r) => (r.method === 'POST' && r.url.endsWith('/sessions') ? no : null) }); await visible(t);
+        await t.eval(`await (async()=>{const x=await apiGetShareByToken('${s.token}');linkCoachRoutine(Object.assign({share_token:'${s.token}'},x.routine),true,x)})()`); await t.go();
+        const his = async () => ((await call(env, 'GET', '/api/shares/' + s.token)).body.sessions || []), posts = () => p.log.filter((x) => x === 'POST /api/shares/' + s.token + '/sessions').length;
+        await t.eval(ROUTINES); await t.eval(fill(6)); const some = await t.eval(SNAP), n0 = (await read(t, 'bm-sessions')).length;
+        // Sin señal: el envío estaba en la cola, que también se pierde
+        net.on = false; await t.eval('finishRoutineSession()'); await ended(t); await sleep(200); net.on = true; await crash(t, some); await t.until(`state.sessions.length===${n0 + 1}`);
+        for (const end = Date.now() + 6000; Date.now() < end && !(await his()).length; await sleep(50));
+        let ss = await his();
+        ok('si no había salido, sale al abrir, con el día completo', ss.length === 1 && ss[0].exercises.map((e) => e.sets.length).join() === '3,3' && ss[0].day_name === 'A1', ss);
+        await sleep(300); const n1 = posts(); ok('una sola vez', n1 === 1, n1);
+        ok('queda a la vista el día siguiente de esa rutina', await t.eval(`${ROUTINES};planAt(state.activeRoutinePlanIdx).coach&&state.activeRoutineIdx%2`) === 1, await t.eval('[state.activeRoutinePlanIdx,state.activeRoutineIdx]'));
+        // Ya le había llegado: al recuperarlo no se manda de nuevo
+        await t.until(`(${KEPT}).every(r=>!r.coach)`, 2000); await crash(t, some); await t.until(`state.sessions.length===${n0 + 1}`); await sleep(1500);
+        ok('si ya le había llegado, no se manda otra vez', posts() === n1 && (await read(t, 'bm-sessions')).length === n0 + 1, posts());
+        // Un segundo entreno del día, aparte: va el día completo
+        await t.eval(ROUTINES); await t.eval(fill(3, '60', '10')); const two = await t.eval(SNAP); net.on = false; await t.eval('finishRoutineSession()'); await t.eval(press('session_merge_no')); await ended(t, 2); await sleep(200); net.on = true;
+        await crash(t, two); await t.until(`state.sessions.length===${n0 + 2}`); for (const end = Date.now() + 6000; Date.now() < end && posts() === n1; await sleep(50)); await sleep(500); ss = await his();
+        ok('dos en el mismo día: un envío, con los dos', posts() === n1 + 1 && ss.length === 1 && ss[0].exercises.reduce((n, e) => n + e.sets.length, 0) === 9 && ss[0].day_name === 'A1 + A2', [posts() - n1, ss]);
+        // El coach le cerró el acceso: no se insiste cada vez que se abre
+        await t.eval(ROUTINES); await t.eval(fill(2, '50', '5')); const three = await t.eval(SNAP), n2 = posts(); no = { status: 403, body: { error: 'Tu acceso a esta rutina terminó', closed: true } };
+        await t.eval('finishRoutineSession()'); await t.eval(press('session_merge_no')); for (const end = Date.now() + 6000; Date.now() < end && posts() === n2; await sleep(50)); await t.until(`(${KEPT}).every(r=>!r.coach)`, 2000);
+        await crash(t, three); await t.until(`state.sessions.length===${n0 + 3}`); await sleep(1500); ok('si el coach cerró el acceso, no se insiste', posts() === n2 + 1 && (await read(t, 'bm-sessions')).length === n0 + 3, [posts() - n2, (await read(t, 'bm-sessions')).length - n0]);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Corte después de "Terminar": si IndexedDB tarda, lo que se anota mientras tanto no se pierde', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }); await visible(t); const n0 = (await read(t, 'bm-sessions')).length;
+        await t.eval(ROUTINES); await t.eval(fill(4)); const some = await t.eval(SNAP); await t.eval('finishRoutineSession()'); await ended(t);
+        const { identifier } = await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: SLOW });
+        await crash(t, some); await t.eval(ROUTINES); await t.eval(fill(5, '77', '7')); ok('mientras tanto se puede anotar', await t.eval(LIVE) === again(5, '77x7'), await t.eval(LIVE));
+        await t.until(`state.sessions.length===${n0 + 1}`, 6000);
+        ok('el terminado entra al historial', (await read(t, 'bm-sessions')).length === n0 + 1 && setsOf((await read(t, 'bm-sessions'))[0]) === 4);
+        ok('y lo anotado sigue en curso, aparte', await t.eval(LIVE) === again(5, '77x7') && await t.eval(ON_SCREEN) === 5 && (await read(t, 'bm-routine-draft') || {}).sid === await t.eval('state.routineSession.sid'), await t.eval(LIVE));
+        // Con la escritura atrasada: anotar, terminar y corregir, todo antes de que abra
+        await t.go(); await t.eval(ROUTINES); await t.eval(fill(6, '77', '7')); await t.eval('finishRoutineSession()'); await t.eval(press('session_merge_no')); await t.eval(`closeShareModal();state.sessions[0].exercises[0].sets[0].kg=91;saveSessions()`);
+        await t.until(`(${KEPT}).some(r=>r.done&&r.s&&r.s.exercises.reduce((n,e)=>n+e.sets.length,0)===6)`, 9000); await sleep(100); await t.cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+        await crash(t, some); await t.until(`state.sessions.length===${n0 + 2}`);
+        ok('lo corregido enseguida también queda en la copia', (await read(t, 'bm-sessions')).length === n0 + 2 && (await read(t, 'bm-sessions'))[0].exercises[0].sets[0].kg === 91 && await t.eval(LIVE) === '', [(await read(t, 'bm-sessions')).length, (await read(t, 'bm-sessions'))[0].exercises[0].sets[0].kg, await t.eval(LIVE)]);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
     group('Cierre brusco: vale lo más nuevo, y lo que anotó una versión anterior se suma', async (ok) => {
         const { t } = await ready(b, { env: makeEnv() }); await visible(t); await t.eval(ROUTINES);
         await t.eval(fill(2)); await onDisk(t); const old = await t.eval(KEPT); await t.eval(fill(2, '90', '4')); await onDisk(t); if (old.length) await t.eval(putKept(old));   // corrigió las dos
@@ -271,7 +406,7 @@ await Promise.all([
         ok('y sigue siendo un solo entreno', (await t.eval(KEPT)).filter((r) => r.kind === 'bm-train-draft').length <= 1, await t.eval(KEPT));
         // Pasar a libras y que se corte: localStorage vuelve en kg
         const kg = await t.eval(SNAP); await t.eval(`setTrainingUnit('lbs')`); await t.eval(free(225, 2)); await onDisk(t, 'bm-train-draft'); await crash(t, kg);
-        ok('con el cambio a libras perdido, los pesos vuelven en kg', await t.until(`${LIST}==='Sentadilla:100,110,102'`, 3000) && await t.eval('state.unit') === 'kg', [await t.eval('state.unit'), await t.eval(LIST)]);
+        ok('con el cambio a libras perdido, los pesos vuelven en kg', await t.until(`${LIST}==='Sentadilla:100,110,102'`) && await t.eval('state.unit') === 'kg', [await t.eval('state.unit'), await t.eval(LIST)]);
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),
 

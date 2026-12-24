@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-65', pt: 'app/i18n-pt.js?v=2-65', health: 'app/health.js?v=2-65' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-66', pt: 'app/i18n-pt.js?v=2-66', health: 'app/health.js?v=2-66' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-65" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-65" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-66" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-66" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2450,8 +2450,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-65"></script>
-    <script src="core/i18n-data.js?v=2-65"></script>
+    <script src="core/calc.js?v=2-66"></script>
+    <script src="core/i18n-data.js?v=2-66"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -3862,6 +3862,7 @@
             if (!writeMarked(sync, pairs)) return false;
             pairs.forEach(([k, v]) => { _seen[k] = v; delete _unsaved[k]; delete _owe[k]; });
             Object.assign(_ids, ids);
+            if (keys.includes('bm-sessions') || keys.includes('bm-cardio')) freshDone(keys);
             return true;
         }
         // Para lo que hace el usuario. Si no hay lugar avisa, y lo que está en memoria vuelve a ser lo guardado
@@ -4035,19 +4036,21 @@
             L.set(next, true); _stale = true;
         }
         // Se terminó o se descartó. Sin número no se había anotado nada: no se toca lo que haya guardado otra copia.
-        function endLive(k, sid) {
+        // done: lo que se guardó al terminar (doneRec). Al descartar no va.
+        function endLive(k, sid, done) {
             if (!sid) return;
             const m = deepCopy(marks()), d = parsed(read(k)), own = d && sidOf(k, d) === sid ? [[k, null]] : [];
             m.live[sid] = dayNo();
             writeMarked([['bm-sync', marksText(m)]], own);
             _seen[k] = read(k); delete _owe[k];
-            if (LIVE[k].kept) keep(sid, null);
+            if (LIVE[k].kept) keep(sid, done ? deepCopy(Object.assign({}, done, { id: sid, kind: k, done: Date.now(), savedAt: Date.now(), ep: m.ep, unit: state.unit })) : null);
         }
 
         // ── Copia del entreno en curso en IndexedDB (auditoría dic 2026, A-25) ──
-        // Chrome pasa localStorage al disco con demora: si el teléfono lo cierra de golpe se pierden los últimos segundos
-        // (medimos hasta 34). IndexedDB se escribe en el momento, así que Rutina y Libre van a los dos lados, un registro
-        // por entreno. Nada espera a esta copia: si falla o no contesta, la app sigue igual que sin ella.
+        // Chrome pasa localStorage al disco con demora: si el teléfono lo cierra de golpe se pierde lo último (medimos
+        // desde 5 segundos hasta 6 minutos). IndexedDB se escribe en el momento, así que Rutina y Libre van a los dos
+        // lados, un registro por entreno. Nada espera a esta copia: si falla o no contesta, la app sigue igual que sin ella.
+        // Al terminar, el registro guarda el entreno terminado (done), por si el historial no llegó al disco.
         const _kept = new Map();   // lo que falta escribir: por entreno, lo último (null: borrarlo)
         let _keptDb = null, _keeping = false;
         function keptDb() {
@@ -4082,6 +4085,7 @@
             const all = await keptTx('readonly', (st) => st.getAll());
             if (!all.length || onHold() || otherLife()) return;
             pullUnit();
+            openDone(all.filter(r => r.done), was);
             all.sort((a, b) => b.savedAt - a.savedAt).forEach(r => {
                 const k = r.kind, L = LIVE[k], d = L && L.kept && parsed(r.text), ls = was[k], m = marks();
                 if (!d) return;
@@ -4100,6 +4104,84 @@
             });
             if (_stale && document.visibilityState === 'visible') redraw();
         }
+        // ── Terminado, y Chrome se cerró antes de pasarlo al disco ──
+        // own: su número en el historial (0 si fue solo cardio) · at: en cuál quedó, si se sumó a otro · s: cómo está ahora ·
+        // cids y cardio: su cardio · coach: a quién falta mandarle ese día · pref: el plan que quedó elegido
+        function doneRec(date, s, cardio, coachR) {
+            const own = s ? s.id : 0;
+            return { date, own, at: own, s, cids: cardio.map(c => c.id), cardio, coach: canSendToCoach(coachR) ? coachRefOf(coachR) : '', pref: read('bm-plan-pref') };
+        }
+        const _into = {};   // "Sumar": en qué entreno quedó cada uno
+        const cutOut = (k, id) => ('k' + id) in (marks().gone[k] || {});   // se borró (ver listKeys)
+        // Cambia los registros de lo terminado, también los que falta escribir. fn devuelve si hay que guardarlo
+        function eachDone(fn) {
+            const each = (r) => !!(r && r.done && r.ep === marks().ep && fn(r));
+            _kept.forEach(each);
+            return keptTx('readwrite', (st) => {
+                const q = st.getAll();
+                q.onsuccess = () => q.result.forEach(r => { if (each(r)) st.put(r); });
+                return q;
+            }).catch(() => { });
+        }
+        // El historial cambió después de terminar: el registro queda igual (corregido, sumado a otro o borrado)
+        function freshDone(keys) {
+            const find = (k, id) => state[STORE[k][0]].find(x => x && x.id === id);
+            return eachDone(r => {
+                if (r.own && keys.includes('bm-sessions')) {
+                    r.at = _into[r.at] || r.at;
+                    const s = find('bm-sessions', r.at);
+                    if (s) Object.assign(r, { s, unit: state.unit }); else if (cutOut('bm-sessions', r.at)) r.s = null;
+                }
+                if (keys.includes('bm-cardio')) r.cardio = r.cids.map(id => find('bm-cardio', id) || (cutOut('bm-cardio', id) ? null : r.cardio.find(c => c.id === id))).filter(Boolean);
+                return true;
+            });
+        }
+        // Salió de la cola (le llegó, o el acceso terminó) con todo lo de ese día: si hay que recuperar el entreno, no se le
+        // manda de nuevo
+        function coachGot(token, payload) {
+            const c = (state.customRoutines || []).find(r => r && r.coach && r.coach.token === token);
+            if (!c || JSON.stringify(coachDayPayload(c, payload.date)) !== JSON.stringify(payload)) return;
+            eachDone(r => { const his = r.date === payload.date && isCoachRef(c, r.coach); if (his) r.coach = ''; return his; });
+        }
+        // Al abrir. El cierre se marca (live) después de guardar el historial: si la marca está, el historial también. Si no
+        // está, el entreno vuelve entero y una sola vez: con su cardio, el día que sigue y el envío al coach. Se lo reconoce
+        // por su número: uno corregido, borrado o sumado a otro no entra de nuevo. El registro se borra al abrir al menos un
+        // día después y con el entreno en el historial (al recargar, el historial se lee de la memoria de Chrome: todavía
+        // puede no estar en el disco).
+        function openDone(all, was) {
+            const send = {};
+            all.sort((a, b) => a.done - b.done).forEach(r => {
+                const k = r.kind, L = LIVE[k], m = marks(), lost = m.live[r.id] === undefined, today = r.date === todayStr();
+                if (r.ep < m.ep) { keep(r.id, null); return; }
+                const known = (key, id) => cutOut(key, id) || state[STORE[key][0]].some(x => x && x.id === id);
+                const put = (key, x) => { const l = state[STORE[key][0]], i = l.findIndex(y => y.id === x.id); if (i < 0) l.splice(l.filter(y => y.id > x.id).length, 0, x); else l[i] = x; };
+                if (r.s && r.unit !== state.unit) convertSessionsUnit([r.s], r.unit, state.unit);
+                const s = lost && r.s && !known('bm-sessions', r.own) ? r.s : null, cardio = lost ? r.cardio.filter(c => !known('bm-cardio', c.id)) : [];
+                if (s) put('bm-sessions', s);
+                cardio.forEach(c => put('bm-cardio', c));
+                if (s || cardio.length) {
+                    if (!trySave('bm-sessions', 'bm-cardio')) { ['bm-sessions', 'bm-cardio'].forEach(key => { state[STORE[key][0]] = readStore(key); }); return; }   // sin lugar: se prueba la próxima vez
+                    if (s) commaMark(r.own);
+                    if (today) pushTrainedToday();
+                }
+                if (lost) {
+                    const mine = L.get(), here = !!mine && mine.sid === r.id, typed = here && _at[k] !== ((was[k] && was[k].savedAt) || 0);
+                    if (was[k] && sidOf(k, was[k]) === r.id) was[k] = null;
+                    endLive(k, r.id, r); _stale = true;
+                    if (typed) {   // mientras se leía esto ya se anotó algo más: queda en curso, como otro entreno
+                        if (k === 'bm-routine-draft') state.routineSession.sid = Date.now(); else state.sessionSid = Date.now();
+                        saveDraft(k, true);
+                    } else if (here) { L.set(null); if (_draftAsk) _draftAsk(); }
+                    if (k === 'bm-routine-draft' && !L.get()) {
+                        try { if (r.pref) localStorage.setItem('bm-plan-pref', r.pref); else localStorage.removeItem('bm-plan-pref'); } catch { }
+                        state.routineDayPicked = false; selectCoachPreferred();
+                    }
+                } else if (Date.now() - r.done > 864e5 && (!r.s || known('bm-sessions', r.at)) && r.cardio.every(c => known('bm-cardio', c.id))) { keep(r.id, null); return; }
+                const c = (r.s || r.cardio.length) && (state.customRoutines || []).find(x => isCoachRef(x, r.coach));
+                if (c && !coachOutbox().some(x => x && x.payload && x.token === c.coach.token && x.payload.date === r.date) && coachDayPayload(c, r.date).exercises.length) send[c.coach.token + r.date] = () => sendRoutineToCoach(c, r.date);
+            });
+            Object.values(send).forEach(go => go());
+        }
         function lastAt(d) { return Math.max(0, ...(d.sessionSets ? d.sessionSets.flatMap(e => e.sets || []) : Object.values(d.exercises || {}).flat()).map(s => (s && s.at) || 0)); }
         // "Deshacer" un descarte
         function reopenLive(sid) { const m = deepCopy(marks()); delete m.live[sid]; writeAll([['bm-sync', marksText(m)]]); }
@@ -4111,15 +4193,16 @@
         }
         function saveTrainDraft() { return saveDraft('bm-train-draft'); }
         // Libre vuelve a cero
-        function endTrain() {
+        function endTrain(done) {
             const sid = state.sessionSid;
             state.sessionSets = []; state.sessionStart = null; state.sessionDate = null; state.sessionSid = null;
-            endLive('bm-train-draft', sid);
+            endLive('bm-train-draft', sid, done);
         }
 
         // On app open, if there's an unsaved free-training session, ask the user what
         // to do: save it, keep training, or discard. The draft is already restored
         // into state by load(), so "keep training" just drops them back into it.
+        let _draftAsk = null;   // cierra la pregunta: el entreno ya estaba terminado (openDone)
         function showTrainDraftPrompt() {
             const exCount = state.sessionSets.length;
             if (!exCount) return;
@@ -4139,6 +4222,7 @@
             }) }, t('draft_discard')));
             ov.appendChild(card);
             document.body.appendChild(ov);
+            _draftAsk = () => finish();
         }
         function saveWatchPref() {
             try {
@@ -7905,7 +7989,7 @@
         }
         function saveRoutineDraft() { return saveDraft('bm-routine-draft'); }
         // Deja la rutina en cero
-        function endRoutine() { const sid = state.routineSession.sid; state.routineSession = {}; endLive('bm-routine-draft', sid); }
+        function endRoutine(done) { const sid = state.routineSession.sid; state.routineSession = {}; endLive('bm-routine-draft', sid, done); }
         // La sesión en curso guarda su propio plan (planKey) y día (dayIdx): lo que se está mirando en
         // pantalla (activeRoutinePlanIdx / activeRoutineIdx) puede ser otro plan u otro día.
         // planKey: 'rec' (la que arma la app), 'coach:<rutina>' o 'custom' (se busca por posición y nombre).
@@ -8564,7 +8648,8 @@
                         mergeIntoSession(existing, sess);
                         if (sess.coachRef) existing.coachRef = sess.coachRef;
                         state.sessions = state.sessions.filter(s => s !== sess);
-                        if (saveSessions()) done(existing, true); else done(sess, false);
+                        _into[sess.id] = existing.id;
+                        if (saveSessions()) done(existing, true); else { delete _into[sess.id]; done(sess, false); }
                     },
                     () => done(sess, false)
                 );
@@ -8634,8 +8719,8 @@
             }
             if (half && skipHalf !== true) { askHalfSets(rs, half); return; }
             // Recién cuando quedó guardado: se borra el borrador, avanza el día y se corta el descanso
-            const close = () => { advanceAfterSession(rs); endRoutine(); stopRestTimer(); setWorkoutAwake(false); };
             const latest = cardioDone.slice().reverse();   // lo último, primero
+            const close = () => { advanceAfterSession(rs); endRoutine(doneRec(rs.date, sess, latest, coachR)); stopRestTimer(); setWorkoutAwake(false); };
             if (!sess) {
                 // Día de solo cardio: no se guarda una sesión de pesas vacía, pero al coach le llega igual
                 state.cardioSessions.unshift(...latest);
@@ -9481,7 +9566,7 @@
                     else flash(t('train_sess_saved') + (sess.duration ? ' · ' + sess.duration + 'min' : ''), 'var(--accent)');
                 }
                 openShareModal(saved);
-            }, () => { endTrain(); stopRestTimer(); setWorkoutAwake(false); });
+            }, () => { endTrain(doneRec(sess.date, sess, [])); stopRestTimer(); setWorkoutAwake(false); });
             if (!ok) keepLive(live);
         }
 
@@ -14788,8 +14873,9 @@
                 const raw = JSON.stringify(it);
                 if (it.payload.date === _coachAsking || !coachOutbox().some(x => JSON.stringify(x) === raw)) continue;   // falta que elija, ya se mandó o la reemplazó una más nueva
                 const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);   // uno colgado no traba a los demás: queda en cola
-                try { await apiPostShareSession(it.token, it.payload, ctl.signal); _coachSent.add(raw); unqueueCoachSession(it.token, it.payload); }
-                catch (e) { if (e.closed || it.payload.date < cutoff) unqueueCoachSession(it.token, it.payload); }   // el acceso terminó, o tiene más de 14 días y no pudo salir
+                const out = () => { unqueueCoachSession(it.token, it.payload); coachGot(it.token, it.payload); };
+                try { await apiPostShareSession(it.token, it.payload, ctl.signal); _coachSent.add(raw); out(); }
+                catch (e) { if (e.closed || it.payload.date < cutoff) out(); }   // el acceso terminó, o tiene más de 14 días y no pudo salir
                 finally { clearTimeout(timer); }
             }
         }

@@ -194,6 +194,17 @@ export async function makeCoach(b, env, name, students, plan) {
 export const KEPT = `await new Promise((ok)=>{const r=indexedDB.open('bm-drafts');r.onupgradeneeded=()=>r.transaction.abort();r.onerror=()=>ok([]);r.onsuccess=()=>{const q=r.result.transaction('drafts').objectStore('drafts').getAll();q.onsuccess=()=>{r.result.close();ok(q.result)}}})`;
 // Los vuelve a poner, como si otra copia de la app los hubiera escrito tarde
 export const putKept = (l) => `await new Promise((ok)=>{const r=indexedDB.open('bm-drafts');r.onsuccess=()=>{const x=r.result.transaction('drafts','readwrite');${JSON.stringify(l)}.forEach((d)=>x.objectStore('drafts').put(d));x.oncomplete=()=>{r.result.close();ok()}}})`;
+// Cierre brusco: Chrome pasa localStorage al disco con demora, así que al abrir está como un rato antes. Acá se lo vuelve
+// atrás a mano (SNAP es cómo estaba) con la app ya cerrada, desde otra página del sitio. Con varias pestañas, se cierran
+// todas y se vuelven a abrir a la vez.
+export const SNAP = `JSON.stringify(Object.assign({},localStorage))`;
+export async function crash(tabs, snap) {
+    const l = [].concat(tabs), sorted = (s) => JSON.stringify(Object.entries(JSON.parse(s)).sort());
+    for (const t of l) { await t.cdp('Page.navigate', { url: APP.replace(/[^/]*$/, 'sw.js') }); await t.until(`location.pathname.endsWith('sw.js')`); }
+    await l[0].eval(`(()=>{localStorage.clear();Object.entries(JSON.parse(${JSON.stringify(snap)})).forEach(([k,v])=>localStorage.setItem(k,v))})()`);
+    for (const t of l) await t.until(`JSON.stringify(Object.entries(Object.assign({},localStorage)).sort())===${JSON.stringify(sorted(snap))}`);
+    await Promise.all(l.map((t) => t.go()));
+}
 // La pestaña está a la vista desde que abre (las del banco figuran ocultas)
 export const visible = (t) => t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'visible'});Object.defineProperty(document,'hidden',{configurable:true,get:()=>false})` });
 
