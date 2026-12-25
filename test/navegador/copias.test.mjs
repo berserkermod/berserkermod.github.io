@@ -97,7 +97,7 @@ async function everyStep(ok, { tabs, act, before, from, to, first = 1, rest = NO
 // Lo que hace el botón después de confirmar, en cada versión
 const RESET = `(typeof wipeAll==='function'?wipeAll():(localStorage.clear(),newLife().then(()=>location.reload())))`;
 const DB = (fn) => `await (async()=>{const db=await new Promise((ok)=>{const r=indexedDB.open('bm-progress',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos',{keyPath:'id'});r.onsuccess=()=>ok(r.result)}),tx=db.transaction('photos','readwrite'),st=tx.objectStore('photos');${fn};await new Promise((ok)=>{tx.oncomplete=ok});db.close();return n})()`;
-const PHOTOS = DB(`let n;st.getAllKeys().onsuccess=(e)=>{n=e.target.result.length}`), putPhotos = (n, from = 1) => DB(`const n=0;${from === 1 ? 'st.clear();' : ''}for(let i=${from};i<${from + n};i++)st.put({id:Date.now()-i*6048e5,date:new Date(Date.now()-i*6048e5).toISOString().slice(0,10),blob:new Blob(['foto '+i],{type:'image/jpeg'})})`);
+const PHOTOS = DB(`let n;st.getAllKeys().onsuccess=(e)=>{n=e.target.result.length}`), putPhotos = (n, from = 1) => DB(`const n=0;${from === 1 ? 'st.clear();' : ''}for(let i=${from};i<${from + n};i++)st.put({id:Date.now()-i*6048e5,date:new Date(Date.now()-i*6048e5).toLocaleDateString('sv'),blob:new Blob(['foto '+i],{type:'image/jpeg'})})`);
 // Los avisos de este teléfono: un navegador sin ventana no los tiene. Prendidos o no, queda en una cookie. traba: ni las
 // fotos ni los avisos se dejan borrar
 const PUSH = `{const has=(x)=>document.cookie.includes(x+'=1');window.__push={unsubscribe:async()=>{if(has('traba'))return false;document.cookie='avisos=0;path=/';return true}};
