@@ -1,6 +1,6 @@
 // La app abierta en dos lados a la vez (auditoría dic 2026, A-3 y A-25): dos pestañas, o la app instalada y Chrome.
 // Lo que se anota en una no puede pisar, borrar ni duplicar lo de la otra.
-import { askReset, browser, call, crash, KEPT, makeCoach, makeEnv, PATIENCE, ready, sleep, SNAP, suite } from './banco.mjs';
+import { askReset, away, browser, call, crash, KEPT, makeCoach, makeEnv, PATIENCE, ready, sleep, SNAP, suite } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -353,6 +353,19 @@ await Promise.all([
         // Y borrado en la otra
         await z.until(`state.sessions.length===${n0 + 1}`); await z.eval(`state.sessions=state.sessions.slice(1);saveSessions()`); await same(z, a); await done((l) => l.every((r) => !r.s)); await crash([a, z], some); await a.until(idle); await z.until(idle);
         ok('si se borró en la otra, no vuelve ni en curso', (await read(a, 'bm-sessions')).length === n0 && await a.eval(idle) && await z.eval(idle), (await read(a, 'bm-sessions')).length);
+        ok('sin errores en las páginas', a.errors.length + z.errors.length === 0, [a.errors, z.errors]);
+    }),
+
+    group('A-3: la otra se abre justo cuando se está descartando', async (ok) => {
+        const { a, z } = await two(), saved = `localStorage.getItem('bm-train-draft')`; await away(z); await a.eval(free(100, 5));
+        // Descartar son dos escrituras: la marca y sacar lo anotado. La que se abre puede ver una y todavía no la otra
+        await a.eval(`{const o=Storage.prototype.removeItem;Storage.prototype.removeItem=function(k){if(this===localStorage&&k==='bm-train-draft'){window.__late=()=>o.call(localStorage,k);return}return o.apply(this,arguments)}}`);
+        await a.eval('showTrainDraftPrompt()'); await a.eval(press('draft_discard')); const now = await a.eval('Date.now()');
+        ok('quedó en el medio', await a.eval(`!!window.__late&&${saved}!==null&&state.sessionSets.length===0`));
+        await z.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `Date.now=()=>${now}` }); await z.go();   // aunque la PC tarde en abrirla, para la app es el mismo instante
+        ok('en la que se abre no está en curso', await z.eval('state.sessionSets.length') === 0, await z.eval('state.sessionSets.length'));
+        await a.eval('__late()'); await same(a, z); await sleep(1500);   // lo que falta se repone al segundo
+        ok('ni vuelve a guardarse', await z.eval(`${saved}===null&&state.sessionSets.length===0`) && await a.eval(`${saved}===null&&state.sessionSets.length===0`), [await z.eval(saved), await a.eval(saved)]);
         ok('sin errores en las páginas', a.errors.length + z.errors.length === 0, [a.errors, z.errors]);
     }),
 

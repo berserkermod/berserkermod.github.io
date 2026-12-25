@@ -3695,8 +3695,8 @@
         // escribió de cada clave (_seen) y qué había en cada lista (_ids). Antes de guardar, y al volver a la app, mira si
         // otra copia la cambió: si es así une las dos (mergeList y merge3, en core/calc.js) en vez de pisarla.
         // bm-sync es para que lo borrado o terminado no vuelva desde una copia que todavía lo tiene: gone = lo que se
-        // borró de cada lista, live = los entrenos ya cerrados (con el día, para olvidarlo a los 60), ep = cambia cuando
-        // los datos pasan a ser otros (replaceAll).
+        // borró de cada lista, live = los entrenos ya cerrados (con el día, para olvidarlo a los 60), shut = el último, con
+        // la hora, ep = cambia cuando los datos pasan a ser otros (replaceAll).
         const _seen = {}, _ids = {}, _owe = {};   // _owe: desde cuándo falta en el teléfono algo de acá (lo pisó una versión anterior, que no une)
         function owe(k, yes) { _owe[k] = yes ? performance.now() : 0; }
         let _marks = {}, _stale = false;          // _stale: falta volver a dibujar la pantalla
@@ -4104,9 +4104,10 @@
             _seen[k] = text; _at[k] = (d && d.savedAt) || 0;
             if (!d || !LIVE[k].full(d)) return;
             delete d.savedAt; d.sid = sidOf(k, d);
-            if (marks().live[d.sid] !== undefined) {   // cerrado y otra vez en el teléfono: lo escribió una versión anterior que quedó abierta
-                if (inHistory(k, d)) return;
-                d.sid = Date.now();                    // y le agregó algo
+            const m = marks();
+            if (m.live[d.sid] !== undefined) {   // cerrado y otra vez en el teléfono: lo escribió una versión anterior que quedó abierta
+                if (inHistory(k, d) || Math.abs(Date.now() - (m.shut || {})[d.sid]) < 5000) return;   // o la otra copia lo está sacando justo ahora
+                d.sid = Date.now();              // y le agregó algo
             }
             LIVE[k].set(d);
         }
@@ -4152,7 +4153,7 @@
         function endLive(k, sid, done) {
             if (!sid) return;
             const m = deepCopy(marks()), d = parsed(read(k)), own = d && sidOf(k, d) === sid ? [[k, null]] : [];
-            m.live[sid] = dayNo();
+            m.live[sid] = dayNo(); m.shut = { [sid]: Date.now() };
             writeMarked([['bm-sync', marksText(m)]], own);
             _seen[k] = read(k); delete _owe[k];
             if (LIVE[k].kept) keep(sid, done ? deepCopy(Object.assign({}, done, { id: sid, kind: k, done: Date.now(), savedAt: Date.now(), ep: m.ep, unit: state.unit })) : null);
