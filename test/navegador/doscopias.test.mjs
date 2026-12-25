@@ -18,8 +18,15 @@ async function two(deaf) {
     for (const t of [a, z]) await t.eval(KEPT);   // al abrir leen IndexedDB: que no les llegue después lo que anote la otra
     return { p, a, z };
 }
-// Lo que escribe una pestaña tarda un instante en verse en la otra: se espera a que tengan lo mismo
-const same = async (from, to) => { const s = await from.eval(DATA); return to.until(`${DATA}===${JSON.stringify(s)}`); };
+// Lo que escribe una pestaña tarda un instante en verse en la otra: se espera a que tengan lo mismo. Se miran las dos cada
+// vez, porque la app también guarda cosas sola (la hora del módulo de salud) y puede ser justo en el medio
+const same = async (from, to) => {
+    let x, y;
+    for (const until = Date.now() + PATIENCE; Date.now() < until; await sleep(20)) if ((x = await from.eval(DATA)) === (y = await to.eval(DATA))) return true;
+    const [m, n] = [x, y].map((s) => new Map(JSON.parse(s)));
+    console.log(`    (no pasó en ${PATIENCE / 1000} s: lo mismo en las dos. Distinto: ${[...new Set([...m.keys(), ...n.keys()])].filter((k) => m.get(k) !== n.get(k))})`);
+    return false;
+};
 // Las pestañas del banco están siempre ocultas: volver a una es decirle que ahora se ve, como hace el teléfono
 const SEEN = (v) => `Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'${v}'});Object.defineProperty(document,'hidden',{configurable:true,get:()=>${v !== 'visible'}});document.dispatchEvent(new Event('visibilitychange'))`;
 const look = async (to, from) => { await same(from, to); await from.eval(SEEN('hidden')); await to.eval(SEEN('visible')); };
