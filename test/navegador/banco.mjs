@@ -107,7 +107,7 @@ export async function browser({ lang = 'es-AR' } = {}) {
     const c = new Conn(ws);
 
     // Un teléfono = un almacenamiento propio. phone.tab() abre la app (dos veces = dos pestañas).
-    // net.on = false corta la red. onApi(request, url) puede contestar en lugar del Worker.
+    // net.on = false corta la red; net.api = false, solo el servidor. onApi(request, url) puede contestar en lugar del Worker.
     // locale: el idioma del teléfono (decide si los números usan coma o punto). Se fija siempre: si no,
     // en CI mandaría el de esa máquina.
     // drive: la cuenta de Google (makeDrive). Dos teléfonos con la misma comparten las copias.
@@ -134,7 +134,7 @@ export async function browser({ lang = 'es-AR' } = {}) {
                 const fail = () => s('Fetch.failRequest', { requestId: p.requestId, errorReason: 'InternetDisconnected' }).catch(() => { });
                 const reply = (code, headers, buf) => s('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: code, responseHeaders: Object.entries(headers).map(([name, value]) => ({ name, value: String(value) })), body: buf.toString('base64') }).catch(() => { });
                 if (/^(data|blob):$/.test(u.protocol)) return s('Fetch.continueRequest', { requestId: p.requestId }).catch(() => { });
-                if (!net.on) return fail();
+                if (!net.on || (net.api === false && u.origin === API)) return fail();
                 if (u.origin === SITE) {
                     const f = path.join(ROOT, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
                     if (!fs.existsSync(f)) return reply(404, { 'content-type': 'text/plain' }, Buffer.from('404'));
@@ -241,9 +241,11 @@ export async function away(t) {
     }
     throw new Error('la pestaña no salió de la app');
 }
-export async function crash(tabs, snap) {
+// gone: lo que pasa con la app ya cerrada, antes de volver a abrirla (que vuelva la señal, por ejemplo)
+export async function crash(tabs, snap, gone) {
     const l = [].concat(tabs), sorted = (s) => JSON.stringify(Object.entries(JSON.parse(s)).sort());
     for (const t of l) await away(t);
+    if (gone) gone();
     await l[0].eval(`(()=>{localStorage.clear();Object.entries(JSON.parse(${JSON.stringify(snap)})).forEach(([k,v])=>localStorage.setItem(k,v))})()`);
     for (const t of l) await t.until(`JSON.stringify(Object.entries(Object.assign({},localStorage)).sort())===${JSON.stringify(sorted(snap))}`);
     await Promise.all(l.map((t) => t.go()));
