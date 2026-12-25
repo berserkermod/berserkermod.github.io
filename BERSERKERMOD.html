@@ -3785,6 +3785,8 @@
             }
         }
         function dropSwap() { return keptTx('readwrite', (st) => st.delete('swap')); }
+        // Se lee con el turno tomado: si IndexedDB no contesta, no puede quedar tomado para siempre
+        function readSwap() { return Promise.race([keptTx('readonly', (st) => st.get('swap')), new Promise((ok, no) => setTimeout(() => no(new Error('swap')), 8000))]); }
         // Espera a IndexedDB, pero no para siempre. '' si pudo
         function soon(p, ms) { return Promise.race([p.then(() => '', (e) => (e && e.name) || 'error'), new Promise(r => setTimeout(() => r('slow'), ms || 8000))]); }
         // Todas las escrituras, o ninguna si no entran. back: volver a lo de antes
@@ -3834,11 +3836,9 @@
         function finishSwap() {
             const wipe = marks().wipe;
             $('onb-steps').replaceChildren(h('div', { className: 'oracle-loading', style: { padding: '80px 20px' } }, h('div', { className: 'oracle-spinner' }), t(wipe ? 'rst_busy' : 'imp_busy')));
-            const late = () => new Promise((ok, no) => setTimeout(() => no(new Error('swap')), 8000));
             swapTurn(async () => {
                 if (!marks().swap) return;   // la terminó otra copia
-                let r = Promise.race([keptTx('readonly', (st) => st.get('swap')), late()]);
-                r = await (wipe ? r.catch(() => null) : r);
+                let r = await (wipe ? readSwap().catch(() => null) : readSwap());
                 if (wipe && !r) r = { id: 'swap', ep: marks().ep + 1, put: {}, stay: [], left: ['photos', 'push'], last: Date.now() };   // para borrar no hace falta el registro
                 if (r && r.put && r.ep > marks().ep) await redoSwap(r);
                 if (marks().swap) writeAll([['bm-sync', JSON.stringify({ ep: marks().ep })], ['bm-flash-once', 'imp_half']]);   // no hay de dónde terminarla
@@ -3848,7 +3848,9 @@
         // Con el turno, y leyéndolo de nuevo: si otra copia estaba justo reemplazando todo, el registro era de ella
         async function openSwap(r) {
             return !!r && swapTurn(async () => {
-                r = await keptTx('readonly', (st) => st.get('swap'));
+                r = await readSwap().catch(() => null);
+                // Más nuevo y sin terminar: si la otra se cerró recién, lo que llegó a escribir puede tardar un instante en verse acá
+                if (r && !r.done && r.ep > marks().ep && !marks().swap) await new Promise(ok => setTimeout(ok, 1500));
                 const ep = marks().ep;
                 if (!r || marks().swap) return false;
                 if (r.ep > ep && r.put && (r.done || read('bm-user') === null)) { await redoSwap(r); location.reload(); return true; }   // sin perfil: había empezado sin lugar para la marca (applySwap)

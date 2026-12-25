@@ -399,6 +399,28 @@ await Promise.all([
         ok('sin errores en la otra', z.errors.length === 0, z.errors);
     }),
 
+    group('Restaurar: se cortó, y la que se está abriendo todavía no ve lo que llegó a escribir', async (ok) => {
+        const { p, t, copy } = await phone(), z = await p.tab(), old = await t.eval(SNAP); await visible(z);
+        await t.eval(`${DIE(6)};window.__run=1;setTimeout(async()=>{try{await applyBackup(parseBackup(${JSON.stringify(copy)}))}catch{}window.__run=2},0)`); await t.until(`typeof __run==='undefined'||__run===2`); await away(t);
+        // Lo que escribe una copia tarda un instante en verse en otra: esta abre con lo de antes, y se entera después de leer IndexedDB
+        await z.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `if(!sessionStorage.getItem('__late')){sessionStorage.setItem('__late',1);const old=${old},o=Storage.prototype.getItem,g=IDBObjectStore.prototype.get;let late=true;
+            Storage.prototype.getItem=function(k){return late&&this===localStorage?(k in old?old[k]:null):o.apply(this,arguments)};
+            IDBObjectStore.prototype.get=function(k){const r=g.apply(this,arguments);if(k==='swap')r.addEventListener('success',()=>setTimeout(()=>{late=false;dispatchEvent(new StorageEvent('storage',{key:'bm-sync'}))},300));return r}}` });
+        await z.go(); let x = await settled(z, copy.data); ok('no borra lo que hace falta: lo termina', x === '', x);
+        await t.go(); x = await settled(t, copy.data); ok('y al volver a abrir la que se cortó, también está todo', x === '', x);
+        ok('sin errores en la otra', z.errors.length === 0, z.errors);
+    }),
+
+    group('Restaurar: IndexedDB dejó de contestar justo al abrir', async (ok) => {
+        const { t, copy } = await phone(); await t.eval(putKept([{ id: 'swap', ep: 0, done: Date.now(), put: {}, stay: [] }]));
+        // La segunda lectura no termina nunca. Los topes de la app, más cortos para no esperarlos
+        await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `if(!sessionStorage.getItem('__mute')){sessionStorage.setItem('__mute',1);const o=IDBDatabase.prototype.transaction,s=window.setTimeout;let n=0;window.setTimeout=(f,ms,...x)=>s(f,ms>=8000?ms/40:ms,...x);
+            IDBDatabase.prototype.transaction=function(l,mode){const x=o.apply(this,arguments);if(x.db.name==='bm-drafts'&&mode==='readonly'&&++n===2){window.__mute=1;Object.defineProperty(x,'oncomplete',{set(){}})}return x}}` });
+        await t.go(); ok('se abrió con la lectura trabada', await t.until('window.__mute===1'));
+        await t.eval(`setTimeout(()=>{applyBackup(parseBackup(${JSON.stringify(copy)}))},0)`); const x = await settled(t, copy.data); ok('igual se puede restaurar', x === '', x);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
     group('Restaurar: la que lo hacía se cerró a la mitad y Chrome no le da el turno a la otra', async (ok) => {
         const { p, t, copy } = await phone(), z = await p.tab(); await visible(z);
         // A veces (medido en Chrome 159) la que espera en la fila no recibe el turno nunca, aunque ya no lo tenga nadie. Acá, siempre
