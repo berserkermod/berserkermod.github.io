@@ -3768,15 +3768,23 @@
                 const r = Object.assign({ id: 'swap', ep: Math.max(Date.now(), marks().ep + 1), put, stay }, wipe || { old: Object.assign({}, localStorage) });
                 const no = await soon(keptDb(), 2000) || await soon(keptTx('readwrite', (st) => st.put(r), 'strict'));
                 if (no === 'QuotaExceededError') return 'full';   // sin IndexedDB se hace igual
-                if (!applySwap(r)) { keep('swap', null); return 'full'; }
+                if (!applySwap(r)) { await soon(dropSwap()); return 'full'; }
                 _kept.clear();
                 await soon(swapDone(r), no && 500);
                 if (wipe && !no) await wipeRest();   // si IndexedDB no contestó, sigue al abrir, que es enseguida
                 return '';
             });
         }
-        // De a una copia por vez. Si la que lo tenía se cerró, el turno queda libre
-        function swapTurn(fn) { return navigator.locks ? navigator.locks.request('bm-swap', fn) : Promise.resolve().then(fn); }
+        // De a una copia por vez. Si la que lo tenía se cerró, el turno queda libre. Pregunta cada tanto en vez de esperar en la
+        // fila de Chrome: si la otra se cierra o se recarga justo entonces, a veces no se lo da nunca a la que espera
+        async function swapTurn(fn) {
+            if (!navigator.locks) return fn();
+            for (let ran, out; ; await new Promise(r => setTimeout(r, 100))) {
+                await navigator.locks.request('bm-swap', { ifAvailable: true }, async (free) => { if (free) { ran = true; out = await fn(); } });
+                if (ran) return out;
+            }
+        }
+        function dropSwap() { return keptTx('readwrite', (st) => st.delete('swap')); }
         // Espera a IndexedDB, pero no para siempre. '' si pudo
         function soon(p, ms) { return Promise.race([p.then(() => '', (e) => (e && e.name) || 'error'), new Promise(r => setTimeout(() => r('slow'), ms || 8000))]); }
         // Todas las escrituras, o ninguna si no entran. back: volver a lo de antes
@@ -3836,18 +3844,19 @@
                 if (marks().swap) writeAll([['bm-sync', JSON.stringify({ ep: marks().ep })], ['bm-flash-once', 'imp_half']]);   // no hay de dónde terminarla
             }).then(() => location.reload(), (e) => { logAppError('swap', e); showBootRecovery(e); });
         }
-        // Al abrir, sin la marca. true: la app se vuelve a abrir. El registro se borra en una apertura al menos un día después
+        // Al abrir, sin la marca. true: la app se vuelve a abrir. El registro se borra en una apertura al menos un día después.
+        // Con el turno, y leyéndolo de nuevo: si otra copia estaba justo reemplazando todo, el registro era de ella
         async function openSwap(r) {
-            const ep = marks().ep;
-            if (!r || marks().swap) return false;
-            if (r.ep > ep && r.put && (r.done || read('bm-user') === null)) {   // sin perfil: había empezado sin lugar para la marca (applySwap)
-                await swapTurn(() => r.ep > marks().ep && redoSwap(r));   // o ya la hizo otra copia
-                location.reload(); return true;
-            }
-            if (r.ep > ep) setTimeout(() => tell(t(r.why || (r.left ? 'rst_undone' : 'imp_undone'))), 600);
-            if (r.ep !== ep || Date.now() - r.done > 864e5) keep('swap', null);
-            else if (!r.done) swapDone(r).catch(() => { });
-            return false;
+            return !!r && swapTurn(async () => {
+                r = await keptTx('readonly', (st) => st.get('swap'));
+                const ep = marks().ep;
+                if (!r || marks().swap) return false;
+                if (r.ep > ep && r.put && (r.done || read('bm-user') === null)) { await redoSwap(r); location.reload(); return true; }   // sin perfil: había empezado sin lugar para la marca (applySwap)
+                if (r.ep > ep) setTimeout(() => tell(t(r.why || (r.left ? 'rst_undone' : 'imp_undone'))), 600);
+                if (r.ep !== ep || Date.now() - r.done > 864e5) await soon(dropSwap());
+                else if (!r.done) await soon(swapDone(r));
+                return false;
+            });
         }
         // Otra copia hizo eso, o creó el perfil: lo de acá es de antes. No se guarda, y
         // la app se vuelve a abrir (en el link de un alumno se relee, sin sacarlo de donde está).
@@ -19138,8 +19147,11 @@
             logAppError('boot', err);
             showBootRecovery(err);
         }
-        if (!state.user || state.viewMode === 'alumno') keptTx('readonly', (st) => st.get('swap')).then(openSwap).catch(() => { });   // con perfil, lo hace openKept
-        if (marks().left && !state.user) swapTurn(wipeRest).then(l => { if (l.length) dataSheet({ lines: l.map(k => t('rst_left_' + k)) }); });   // lo que faltó borrar al resetear
+        // Con perfil, lo hace openKept. Después, lo que faltó borrar al resetear: en ese orden, porque sin las fotos ya no se vuelve atrás
+        if (!state.user || state.viewMode === 'alumno') soon(keptTx('readonly', (st) => st.get('swap')).then(openSwap), 3000).then(async () => {
+            const l = marks().left && !state.user ? await swapTurn(wipeRest) : [];
+            if (l.length) dataSheet({ lines: l.map(k => t('rst_left_' + k)) });
+        });
         if (actLinkCode && state.viewMode !== 'alumno') setTimeout(() => { runActivationLink(actLinkCode).catch(() => { }); }, 700);
 
     </script>

@@ -58,8 +58,12 @@ const settled = async (t, want, rest = NONE, side = '') => {
 async function everyStep(ok, { tabs, act, before, from, to, first = 1, rest = NONE }) {
     const [a, z] = tabs, both = tabs.length > 1, start = async () => { for (const t of tabs) await away(t); await a.eval(EMPTY_KEPT); await a.eval(rest.set); await crash(tabs, before); };
     const run = (n) => a.eval(`sessionStorage.removeItem('ops');${DIE(n)};window.__run=1;setTimeout(async()=>{try{await ${act}}catch{}window.__run=2},0)`);
-    await start(); await run(1e6); await a.until(`typeof __run==='undefined'&&document.readyState==='complete'`);
-    const total = Number(await a.eval(`sessionStorage.getItem('ops')`)), bad = [];
+    // Si IndexedDB no contesta a tiempo (la PC muy cargada), un reseteo termina al volver a abrir: esa vez no sirve para contar
+    let total = 0; const bad = [];
+    for (let i = 0; i < 5 && total < 6; i++) {
+        await start(); await run(1e6); await a.until(`typeof __run==='undefined'&&document.readyState==='complete'`);
+        total = Number(await a.eval(`/"left"/.test(localStorage.getItem('bm-sync'))?0:sessionStorage.getItem('ops')`));
+    }
     for (const t of tabs) { const x = await settled(t, to, rest, 'to'); if (x) bad.push('entero: ' + x); }
     ok(`sin cortes queda todo lo nuevo (${total} escrituras)`, !bad.length && total > 5, bad); bad.length = 0;
     for (let n = 0; n <= total; n++) {
@@ -136,8 +140,8 @@ const upsell = async (t) => { const x = await t.eval(`document.getElementById('u
 
 await Promise.all([
     group('Fotos y medidas: sin Premium se ven, se bajan y se borran todas las propias', async (ok) => {
-        const { t } = await ready(b, { env: makeEnv() }, 2); await visible(t); await stats(t); await sleep(200);
-        ok('sin ninguna, la invitación de siempre', await t.eval(`${THUMBS}===0&&!document.querySelector('.ms-cell')&&document.getElementById('view-stats').innerText.includes(t('pg_teaser'))`));
+        const { t } = await ready(b, { env: makeEnv() }, 2); await visible(t); await stats(t);
+        ok('sin ninguna, la invitación de siempre', await t.until(`${THUMBS}===0&&!document.querySelector('.ms-cell')&&document.getElementById('view-stats').innerText.includes(t('pg_teaser'))`));
         await t.eval(putPhotos(23)); await t.eval(MEASURED); await t.eval(CATCH); await stats(t); await t.until(`${THUMBS}===9`, 3000);
         ok('con fotos de antes, se ven sin Premium', await t.eval(`!isPremium()&&${THUMBS}===9`), await t.eval(THUMBS));
         await t.tap('Ver todas (23)').catch(() => { }); await t.until(`${THUMBS}===23`, 3000); ok('y se llega a todas', await t.eval(THUMBS) === 23, await t.eval(THUMBS));
@@ -285,6 +289,17 @@ await Promise.all([
         await everyStep(ok, { tabs: [t], act: RESET, before: await t.eval(SNAP), from: await t.eval(DATA), to: {}, rest: REST });
     }),
 
+    group('Resetear: se cortó, se terminó al abrir, y el disco venía atrasado', async (ok) => {
+        const { t } = await used(), before = await t.eval(SNAP);
+        // Se corta con todo borrado, sin llegar a anotar que terminó, ni a las fotos y los avisos: eso se hace al abrir
+        await t.eval(`swapDone=wipeRest=()=>Promise.reject(new Error('cortado'));window.__run=1;setTimeout(()=>{wipeAll().catch(()=>{}).then(()=>{window.__run=2})},0)`); await t.until(`typeof __run==='undefined'||__run===2`);
+        ok('faltaban las fotos y los avisos', await t.eval(REST.get) === REST.from, await t.eval(REST.get));
+        await t.go(); let x = await settled(t, {}, REST, 'to'); ok('al abrir se termina', x === '', x);
+        await t.until(`(${KEPT.replace(/^await /, 'await ')}).every((r)=>r.done)`, 3000); await crash(t, before); x = await settled(t, {}, REST, 'to');
+        ok('y si vuelve lo de antes, se borra otra vez: no queda sin las fotos', x === '', x);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
     group('Resetear: un corte en cada paso, con la app abierta en dos lados', async (ok) => {
         const { p, t } = await used(), z = await p.tab(); await visible(z); await z.cdp('Page.addScriptToEvaluateOnNewDocument', { source: PUSH }); await z.go();
         await everyStep(ok, { tabs: [t, z], act: RESET, before: await t.eval(SNAP), from: await t.eval(DATA), to: {}, rest: REST });
@@ -366,6 +381,32 @@ await Promise.all([
         await everyStep(ok, { tabs: [t, z], act: `applyBackup(parseBackup(${JSON.stringify(copy)}))`, before: await t.eval(SNAP), from: await t.eval(DATA), to: copy.data });
     }),
 
+    group('Restaurar: otra copia se abre justo en ese momento', async (ok) => {
+        const { p, t, copy } = await phone(), z = await p.tab(); await visible(z);
+        await z.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `{const o=IDBObjectStore.prototype.getAll;IDBObjectStore.prototype.getAll=function(){const r=o.apply(this,arguments);r.addEventListener('success',()=>{window.__read=1});return r}}` });
+        // Se frena con lo nuevo y lo de antes ya en IndexedDB, antes de la primera escritura. Cuando sigue, se corta a la mitad
+        await t.eval(`(()=>{const o=soon;let n=0;soon=async(p,ms)=>{const r=await o(p,ms);if(++n===2)await new Promise((ok)=>{window.__on=ok});return r}})()`);
+        await t.eval(`${DIE(6)};window.__run=1;setTimeout(async()=>{try{await applyBackup(parseBackup(${JSON.stringify(copy)}))}catch{}window.__run=2},0)`);
+        await t.until('!!window.__on'); await z.go(); await z.until('window.__read===1'); await sleep(900);
+        ok('la otra no dice que no se restauró', !(await sheet(z)), await sheet(z));
+        ok('ni borra lo que hace falta para terminar', (await z.eval(KEPT)).some((r) => r.id === 'swap' && !r.done), (await z.eval(KEPT)).map((r) => r.id));
+        await t.eval('__on()'); await t.until(`typeof __run==='undefined'||__run===2`); await t.go(); const x = [await settled(t, copy.data), await settled(z, copy.data)];
+        ok('y si esta se corta a la mitad, queda todo lo de la copia', !x.join(''), x);
+        ok('sin errores en la otra', z.errors.length === 0, z.errors);
+    }),
+
+    group('Restaurar: la que lo hacía se cerró a la mitad y Chrome no le da el turno a la otra', async (ok) => {
+        const { p, t, copy } = await phone(), z = await p.tab(); await visible(z);
+        // A veces (medido en Chrome 159) la que espera en la fila no recibe el turno nunca, aunque ya no lo tenga nadie. Acá, siempre
+        await z.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `{const o=LockManager.prototype.request;LockManager.prototype.request=function(n,x){return x&&x.ifAvailable?o.apply(this,arguments):this.query().then((q)=>q.held.some((l)=>l.name===n)?new Promise(()=>{}):o.apply(this,arguments))}}` }); await z.go();
+        // Se corta a la mitad de las escrituras, y sigue con el turno hasta que se cierra
+        await t.eval(`(()=>{const o=swapTurn;swapTurn=(fn)=>o(async(l)=>{await fn(l);return new Promise(()=>{})})})();${DIE(6)};setTimeout(()=>{applyBackup(parseBackup(${JSON.stringify(copy)}))},0)`);
+        ok('la otra espera', await z.until('_swapping'));
+        await away(t); let x = await settled(z, copy.data); ok('cuando se cierra, la otra lo termina', x === '', x);
+        await t.go(); x = await settled(t, copy.data); ok('y al volver a abrir, también está todo', x === '', x);
+        ok('sin errores en la otra', z.errors.length === 0, z.errors);
+    }),
+
     group('Restaurar: un corte en cada paso de una que no entra', async (ok) => {
         // Un dato de la copia que este teléfono no acepta, tampoco al abrir de nuevo
         const { t, copy } = await phone(), before = await t.eval(SNAP), from = await t.eval(DATA), big = { ...copy, data: { ...copy.data, 'bm-routines': '[{"name":"NO ENTRA"}]' } };
@@ -391,7 +432,7 @@ await Promise.all([
         ok('corregido después de restaurar, vuelve corregido', (await read(t, 'bm-sessions'))[0].exercises[0].sets[0].kg === 91, (await read(t, 'bm-sessions'))[0].exercises[0].sets[0].kg);
         // Un día después ya no hace falta
         const DAY = 864e5, l = (await t.eval(KEPT)).filter((r) => r.id === 'swap'); ok('la red de la restauración no guarda lo de antes', l.length === 1 && !l[0].old, l.map((r) => Object.keys(r)));
-        await t.eval(putKept(l.map((r) => ({ ...r, done: r.done - DAY - 6e4 })))); await t.go(); await sleep(300); ok('y se borra al abrir un día después', !(await t.eval(KEPT)).some((r) => r.id === 'swap'));
+        await t.eval(putKept(l.map((r) => ({ ...r, done: r.done - DAY - 6e4 })))); await t.go(); ok('y se borra al abrir un día después', await t.until(`!(${KEPT}).some((r)=>r.id==='swap')`));
         ok('con los datos igual', (await read(t, 'bm-sessions')).length === 2 && await t.eval(LIVE) === 2);
         // Una restauración que nunca empezó, y después se siguió usando la app: no puede hacerse sola más tarde
         await t.eval(putKept([{ id: 'swap', ep: Date.now() + 1000, put: { 'bm-user': '{"name":"Tarde"}' }, stay: [], old: {} }])); await t.go(); await sleep(300);
