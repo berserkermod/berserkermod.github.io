@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-67', pt: 'app/i18n-pt.js?v=2-67', health: 'app/health.js?v=2-67', qr: 'app/qr.js?v=2-67' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-68', pt: 'app/i18n-pt.js?v=2-68', health: 'app/health.js?v=2-68', qr: 'app/qr.js?v=2-68' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-67" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-67" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-68" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-68" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -181,6 +181,34 @@
             /* Android/TWA: sin pull-to-refresh (recargaba la app en medio del
                entrenamiento) ni rebote de scroll encadenado. */
             overscroll-behavior-y: none
+        }
+
+        /* iPhone con la app instalada: iOS corta la pantalla 59 puntos antes del borde mientras el documento
+           mide menos que ella, y abajo queda una franja vacía. Con 100vh la da entera, menos de un segundo
+           después de abrir (medido en un iPhone con iOS 27.2.1: de 793 a 852). Si en otro no crece,
+           fitIPhoneScreen() lo saca (vh-off) y marca la pantalla corta (short-screen). */
+        @supports (-webkit-touch-callout: none) {
+            @media (display-mode: standalone) {
+                html:not(.vh-off),
+                html:not(.vh-off) body {
+                    height: 100vh
+                }
+            }
+        }
+
+        /* El margen de abajo del iPhone para la barra y lo que va encima. Con la pantalla corta, esa zona ya
+           quedó afuera: no se suma */
+        :root {
+            --safe-t: env(safe-area-inset-top);
+            --safe-b: env(safe-area-inset-bottom)
+        }
+
+        html.short-screen {
+            --safe-b: 0px
+        }
+
+        html.short-screen .bottom-nav {
+            background: var(--bg)
         }
 
         input,
@@ -438,7 +466,7 @@
         /* APP SHELL */
         #app {
             min-height: 100vh;
-            padding-bottom: calc(72px + env(safe-area-inset-bottom));
+            padding-bottom: calc(72px + var(--safe-b));
             display: none
         }
 
@@ -499,7 +527,7 @@
             -webkit-backdrop-filter: blur(20px);
             border-top: 1px solid var(--border);
             display: flex;
-            padding: 6px 0 calc(6px + env(safe-area-inset-bottom));
+            padding: 6px 0 calc(6px + var(--safe-b));
             z-index: 200
         }
 
@@ -1180,7 +1208,7 @@
         /* REST TIMER FLOAT */
         .rest-timer {
             position: fixed;
-            bottom: calc(72px + env(safe-area-inset-bottom));
+            bottom: calc(72px + var(--safe-b));
             left: 0;
             right: 0;
             background: var(--rest-bg);
@@ -1647,7 +1675,7 @@
         /* FOOD LOG */
         .food-entry { display: flex; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border); gap: 10px; }
         .food-entry:last-child { border-bottom: none; }
-        .undo-bar { position: fixed; left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 16600; max-width: 480px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 14px; background: var(--sf1); border: 1px solid var(--border); border-radius: 12px; font-size: 13px; font-weight: 600; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
+        .undo-bar { position: fixed; left: 12px; right: 12px; bottom: calc(84px + var(--safe-b)); z-index: 16600; max-width: 480px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 8px 8px 14px; background: var(--sf1); border: 1px solid var(--border); border-radius: 12px; font-size: 13px; font-weight: 600; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
         .food-card-edit { position: absolute; top: 2px; right: 2px; width: 34px; height: 34px; font-size: 14px; background: rgba(0,0,0,.25); border: none; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
         .food-entry-name { flex: 1; font-size: 13px; font-weight: 600; }
         .food-entry-kcal { font-size: 12px; color: var(--orange); font-weight: 700; min-width: 52px; text-align: right; }
@@ -2455,8 +2483,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-67"></script>
-    <script src="core/i18n-data.js?v=2-67"></script>
+    <script src="core/calc.js?v=2-68"></script>
+    <script src="core/i18n-data.js?v=2-68"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -18951,7 +18979,7 @@
         }
         function showUpdateBar() {
             if ($('upd-bar')) return;
-            const bar = h('div', { id: 'upd-bar', role: 'status', style: { position: 'fixed', left: '12px', right: '12px', bottom: 'calc(84px + env(safe-area-inset-bottom))', zIndex: 1500, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '10px 12px', background: 'var(--sf1)', border: '1px solid var(--accent)', borderRadius: '12px', fontSize: '13px', boxShadow: '0 6px 24px rgba(0,0,0,.4)' } },
+            const bar = h('div', { id: 'upd-bar', role: 'status', style: { position: 'fixed', left: '12px', right: '12px', bottom: 'calc(84px + var(--safe-b))', zIndex: 1500, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '10px 12px', background: 'var(--sf1)', border: '1px solid var(--accent)', borderRadius: '12px', fontSize: '13px', boxShadow: '0 6px 24px rgba(0,0,0,.4)' } },
                 h('span', {}, t('upd_ready')),
                 h('button', { className: 'btn btn-primary btn-sm', onclick: () => location.reload() }, t('upd_btn')));
             document.body.appendChild(bar);
@@ -19021,14 +19049,38 @@
         // cerrarlo, a veces la deja corrida. La pantalla queda "desencuadrada" y los toques caen más
         // arriba de lo que se ve. Acá lo que se desplaza es la página (body): la ventana va siempre en 0.
         // Mientras se escribe no se toca (taparía el campo con el teclado).
+        function isTyping() { const a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); }
         (function keepWindowAtTop() {
-            const editing = () => { const a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); };
-            const reset = () => { if (!editing() && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); };
+            const reset = () => { if (!isTyping() && (window.scrollY || window.scrollX)) window.scrollTo(0, 0); };
             document.addEventListener('focusout', () => setTimeout(reset, 80), true);
-            window.addEventListener('scroll', () => { if (!editing()) reset(); }, { passive: true });
+            window.addEventListener('scroll', reset, { passive: true });
             if (window.visualViewport) window.visualViewport.addEventListener('resize', () => setTimeout(reset, 80));
             window.addEventListener('pageshow', reset);
             document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(reset, 80); });
+        })();
+
+        // iPhone con la app instalada: ¿la pantalla creció hasta el borde? (ver el 100vh del CSS). Se mira cuando lleva
+        // 2,5 s quieta. Si no creció, se saca el 100vh: el final de cada pantalla quedaría afuera, sin poder tocarlo.
+        (function fitIPhoneScreen() {
+            if (navigator.standalone !== true || !(window.CSS && CSS.supports('-webkit-touch-callout', 'none'))) return;
+            const root = document.documentElement, vv = window.visualViewport;
+            let timer = 0, width = innerWidth;
+            const check = () => {
+                // Con el teclado abierto, o en segundo plano, el alto es otro: se vuelve a mirar al cerrarlo o al volver
+                if (document.hidden || isTyping() || (vv && innerHeight - vv.height > 100)) return;
+                if (root.offsetHeight - innerHeight > 1) root.classList.add('vh-off');
+                // Pantalla corta: parada, y falta algo parecido a la barra de la hora
+                const missing = screen.height - innerHeight, top = parseFloat(getComputedStyle(root).getPropertyValue('--safe-t')) || 0;
+                root.classList.toggle('short-screen', innerHeight > innerWidth && missing >= 20 && missing <= top + 6);
+            };
+            const soon = () => {
+                if (innerWidth !== width) { width = innerWidth; root.classList.remove('vh-off'); }   // giró: se prueba de nuevo
+                clearTimeout(timer); timer = setTimeout(check, 2500);
+            };
+            soon();
+            ['resize', 'pageshow'].forEach((e) => window.addEventListener(e, soon));
+            if (vv) vv.addEventListener('resize', soon);
+            ['visibilitychange', 'focusout'].forEach((e) => document.addEventListener(e, soon));
         })();
         window.addEventListener('popstate', (e) => {
             if (e.state && e.state.bmTop) return;   // "adelante": nada que hacer

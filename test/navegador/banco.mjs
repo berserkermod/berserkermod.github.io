@@ -111,7 +111,8 @@ export async function browser({ lang = 'es-AR' } = {}) {
     // locale: el idioma del teléfono (decide si los números usan coma o punto). Se fija siempre: si no,
     // en CI mandaría el de esa máquina.
     // drive: la cuenta de Google (makeDrive). Dos teléfonos con la misma comparten las copias.
-    async function phone({ env, width = Number(process.env.BM_W) || 390, height = 844, net = { on: true }, onApi, drive, ua, locale = lang } = {}) {
+    // edit(archivo, texto) puede cambiar una página antes de que cargue: lo que Chrome no imita de un iPhone.
+    async function phone({ env, width = Number(process.env.BM_W) || 390, height = 844, net = { on: true }, onApi, drive, ua, edit, locale = lang } = {}) {
         const { browserContextId } = await c.send('Target.createBrowserContext', { disposeOnDetach: true });
         const mine = groupPhones.getStore();
         if (mine) mine.push(() => c.send('Target.disposeBrowserContext', { browserContextId }).catch(() => { }));
@@ -138,7 +139,7 @@ export async function browser({ lang = 'es-AR' } = {}) {
                 if (u.origin === SITE) {
                     const f = path.join(ROOT, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
                     if (!fs.existsSync(f)) return reply(404, { 'content-type': 'text/plain' }, Buffer.from('404'));
-                    return reply(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }, fs.readFileSync(f));
+                    return reply(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }, edit && f.endsWith('.html') ? Buffer.from(edit(u.pathname, fs.readFileSync(f, 'utf8'))) : fs.readFileSync(f));
                 }
                 const body = async () => p.request.postData ?? (p.request.hasPostData ? (await s('Network.getRequestPostData', { requestId: p.networkId })).postData : undefined);
                 if (drive && u.origin === 'https://www.googleapis.com') { const [code, out] = drive.answer(p.request.method, u, await body()); return reply(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, Buffer.from(out)); }
