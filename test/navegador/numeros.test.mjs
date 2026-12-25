@@ -280,11 +280,19 @@ await Promise.all([
         for (const [locale, lang] of [['en-US', 'en'], ['pt-BR', 'pt'], ['es-AR', 'es']]) {
             const p = await b.phone({ env: makeEnv(), locale }), t = await p.tab(), open = async () => { await t.go(); return t.eval('state.lang'); };
             await t.cdp('Emulation.setUserAgentOverride', { userAgent: await t.eval('navigator.userAgent'), acceptLanguage: locale });
-            const seen = [await open(), await open(), await open()];
-            ok(locale, seen.join() === [lang, lang, lang].join(), seen);
+            const seen = [await open(), await open()];
+            // Lo que la app guarda sola a los 12 segundos de abrir (el módulo de salud), sin esperarlos
+            await t.eval(`await loadAppScript(BM_FILES.health);await HealthData.init();await HealthSyncService.syncHealthData({background:true}).catch(()=>{})`);
+            const own = await t.eval(`localStorage.getItem('bm-health-prefs')!==null`); seen.push(await open());
+            ok(locale, own && seen.join() === [lang, lang, lang].join(), [own, ...seen]);
             if (lang !== 'en') continue;
             await t.eval(seed(1)); await t.eval(`localStorage.removeItem('bm-lang')`);
             ok('una app ya usada, de cuando no se guardaba el idioma, sigue en castellano', await open() === 'es', await t.eval('state.lang'));
+            // Y si se instala: los datos llegan de Safari a la app recién abierta, que arrancó en el idioma del teléfono
+            const data = await t.eval('Object.assign({},localStorage)'), z = await (await b.phone({ env: makeEnv(), locale })).tab();
+            await z.cdp('Emulation.setUserAgentOverride', { userAgent: await z.eval('navigator.userAgent'), acceptLanguage: locale }); await z.go(); const first = await z.eval('state.lang');
+            await z.eval(`setTimeout(()=>applyTransfer({app:'BERSERKERMOD',data:${JSON.stringify(data)}},'x'),0)`); await z.until(`!!(state.user&&document.readyState==='complete')`);
+            ok('también al traer sus datos a la app instalada', first === 'en' && await z.eval('state.lang') === 'es', [first, await z.eval('state.lang')]);
         }
     }),
 

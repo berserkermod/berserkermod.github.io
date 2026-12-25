@@ -4361,6 +4361,9 @@
         function saveCustomGifs() { return save('bm-custom-gifs'); }
         function saveUser() { return save('bm-user'); }
         function saveLang() { try { localStorage.setItem('bm-lang', state.lang); } catch { } syncSWPrefs(); applyStaticI18n(); }
+        // Con el teléfono en inglés o portugués, el idioma queda guardado la primera vez (A-30). Si no, como la app después
+        // guarda cosas sola, al volver a abrirla parecería una de antes, en castellano (bmInitialLang)
+        function keepLang() { try { if (state.lang !== 'es' && !localStorage.getItem('bm-lang')) localStorage.setItem('bm-lang', state.lang); } catch { } }
         // El SW no puede leer state/localStorage, así que el idioma para la
         // notificación push se guarda en el Cache API ('bm-prefs'), que el SW
         // sí puede leer cuando llega el push. Se escribe al cambiar idioma y
@@ -6860,6 +6863,7 @@
         let onbData = { name: '', age: '', weight: '', height: '', sex: '', level: '', goal: '', focus: 'balanced', days: 4, wantsNutrition: true };
 
         function renderOnboarding() {
+            keepLang();
             const ob = $('onboarding'); if (state.user) { ob.style.display = 'none'; $('app').style.display = 'block'; return; }
             ob.style.display = 'flex'; $('app').style.display = 'none';
             const prog = $('onb-progress'); prog.innerHTML = '';
@@ -17257,6 +17261,7 @@
         async function applyTransfer(b, id) {
             if (!b || b.app !== 'BERSERKERMOD' || !b.data || typeof b.data !== 'object') throw new Error('xfer-bad-copy');
             const put = Object.fromEntries(Object.entries(b.data).filter(([k, v]) => k.startsWith('bm-') && typeof v === 'string'));
+            if (!put['bm-lang']) put['bm-lang'] = 'es';   // de antes de los idiomas
             const no = await replaceAll(Object.assign(put, { 'bm-xfer-done': id || 'code', 'bm-flash-once': 'xf_done' }), true);
             if (no) throw new Error('xfer-' + no);
             location.replace(location.pathname);
@@ -18262,6 +18267,7 @@
         }
 
         async function bootAlumnoMode() {
+            keepLang();
             $('onboarding').style.display = 'none';
             $('app').style.display = 'block';
             const headerEl = document.querySelector('.app-header');

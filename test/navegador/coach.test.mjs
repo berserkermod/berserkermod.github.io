@@ -34,6 +34,19 @@ async function link(plan) {
 }
 
 await Promise.all([
+    group('El link del alumno se vuelve a abrir en el mismo idioma', async (ok) => {
+        const env = makeEnv(), { shares: [s] } = await makeCoach(b, env, 'Ana', ['Prueba'], PLAN), url = APP + '?r=' + s.token;
+        const p = await b.phone({ env, locale: 'en-US' }), t = await p.tab(), GATE = `document.querySelector('.terms-gate .btn-primary')`;
+        await t.cdp('Emulation.setUserAgentOverride', { userAgent: await t.eval('navigator.userAgent'), acceptLanguage: 'en-US' });
+        await t.go(url); await t.until(`!!${GATE}`); const seen = [await t.eval('state.lang')];
+        await t.eval(`${GATE}.click()`); await t.go(url); seen.push(await t.eval('state.lang'));
+        ok('con el teléfono en inglés, después de aceptar los términos', seen.join() === 'en,en', seen);
+        // Uno que ya lo usaba, de cuando el link estaba solo en castellano
+        await t.eval(`localStorage.removeItem('bm-lang')`); await t.go(url); await t.go(url);
+        ok('quien ya lo usaba en castellano sigue igual', await t.eval('state.lang') === 'es', await t.eval('state.lang'));
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
     group('A-15: el panel sin conexión no dice que no hay alumnos', async (ok) => {
         const env = makeEnv(), names = ['Alumna Uno', 'Alumno Dos', 'Alumna Tres'];
         const { p, t } = await makeCoach(b, env, 'Ana', names, PLAN);
