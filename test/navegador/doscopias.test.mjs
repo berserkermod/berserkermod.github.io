@@ -1,6 +1,6 @@
 // La app abierta en dos lados a la vez (auditoría dic 2026, A-3 y A-25): dos pestañas, o la app instalada y Chrome.
 // Lo que se anota en una no puede pisar, borrar ni duplicar lo de la otra.
-import { askReset, browser, call, crash, KEPT, makeCoach, makeEnv, ready, sleep, SNAP, suite } from './banco.mjs';
+import { askReset, browser, call, crash, KEPT, makeCoach, makeEnv, PATIENCE, ready, sleep, SNAP, suite } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -40,7 +40,7 @@ await Promise.all([
     group('A-3: lo que se agrega en cada una queda', async (ok) => {
         const { a, z } = await two(), n0 = (await read(a, 'bm-sessions')).length;
         await a.eval(free(100, 5)); await a.eval('finishSession()'); await a.eval(eat('Arroz')); await a.eval('addWater(250)');
-        await same(a, z);
+        await look(z, a);
         await z.eval(free(60, 8, 'Press de banca')); await z.eval('finishSession()'); await z.eval(APART); await z.eval(eat('Pollo')); await z.eval('addWater(500)');
         const ss = await read(z, 'bm-sessions');
         ok('están los dos entrenos, el último primero, y los de antes', ss.length === n0 + 2 && exNames(ss.slice(0, 2)) === 'Press de banca / Sentadilla', [ss.length, exNames(ss.slice(0, 2))]);
@@ -53,7 +53,7 @@ await Promise.all([
         ok('ir y volver sin tocar nada no reescribe nada', await z.eval(DATA) === d && await a.eval(DATA) === d);
         // Si las dos están a la vista (pantalla partida), sin tocar nada también se entera
         await z.eval(eat('Banana'));
-        ok('y si está a la vista se actualiza sola', await a.until('state.foodLog.length===3', 5000));
+        ok('y si está a la vista se actualiza sola', await a.until('state.foodLog.length===3'));
         ok('sin errores en las páginas', a.errors.length + z.errors.length === 0, [a.errors, z.errors]);
     }),
 
@@ -216,17 +216,17 @@ await Promise.all([
         await a.eval(`setTimeout(()=>applyBackup(${old}),0)`); await a.until(`state.user&&state.user.name==='De la copia'`); await same(a, z);
         await z.eval(`addWater(250);state.user&&saveUser();saveSessions()`).catch(() => { });
         ok('lo que había en la otra no pisa la copia restaurada', (await read(a, 'bm-user')).name === 'De la copia' && (await read(a, 'bm-sessions')).length === 1, [(await read(a, 'bm-user')).name, (await read(a, 'bm-sessions')).length]);
-        ok('y la otra pasa a mostrar la restaurada', await z.until(`state.user&&state.user.name==='De la copia'&&state.sessions.length===1`, 8000));
+        ok('y la otra pasa a mostrar la restaurada', await z.until(`state.user&&state.user.name==='De la copia'&&state.sessions.length===1`));
         // Un entreno borrado antes vuelve si estaba en la copia
         const s1 = await read(a, 'bm-sessions');
         await a.eval(`state.sessions=[];saveSessions()`); await a.eval(`setTimeout(()=>applyBackup(${old}),0)`); await a.until(`state.sessions.length===1`);
-        await z.until(`state.sessions.length===1`, 8000); await z.eval(`saveSessions()`);
+        await z.until(`state.sessions.length===1`); await z.eval(`saveSessions()`);
         ok('restaurar una copia trae también lo que se había borrado', (await read(z, 'bm-sessions')).length === 1 && s1.length === 1);
         await askReset(a);
-        await a.until(`!state.user&&!localStorage.getItem('bm-user')`, 8000); await same(a, z);
+        await a.until(`!state.user&&!localStorage.getItem('bm-user')`); await same(a, z);
         await z.eval(`state.user&&saveUser();saveSessions()`).catch(() => { });
         ok('después de resetear, los datos no vuelven desde la otra', await a.eval(`localStorage.getItem('bm-user')`) === null && !(await read(a, 'bm-sessions') || []).length, await a.eval(`Object.keys(localStorage)`));
-        ok('y las dos quedan en el primer ingreso', await z.until(`!state.user&&$('onboarding').style.display!=='none'`, 8000));
+        ok('y las dos quedan en el primer ingreso', await z.until(`!state.user&&$('onboarding').style.display!=='none'`));
         ok('sin errores en las páginas', a.errors.length + z.errors.length === 0, [a.errors, z.errors]);
     }),
 
@@ -248,8 +248,8 @@ await Promise.all([
         ok('tampoco en lo que está en curso', await z.eval(`Object.values(state.routineSession.exercises).flat().filter(s=>s.kg).map(s=>s.kg).join()`) === '132.5,132.5', await z.eval(`Object.values(state.routineSession.exercises).flat().filter(s=>s.kg).map(s=>s.kg).join()`));
         await a.eval(`state.activeRoutineIdx++;renderRoutines();${press('draft_discard')}`); await look(z, a);
         ok('no repone el entreno que se está descartando', await z.eval(DRAFT) === 0 && await z.eval('routineHasData(state.routineSession)') === false, await z.eval(DRAFT));
-        await a.eval(`setTimeout(()=>applyBackup(${copy}),0)`); await a.until('state.sessions.length===1&&!state.foodLog.length', 15000);
-        ok('ni suma lo que había a la copia que se está restaurando', await z.until('state.sessions.length===1&&!state.foodLog.length', 8000) && (await read(a, 'bm-sessions')).length === 1 && !(await read(a, 'bm-food') || []).length, [(await read(a, 'bm-sessions')).length, await read(a, 'bm-food')]);
+        await a.eval(`setTimeout(()=>applyBackup(${copy}),0)`); await a.until('state.sessions.length===1&&!state.foodLog.length');
+        ok('ni suma lo que había a la copia que se está restaurando', await z.until('state.sessions.length===1&&!state.foodLog.length') && (await read(a, 'bm-sessions')).length === 1 && !(await read(a, 'bm-food') || []).length, [(await read(a, 'bm-sessions')).length, await read(a, 'bm-food')]);
         ok('sin errores en las páginas', a.errors.length + z.errors.length === 0, [a.errors, z.errors]);
     }),
 
@@ -261,12 +261,12 @@ await Promise.all([
         // Sumarlo al anterior borra un entreno y cambia el otro: la segunda relee cuando ya está la marca y falta la lista
         await z.eval(`clearTimeout(_heard);window.__heard=heard;heard=()=>{}`);
         const joined = a.eval(`finishSession();${SLOW(0, 500)};${press('session_merge_yes')}`);
-        await z.until(`(localStorage.getItem('bm-sync')||'').includes('"gone":{"bm-sessions"')`, 5000);
+        await z.until(`(localStorage.getItem('bm-sync')||'').includes('"gone":{"bm-sessions"')`);
         await z.eval(`heard=__heard;${SLOW(800, 0)};reread()`); await joined; await a.eval(eat('Arroz')); await look(z, a);
         const both = async (t) => [exNames((await read(t, 'bm-sessions')).slice(0, 1)), await t.eval(`state.sessions[0].exercises.length`)];
         ok('sumar un entreno al anterior: queda con todo', (await both(z)).join() === 'Sentadilla+Remo con barra,2' && (await both(a)).join() === 'Sentadilla+Remo con barra,2', [await both(z), await both(a)]);
         // Lo que una versión anterior pisó, sí se repone
-        await z.eval(`localStorage.setItem('bm-food','[]')`); ok('lo que pisó una versión anterior vuelve', await a.until(`JSON.parse(localStorage.getItem('bm-food')).length===1`, 6000), await read(a, 'bm-food'));
+        await z.eval(`localStorage.setItem('bm-food','[]')`); ok('lo que pisó una versión anterior vuelve', await a.until(`JSON.parse(localStorage.getItem('bm-food')).length===1`), await read(a, 'bm-food'));
         ok('sin errores en las páginas', a.errors.length + z.errors.length === 0, [a.errors, z.errors]);
     }),
 
@@ -284,7 +284,7 @@ await Promise.all([
         await a.eval('await flushCoachOutbox()'); const n0 = posts();   // si salió al volver la señal, esa es la única vez
         await a.eval(`queueCoachSession('${token}',Object.assign(coachDayPayload(state.customRoutines[0],todayStr()),{note:'x'}))`); await same(a, z);
         net.hold = true; await a.eval(`${BOTH};0`); await z.eval(`${BOTH};0`);
-        await a.until('true', 100); for (let i = 0; i < 100 && !gates.length; i++) await new Promise((r) => setTimeout(r, 50));
+        await a.until('true'); for (const end = Date.now() + PATIENCE; Date.now() < end && !gates.length;) await sleep(50);
         net.hold = false; gates.splice(0).forEach((f) => f());
         ok('las dos terminan', await a.until('__sent===1') && await z.until('__sent===1'));
         ok('lo que estaba en cola sale una sola vez', posts() - n0 === 1, posts() - n0);
@@ -307,7 +307,7 @@ await Promise.all([
         await z.cdp('Page.setWebLifecycleState', { state: 'frozen' });
         await a.eval(eat('Arroz')); await look(a, a); await a.eval(ROUTINES); await a.eval(row(2, 82.5, 6)); await a.eval(`state.user.weight=84;saveUser()`);
         await z.cdp('Page.setWebLifecycleState', { state: 'active' });
-        ok('al descongelarse tiene lo que se anotó mientras tanto', await z.until(`state.foodLog.length===1&&state.user.weight===84&&Object.values(state.routineSession.exercises).flat().filter(s=>s.kg).length===2`, 5000));
+        ok('al descongelarse tiene lo que se anotó mientras tanto', await z.until(`state.foodLog.length===1&&state.user.weight===84&&Object.values(state.routineSession.exercises).flat().filter(s=>s.kg).length===2`));
         await z.eval('finishRoutineSession()');
         const ss = await read(z, 'bm-sessions');
         ok('y al terminar ahí no falta nada', ss.length === n0 + 1 && setsOf(ss[0]) === 2, [ss.length, setsOf(ss[0])]);
@@ -317,7 +317,7 @@ await Promise.all([
 
     group('A-25: la copia en IndexedDB, con la app abierta en dos lados', async (ok) => {
         const { a, z } = await two(true);
-        const kinds = async (t, n) => { let l = []; for (const end = Date.now() + 8000; Date.now() < end; await sleep(20)) if ((l = (await t.eval(KEPT)).filter((r) => r.text).map((r) => r.kind)).length === n) break; return l; };   // los que están en curso
+        const kinds = async (t, n) => { let l = []; for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(20)) if ((l = (await t.eval(KEPT)).filter((r) => r.text).map((r) => r.kind)).length === n) break; return l; };   // los que están en curso
         await a.eval(ROUTINES); await a.eval(row(1, 80, 8)); await look(z, a); await z.eval(ROUTINES); await z.eval(row(2, 80, 7)); await look(a, z);
         ok('el mismo entreno en las dos es una sola copia', (await kinds(a, 1)).join() === 'bm-routine-draft', await kinds(a, 1));
         await a.eval('finishRoutineSession()'); await same(a, z); await z.eval('saveRoutineDraft()');   // la segunda todavía no se enteró
@@ -338,7 +338,7 @@ await Promise.all([
 
     group('Corte después de "Terminar", con la app abierta en dos lados', async (ok) => {
         const { a, z } = await two(), n0 = (await read(a, 'bm-sessions')).length, idle = `!routineHasData(state.routineSession)&&localStorage.getItem('bm-routine-draft')===null`;
-        const done = async (fn) => { for (const end = Date.now() + 8000; Date.now() < end; await sleep(20)) if (fn((await a.eval(KEPT)).filter((r) => r.done))) return; };
+        const done = async (fn) => { for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(20)) if (fn((await a.eval(KEPT)).filter((r) => r.done))) return; };
         await a.eval(ROUTINES); await a.eval(row(1, 80, 8)); await same(a, z); const some = await a.eval(SNAP);
         await a.eval(row(2, 80, 7)); await look(z, a); await z.eval(ROUTINES); await z.eval(row(3, 80, 6)); await look(a, z); await a.eval('finishRoutineSession()'); await done((l) => l.length); await same(a, z);
         await crash([a, z], some); await a.until(`state.sessions.length===${n0 + 1}`); await z.until(`state.sessions.length===${n0 + 1}`);
@@ -366,7 +366,7 @@ await Promise.all([
         await look(a, z); ok('y queda en cero', await a.eval('state.cardioTimer') === 0 && await read(a, 'bm-cardio-run') === null, await read(a, 'bm-cardio-run'));
         // Sesión de running guiada
         await a.eval(`startRunSession('5k',1,1)`); const rg = await a.eval('!!state.rg');
-        await z.go(); await z.until(`!!document.querySelector('.rg-ov')`, 5000); await look(a, z);
+        await z.go(); await z.until(`!!document.querySelector('.rg-ov')`); await look(a, z);
         await a.eval('rgFinish(false)'); await look(z, a);
         ok('terminar la sesión guiada en una la cierra en la otra', rg && await z.eval(`!state.rg&&!document.querySelector('.rg-ov')`) && await read(z, 'bm-run-guided') === null, [rg, await read(z, 'bm-run-guided')]);
         // Plantillas de rutina del coach: se borra la que se tocó, aunque la lista haya cambiado
@@ -394,7 +394,7 @@ await Promise.all([
     // El día que se publica, puede quedar abierta la versión anterior, que no une: acá se la imita escribiendo como ella
     group('A-3: la otra es la versión anterior, que pisa', async (ok) => {
         const { a, z } = await two(true), old = await read(a, 'bm-sessions');
-        const back = (expr) => a.until(expr, 5000), stored = (n) => `JSON.parse(localStorage.getItem('bm-sessions')).length===${n}`;   // lo repone un segundo después
+        const back = (expr) => a.until(expr), stored = (n) => `JSON.parse(localStorage.getItem('bm-sessions')).length===${n}`;   // lo repone un segundo después
         await a.eval(free(100, 5)); await a.eval('finishSession()'); await same(a, z);
         const theirs = { id: Date.now(), date: old[0].date, day: 'X', exercises: [{ exercise: 'Prensa', sets: [{ kg: 200, reps: 10 }] }] };
         await z.eval(put('bm-sessions', [theirs, ...old])); await look(a, z); await back(stored(old.length + 2));

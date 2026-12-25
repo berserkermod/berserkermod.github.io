@@ -1,5 +1,5 @@
 // Que lo anotado no se pierda al guardar (auditoría dic 2026): sin lugar en el teléfono (A-8) y cierre brusco de Chrome (A-25).
-import { askReset, browser, call, crash, KEPT, makeCoach, makeEnv, putKept, ready, seed, sleep, SNAP, suite, visible, license } from './banco.mjs';
+import { askReset, browser, call, crash, KEPT, makeCoach, makeEnv, PATIENCE, putKept, ready, seed, sleep, SNAP, suite, visible, license } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -35,10 +35,10 @@ const said = async (t, re) => (await t.eval('__said')).filter((m) => re.test(m))
 
 // ── Cierre brusco de Chrome (A-25) ──
 // Espera a que IndexedDB tenga lo mismo que el borrador (una versión que no lo usa, sigue a los 8 segundos)
-const onDisk = async (t, key = 'bm-routine-draft') => { const now = await t.eval(`localStorage.getItem('${key}')`); for (const end = Date.now() + 8000; Date.now() < end; await sleep(20)) if ((await t.eval(KEPT)).some((r) => r.text === now)) return true; return false; };
-const gone = async (t) => { for (const end = Date.now() + 8000; Date.now() < end; await sleep(20)) if (!(await t.eval(KEPT)).some((r) => r.text)) return true; return false; };   // ninguno en curso
+const onDisk = async (t, key = 'bm-routine-draft') => { const now = await t.eval(`localStorage.getItem('${key}')`); for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(20)) if ((await t.eval(KEPT)).some((r) => r.text === now)) return true; return false; };
+const gone = async (t) => { for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(20)) if (!(await t.eval(KEPT)).some((r) => r.text)) return true; return false; };   // ninguno en curso
 // Los terminados que guarda la copia. Espera a que haya n (una versión que no los guarda, sigue a los 8 segundos)
-const ended = async (t, n = 1) => { let l = []; for (const end = Date.now() + 8000; Date.now() < end; await sleep(20)) if ((l = (await t.eval(KEPT)).filter((r) => r.done)).length === n) break; return l; };
+const ended = async (t, n = 1) => { let l = []; for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(20)) if ((l = (await t.eval(KEPT)).filter((r) => r.done)).length === n) break; return l; };
 // IndexedDB contesta a los 2,5 segundos
 const SLOW = `{const o=IDBFactory.prototype.open;IDBFactory.prototype.open=function(...a){const r=o.apply(this,a),f={get result(){return r.result},get error(){return r.error}};r.onupgradeneeded=(e)=>f.onupgradeneeded&&f.onupgradeneeded(e);r.onerror=(e)=>f.onerror&&f.onerror(e);r.onsuccess=()=>setTimeout(()=>f.onsuccess&&f.onsuccess(),a[0]==='bm-drafts'?2500:0);return f}}`;
 const DAY = 864e5, older = (l, ms) => l.map((r) => ({ ...r, done: r.done - ms }));
@@ -98,7 +98,7 @@ await Promise.all([
         const c = await copy(t), ss = c('bm-sessions') || [];
         ok('la copia trae las 3', ss.length === n0 + 1 && setsOf(ss[0]) === 3, ss.length);
         // Lo mismo desde "Sesión sin guardar", al volver a abrir. La serie que no entraba quedó en IndexedDB
-        await t.until(`(${KEPT}).some(r=>JSON.parse(r.text).sessionSets[0].sets.length===3)`, 2000);
+        await t.until(`(${KEPT}).some(r=>JSON.parse(r.text).sessionSets[0].sets.length===3)`);
         await t.go(); await t.eval(WATCH); await t.until(`document.body.innerText.includes('Guardar sesión')`);
         ok('al abrir no avisa: todavía no se quiso guardar nada', !await t.eval(`document.body.innerText.includes('${NOTICE}')`)); await t.tap('Guardar sesión'); await sleep(100);
         ok('desde "Sesión sin guardar" tampoco se pierde, y quedan las 3 a la vista', await notice(t) && await t.eval(`state.tab==='train'&&document.querySelectorAll('#view-train .set-card').length`) === 3, await t.eval(`document.querySelectorAll('#view-train .set-card').length`));
@@ -218,13 +218,13 @@ await Promise.all([
         await t.eval(free(100, 5)); const some = await t.eval(SNAP);
         await t.eval(free(105, 5)); await t.eval(free(60, 8, 'Press de banca')); await onDisk(t, 'bm-train-draft'); await crash(t, some);
         const asks = `document.body.innerText.includes(t('draft_msg').replace('{ex}',2).replace('{sets}',3).replace(/<[^>]+>/g,'').slice(0,40))`;
-        ok('la pregunta al abrir cuenta todas las series', await t.until(asks, 4000) && await t.eval(LIST) === 'Sentadilla:100,105 Press de banca:60', await t.eval(LIST));
+        ok('la pregunta al abrir cuenta todas las series', await t.until(asks) && await t.eval(LIST) === 'Sentadilla:100,105 Press de banca:60', await t.eval(LIST));
         // Borrar una y que se corte ahí: no vuelve la borrada
         await t.eval(press('draft_continue')); await t.eval(`document.querySelector('#view-train .set-del').click()`); await onDisk(t, 'bm-train-draft');
-        await crash(t, some); await t.until(asks.replace("'{sets}',3", "'{sets}',2"), 4000);
+        await crash(t, some); await t.until(asks.replace("'{sets}',3", "'{sets}',2"));
         ok('una serie borrada no vuelve', await t.eval(LIST) === 'Sentadilla:105 Press de banca:60', await t.eval(LIST));
         await crash(t, none); ok('también si recién había empezado', await t.until(`${LIST}==='Sentadilla:105 Press de banca:60'`), await t.eval(LIST));
-        await t.until(`document.body.innerText.includes(t('draft_title'))`, 4000); await t.eval(press('draft_save'));
+        await t.until(`document.body.innerText.includes(t('draft_title'))`); await t.eval(press('draft_save'));
         const ss = await read(t, 'bm-sessions');
         ok('se guarda una sola vez y ya no está en curso', ss.length === n0 + 1 && setsOf(ss[0]) === 2 && await gone(t), [ss.length, setsOf(ss[0]), await t.eval(KEPT)]);
         ok('sin errores en la página', t.errors.length === 0, t.errors);
@@ -304,7 +304,7 @@ await Promise.all([
         // IndexedDB tarda: la pregunta llega a salir, y se cierra cuando aparece el terminado
         const { identifier } = await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: SLOW }); await crash(t, some);
         const asked = await t.until(`document.body.innerText.includes(t('draft_title'))`); await t.until(`state.sessions.length===${n0 + 1}`);
-        ok('si la pregunta llegó a salir, se cierra', asked && await t.until(`!document.body.innerText.includes(t('draft_title'))`, 1500) && await one(), [asked, await t.eval(LIST)]);
+        ok('si la pregunta llegó a salir, se cierra', asked && await t.until(`!document.body.innerText.includes(t('draft_title'))`) && await one(), [asked, await t.eval(LIST)]);
         await t.cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),
@@ -314,7 +314,7 @@ await Promise.all([
         const count = (n) => t.until(`state.sessions.length===${n0 + n}`), stored = async () => (await read(t, 'bm-sessions')).slice(0, -n0 || undefined), sum = async () => (await stored()).map((s) => s.exercises.flatMap((e) => e.sets.map((x) => x.kg)).join('+'));
         const edit = (kg) => t.eval(`state.editSessId=state.sessions[0].id;state.editData=JSON.parse(JSON.stringify(state.sessions[0]));state.editFrom=JSON.parse(JSON.stringify(state.sessions[0]));switchTab('stats');(()=>{const i=document.querySelector('#view-stats input');i.value='${kg}';i.dispatchEvent(new Event('input'))})()`);
         const del = `(async()=>{state.editSessId=state.sessions[0].id;state.editData=JSON.parse(JSON.stringify(state.sessions[0]));switchTab('stats');[...document.querySelectorAll('#view-stats .btn-full')].pop().click();await new Promise(r=>setTimeout(r,50));[...document.querySelectorAll('.bm-confirm button')].pop().click();await new Promise(r=>setTimeout(r,50))})()`;
-        const waits = async (fn) => { for (const end = Date.now() + 8000; Date.now() < end; await sleep(20)) if (fn((await t.eval(KEPT)).filter((r) => r.done))) return; };
+        const waits = async (fn) => { for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(20)) if (fn((await t.eval(KEPT)).filter((r) => r.done))) return; };
         // Corregido
         await t.eval(free(100, 5)); let some = await t.eval(SNAP); await t.eval('finishSession();closeShareModal()'); await edit(105); await t.tap('Guardar Cambios');
         await waits((l) => l.some((r) => r.s && r.s.exercises[0].sets[0].kg === 105)); await t.go(); await sleep(300); ok('corregido y guardado: al abrir no entra otra vez', (await sum()).join() === '105', await sum());
@@ -358,21 +358,21 @@ await Promise.all([
         await t.eval(ROUTINES); await t.eval(fill(6)); const some = await t.eval(SNAP), n0 = (await read(t, 'bm-sessions')).length;
         // Sin señal: el envío estaba en la cola, que también se pierde
         net.on = false; await t.eval('finishRoutineSession()'); await ended(t); await sleep(200); net.on = true; await crash(t, some); await t.until(`state.sessions.length===${n0 + 1}`);
-        for (const end = Date.now() + 6000; Date.now() < end && !(await his()).length; await sleep(50));
+        for (const end = Date.now() + PATIENCE; Date.now() < end && !(await his()).length; await sleep(50));
         let ss = await his();
         ok('si no había salido, sale al abrir, con el día completo', ss.length === 1 && ss[0].exercises.map((e) => e.sets.length).join() === '3,3' && ss[0].day_name === 'A1', ss);
         await sleep(300); const n1 = posts(); ok('una sola vez', n1 === 1, n1);
         ok('queda a la vista el día siguiente de esa rutina', await t.eval(`${ROUTINES};planAt(state.activeRoutinePlanIdx).coach&&state.activeRoutineIdx%2`) === 1, await t.eval('[state.activeRoutinePlanIdx,state.activeRoutineIdx]'));
         // Ya le había llegado: al recuperarlo no se manda de nuevo
-        await t.until(`(${KEPT}).every(r=>!r.coach)`, 2000); await crash(t, some); await t.until(`state.sessions.length===${n0 + 1}`); await sleep(1500);
+        await t.until(`(${KEPT}).every(r=>!r.coach)`); await crash(t, some); await t.until(`state.sessions.length===${n0 + 1}`); await sleep(1500);
         ok('si ya le había llegado, no se manda otra vez', posts() === n1 && (await read(t, 'bm-sessions')).length === n0 + 1, posts());
         // Un segundo entreno del día, aparte: va el día completo
         await t.eval(ROUTINES); await t.eval(fill(3, '60', '10')); const two = await t.eval(SNAP); net.on = false; await t.eval('finishRoutineSession()'); await t.eval(press('session_merge_no')); await ended(t, 2); await sleep(200); net.on = true;
-        await crash(t, two); await t.until(`state.sessions.length===${n0 + 2}`); for (const end = Date.now() + 6000; Date.now() < end && posts() === n1; await sleep(50)); await sleep(500); ss = await his();
+        await crash(t, two); await t.until(`state.sessions.length===${n0 + 2}`); for (const end = Date.now() + PATIENCE; Date.now() < end && posts() === n1; await sleep(50)); await sleep(500); ss = await his();
         ok('dos en el mismo día: un envío, con los dos', posts() === n1 + 1 && ss.length === 1 && ss[0].exercises.reduce((n, e) => n + e.sets.length, 0) === 9 && ss[0].day_name === 'A1 + A2', [posts() - n1, ss]);
         // El coach le cerró el acceso: no se insiste cada vez que se abre
         await t.eval(ROUTINES); await t.eval(fill(2, '50', '5')); const three = await t.eval(SNAP), n2 = posts(); no = { status: 403, body: { error: 'Tu acceso a esta rutina terminó', closed: true } };
-        await t.eval('finishRoutineSession()'); await t.eval(press('session_merge_no')); for (const end = Date.now() + 6000; Date.now() < end && posts() === n2; await sleep(50)); await t.until(`(${KEPT}).every(r=>!r.coach)`, 2000);
+        await t.eval('finishRoutineSession()'); await t.eval(press('session_merge_no')); for (const end = Date.now() + PATIENCE; Date.now() < end && posts() === n2; await sleep(50)); await t.until(`(${KEPT}).every(r=>!r.coach)`);
         await crash(t, three); await t.until(`state.sessions.length===${n0 + 3}`); await sleep(1500); ok('si el coach cerró el acceso, no se insiste', posts() === n2 + 1 && (await read(t, 'bm-sessions')).length === n0 + 3, [posts() - n2, (await read(t, 'bm-sessions')).length - n0]);
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),
@@ -382,12 +382,12 @@ await Promise.all([
         await t.eval(ROUTINES); await t.eval(fill(4)); const some = await t.eval(SNAP); await t.eval('finishRoutineSession()'); await ended(t);
         const { identifier } = await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: SLOW });
         await crash(t, some); await t.eval(ROUTINES); await t.eval(fill(5, '77', '7')); ok('mientras tanto se puede anotar', await t.eval(LIVE) === again(5, '77x7'), await t.eval(LIVE));
-        await t.until(`state.sessions.length===${n0 + 1}`, 6000);
+        await t.until(`state.sessions.length===${n0 + 1}`);
         ok('el terminado entra al historial', (await read(t, 'bm-sessions')).length === n0 + 1 && setsOf((await read(t, 'bm-sessions'))[0]) === 4);
         ok('y lo anotado sigue en curso, aparte', await t.eval(LIVE) === again(5, '77x7') && await t.eval(ON_SCREEN) === 5 && (await read(t, 'bm-routine-draft') || {}).sid === await t.eval('state.routineSession.sid'), await t.eval(LIVE));
         // Con la escritura atrasada: anotar, terminar y corregir, todo antes de que abra
         await t.go(); await t.eval(ROUTINES); await t.eval(fill(6, '77', '7')); await t.eval('finishRoutineSession()'); await t.eval(press('session_merge_no')); await t.eval(`closeShareModal();state.sessions[0].exercises[0].sets[0].kg=91;saveSessions()`);
-        await t.until(`(${KEPT}).some(r=>r.done&&r.s&&r.s.exercises.reduce((n,e)=>n+e.sets.length,0)===6)`, 9000); await sleep(100); await t.cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+        for (const end = Date.now() + PATIENCE; Date.now() < end && !(await t.eval(KEPT)).some((r) => r.done && r.s && setsOf(r.s) === 6 && r.s.exercises[0].sets[0].kg === 91);); await t.cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
         await crash(t, some); await t.until(`state.sessions.length===${n0 + 2}`);
         ok('lo corregido enseguida también queda en la copia', (await read(t, 'bm-sessions')).length === n0 + 2 && (await read(t, 'bm-sessions'))[0].exercises[0].sets[0].kg === 91 && await t.eval(LIVE) === '', [(await read(t, 'bm-sessions')).length, (await read(t, 'bm-sessions'))[0].exercises[0].sets[0].kg, await t.eval(LIVE)]);
         ok('sin errores en la página', t.errors.length === 0, t.errors);
@@ -416,11 +416,11 @@ await Promise.all([
         for (const [what, source] of Object.entries(broken)) {
             const p = await b.phone({ env: makeEnv() }), t = await p.tab(); await visible(t); await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source });
             await t.go(); await t.eval(seed(2)); await t.go(); await t.eval(ROUTINES); await t.eval(fill(4)); await t.eval(free(100, 5)); await t.go();
-            const live = await t.eval(LIVE) === again(4, '80x8') && await t.eval(LIST) === 'Sentadilla:100' && await t.until(`document.body.innerText.includes(t('draft_title'))`, 4000);
+            const live = await t.eval(LIVE) === again(4, '80x8') && await t.eval(LIST) === 'Sentadilla:100' && await t.until(`document.body.innerText.includes(t('draft_title'))`);
             await t.eval(press('draft_save')); await t.eval(ROUTINES); await t.eval('finishRoutineSession()'); await t.eval(press('session_merge_no'));
             const saved = (await read(t, 'bm-sessions')).length === 4 && await t.eval(LIVE) === '';
             await askReset(t);
-            ok(what + ': sigue lo que estaba en curso, guarda y resetea', live && saved && await t.until(`typeof state!=='undefined'&&!state.user`, 6000) && t.errors.length === 0, [live, saved, t.errors]);
+            ok(what + ': sigue lo que estaba en curso, guarda y resetea', live && saved && await t.until(`typeof state!=='undefined'&&!state.user`) && t.errors.length === 0, [live, saved, t.errors]);
             ok(what + ': y si no sabe si borró las fotos, lo dice', await t.until(`/menos tus fotos/.test((document.querySelector('.fv-modal')||{}).innerText||'')`), await t.text('body'));
             await t.close();
         }

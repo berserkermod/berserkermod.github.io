@@ -1,5 +1,5 @@
 // Que los números queden como se escribieron (auditoría dic 2026: A-13, A-14, A-6, A-7 y A-12) y el nombre del plan (A-24).
-import { browser, call, makeCoach, makeEnv, ready, seed, sleep, suite } from './banco.mjs';
+import { browser, call, makeCoach, makeEnv, PATIENCE, ready, seed, sleep, suite } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -160,7 +160,7 @@ await Promise.all([
         // Copia hecha con una versión anterior: no trae la marca
         const restore = async (data) => {
             t.eval(`window.__antes=1;applyBackup(parseBackup(${JSON.stringify({ app: 'BERSERKERMOD', schema: 1, data })}))`).catch(() => { });   // la app se recarga sola: esa consulta puede no volver
-            await t.until(`!window.__antes&&document.readyState==='complete'&&typeof state!=='undefined'&&!!state.user`, 8000); await sleep(100);
+            await t.until(`!window.__antes&&document.readyState==='complete'&&typeof state!=='undefined'&&!!state.user`); await sleep(100);
         };
         const user = await t.eval(`localStorage.getItem('bm-user')`), old = { 'bm-user': user, 'bm-sessions': JSON.stringify(BAD), 'bm-lang': 'es' };
         await restore(old);
@@ -293,16 +293,16 @@ await Promise.all([
         // Escribe de a una tecla, como en el teléfono: el campo se limpia mientras se escribe
         const type = (sel, text) => t.eval(`(()=>{const i=[...document.querySelectorAll(${JSON.stringify(sel)})].find(x=>x.getClientRects().length),V=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');V.set.call(i,'');for(const ch of ${JSON.stringify(text)}){V.set.call(i,V.get.call(i)+ch);i.dispatchEvent(new Event('input',{bubbles:true}))}return V.get.call(i)})()`);
         const sheet = () => t.text('.rup-sheet'), AMOUNT = '.rup-sheet input', routine = () => t.eval(`(await apiGetRoutine('${id}')).routine`);
-        const closed = () => t.until(`!document.querySelector('.rup-overlay')`, 9000);
+        const closed = () => t.until(`!document.querySelector('.rup-overlay')`);
         await t.eval(`switchTab('routines');await openStudentDetail('${id}')`);
-        const save = async (text) => { await t.eval(`window.__saved=0;openBillingSheet(null,async body=>{await api('PUT','/api/routines/${id}',body);window.__saved=1})`); await type(AMOUNT, text); const seen = await sheet(); await t.tap('Guardar', '.rup-sheet button'); await t.until('window.__saved', 9000); return { seen, amount: ((await routine()).billing || {}).amount }; };
+        const save = async (text) => { await t.eval(`window.__saved=0;openBillingSheet(null,async body=>{await api('PUT','/api/routines/${id}',body);window.__saved=1})`); await type(AMOUNT, text); const seen = await sheet(); await t.tap('Guardar', '.rup-sheet button'); await t.until('window.__saved'); return { seen, amount: ((await routine()).billing || {}).amount }; };
         const got = {}; for (const x of ['15.000', '15000', '15.000,50', '7.500']) got[x] = await save(x);
         ok('cobro: "15.000", "15000", "15.000,50" y "7.500"', got['15.000'].amount === 15000 && got['15000'].amount === 15000 && got['15.000,50'].amount === 15000.5 && got['7.500'].amount === 7500, got);
         ok('y antes de guardar muestra cómo quedó leído', got['15.000'].seen.includes('Se va a guardar $15.000 ') && got['15.000,50'].seen.includes('$15.000,50 ') && got['7.500'].seen.includes('$7.500 '), got);
         await save('15.000,50'); await t.eval(`await openStudentDetail('${id}')`); await t.eval(`[...document.querySelectorAll('#view-routines .card')].find(c=>c.querySelector('a[href*="wa.me"]')&&c.textContent.includes('💵')).querySelectorAll('button')[1].click()`); await sleep(60);
         ok('al editar aparece el mismo importe', (await sheet()).includes('$15.000,50 '), await sheet());
         p.log.length = 0; await t.tap('Guardar', '.rup-sheet button');
-        for (let i = 0; i < 300 && !p.log.includes('GET /api/routines/' + id); i++) await sleep(30);   // vuelve a pedir la ficha recién cuando guardó
+        for (const end = Date.now() + PATIENCE; Date.now() < end && !p.log.includes('GET /api/routines/' + id);) await sleep(30);   // vuelve a pedir la ficha recién cuando guardó
         ok('y guardar sin tocarlo no lo cambia', p.log[0] === 'PUT /api/routines/' + id && (await routine()).billing.amount === 15000.5, (await routine()).billing);
         // Meta de calorías que pone el coach
         await t.eval(`openTargetsSheet({id:'${id}'},[])`); await type('.rup-sheet input', '1.800');
@@ -348,7 +348,7 @@ await Promise.all([
         ok('al recargar sigue todo en su tarjeta', await shown() === full, await shown());
         const flat = await t.eval(`JSON.parse(localStorage.getItem('bm-routine-draft')).exercises['Press de banca'].map(s=>s.kg+'x'+s.reps).join(' ')`);
         ok('el borrador guarda una sola lista, como la lee la versión anterior', flat === '70x5 70x5 70x5 50x12 50x12', flat);
-        await t.eval(`finishRoutineSession()`); await t.until('!coachOutbox().length', 9000);
+        await t.eval(`finishRoutineSession()`); await t.until('!coachOutbox().length');
         const saved = (await t.eval(SESSIONS))[0];
         ok('en el historial va una sola vez, con todas las series en orden', saved.exercises.length === 1 && saved.exercises[0].exercise === 'Press de banca' && saved.exercises[0].sets.map((x) => x.kg + 'x' + x.reps).join(' ') === flat, saved);
         const cardio = await t.eval(`state.cardioSessions.map(c=>c.customName+' '+c.duration/60).sort().join(' | ')`);
@@ -365,7 +365,7 @@ await Promise.all([
         ok('y el ✓ de la segunda carga su peso, no el de la primera', (await cards(t))[3] === 'Press de banca: 52,5x12 x' && (await cards(t))[1] === 'Press de banca: x x x', await cards(t));
         // Con una serie salteada en la primera, las demás no se corren de tarjeta
         await writeCard(t, 1, [[72.5, 5], ['', ''], [72.5, 5]]); await writeCard(t, 3, [[52.5, 12], [52.5, 12]]);
-        await t.eval(`stopRestTimer();finishRoutineSession()`); await t.until('!coachOutbox().length', 9000);
+        await t.eval(`stopRestTimer();finishRoutineSession()`); await t.until('!coachOutbox().length');
         const two = await t.eval(`[0,1].map(k=>getPrevSets('Press de banca',null,cardHistory('Press de banca',k)).map(s=>s.kg+'x'+s.reps).join(' '))`);
         ok('una serie salteada no corre las demás de tarjeta', two.join(' | ') === '72.5x5 72.5x5 | 52.5x12 52.5x12', two);
         ok('sin errores en la página', t.errors.length === 0, t.errors);

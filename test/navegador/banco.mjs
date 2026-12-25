@@ -18,6 +18,9 @@ const SITE = 'https://berserkermod.github.io';
 export const APP = SITE + '/BERSERKERMOD.html';
 export const API = 'https://berserkermod-api.berserkermod.workers.dev';
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Cuánto se espera a que algo pase antes de darlo por fallado. Largo a propósito: si pasa, no demora nada, y con la PC muy
+// cargada todo tarda. BM_ESPERA=2500 lo acorta, para correr las pruebas contra una versión sin el arreglo.
+export const PATIENCE = Number(process.env.BM_ESPERA) || 60000;
 
 // ── Worker en memoria ──
 export function makeEnv(extra = {}) {
@@ -158,12 +161,15 @@ export async function browser({ lang = 'es-AR' } = {}) {
             };
             // Espera a que la expresión dé verdadero (hasta ms). Devuelve si pasó. Si la página se recarga
             // justo en ese momento, Chrome no contesta nunca esa consulta: se abandona y se pregunta de nuevo.
-            t.until = async (expression, ms = 10000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(40)) if (await Promise.race([t.eval(expression).catch(() => false), sleep(2000)])) return true; return false; };
+            t.until = async (expression, ms = PATIENCE) => {
+                for (const end = Date.now() + ms; Date.now() < end; await sleep(40)) if (await Promise.race([t.eval(expression).catch(() => false), sleep(2000)])) return true;
+                console.log(`    (no pasó en ${ms / 1000} s: ${expression.slice(0, 100)})`); return false;
+            };
             t.go = async (url = APP) => {
                 const load = new Promise((r) => c.on('Page.loadEventFired', r, sessionId));
                 await s('Page.navigate', { url }); await Promise.race([load, sleep(60000)]);
                 // Con la PC cargada puede tardar: si no llega, se dice. Seguir con la app a medio cargar daba fallas al azar
-                if (!await t.until(`typeof state !== 'undefined' && document.readyState === 'complete'`, 30000)) throw new Error('la página no terminó de cargar: ' + url);
+                if (!await t.until(`typeof state !== 'undefined' && document.readyState === 'complete'`, 60000)) throw new Error('la página no terminó de cargar: ' + url);
                 await sleep(250);
             };
             t.shot = async (file) => fs.writeFileSync(file, Buffer.from((await s('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
@@ -226,9 +232,18 @@ export async function askReset(t, yes = true) {
     await t.eval(`switchTab('profile');[...document.querySelectorAll('#view-profile button')].filter(x=>x.textContent.trim()===t('prof_reset')).pop().click()`);
     await t.until(`!!${ok}`); if (yes) await t.eval(`${ok}.click()`);
 }
+// Cierra la app: la pestaña pasa a otra página del sitio. Si la app se recarga sola justo entonces, Chrome descarta el
+// pedido y la pestaña no sale: se insiste
+export async function away(t) {
+    for (const end = Date.now() + 60000; Date.now() < end;) {
+        await t.cdp('Page.navigate', { url: APP.replace(/[^/]*$/, 'sw.js') });
+        for (const soon = Date.now() + 3000; Date.now() < soon; await sleep(40)) if (await Promise.race([t.eval(`location.pathname.endsWith('sw.js')`).catch(() => false), sleep(1000)])) return;
+    }
+    throw new Error('la pestaña no salió de la app');
+}
 export async function crash(tabs, snap) {
     const l = [].concat(tabs), sorted = (s) => JSON.stringify(Object.entries(JSON.parse(s)).sort());
-    for (const t of l) { await t.cdp('Page.navigate', { url: APP.replace(/[^/]*$/, 'sw.js') }); await t.until(`location.pathname.endsWith('sw.js')`); }
+    for (const t of l) await away(t);
     await l[0].eval(`(()=>{localStorage.clear();Object.entries(JSON.parse(${JSON.stringify(snap)})).forEach(([k,v])=>localStorage.setItem(k,v))})()`);
     for (const t of l) await t.until(`JSON.stringify(Object.entries(Object.assign({},localStorage)).sort())===${JSON.stringify(sorted(snap))}`);
     await Promise.all(l.map((t) => t.go()));

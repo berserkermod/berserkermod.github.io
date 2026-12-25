@@ -1,6 +1,6 @@
 // Copias de seguridad, reseteo y fotos propias (auditoría dic 2026, A-9, A-10 y A-11): que reemplazar los datos sea todo o
 // nada, aunque no entre o Chrome se cierre a la mitad, y que ninguna copia tape a otra sin preguntar.
-import { APP, askReset, browser, crash, KEPT, makeDrive, makeEnv, putKept, ready, seed, sleep, SNAP, suite, visible, license } from './banco.mjs';
+import { APP, askReset, away, browser, crash, KEPT, makeDrive, makeEnv, PATIENCE, putKept, ready, seed, sleep, SNAP, suite, visible, license } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -30,28 +30,28 @@ async function phone(n = 2, opts = {}) {
     return { p, t, copy };
 }
 const EMPTY_KEPT = `await new Promise((ok)=>{const r=indexedDB.deleteDatabase('bm-drafts');r.onsuccess=r.onerror=r.onblocked=()=>ok()})`;
-const away = async (t) => { await t.cdp('Page.navigate', { url: APP.replace(/[^/]*$/, 'sw.js') }); await t.until(`location.pathname.endsWith('sw.js')`); };
 
 // ── El corte en cada paso ──
-// La app muere después de n escrituras (cuentan las de localStorage y las de IndexedDB): las que siguen no llegan
+// La app muere después de n escrituras (cuentan las de localStorage y las de IndexedDB): las que siguen no llegan. No
+// cuenta lo que anota el módulo de salud, que se carga solo unos segundos después de abrir
 // again: el segundo corte, al volver a abrir. Cuántas quedan va en una cookie, que sigue aunque la app se recargue sola
-const DIE = (n, again) => `${again ? 'if(/quedan=/.test(document.cookie))' : ''}{let left=${n},all=0,over=false;const dead=()=>{if(!${!!again})return left--<=0;const x=/quedan=(-?\\d+)/.exec(document.cookie);if(over||!x)return over=true;document.cookie='quedan='+(x[1]-1)+';path=/';return over=x[1]<=0},cut=(P,f,mine)=>{const o=P[f];P[f]=function(){if(mine(this)){sessionStorage.setItem('ops',++all);if(dead())throw new Error('cortado')}return o.apply(this,arguments)}};
-    for(const f of ['setItem','removeItem','clear'])cut(Storage.prototype,f,(x)=>x===localStorage);for(const f of ['put','delete','clear'])cut(IDBObjectStore.prototype,f,()=>true);if(window.__push)cut(__push,'unsubscribe',()=>true)}`;
+const DIE = (n, again) => `${again ? 'if(/quedan=/.test(document.cookie))' : ''}{let left=${n},all=0,over=false;const dead=()=>{if(!${!!again})return left--<=0;const x=/quedan=(-?\\d+)/.exec(document.cookie);if(over||!x)return over=true;document.cookie='quedan='+(x[1]-1)+';path=/';return over=x[1]<=0},cut=(P,f,mine)=>{const o=P[f];P[f]=function(k){if(mine(this,k)){sessionStorage.setItem('ops',++all);if(dead())throw new Error('cortado')}return o.apply(this,arguments)}};
+    for(const f of ['setItem','removeItem','clear'])cut(Storage.prototype,f,(x,k)=>x===localStorage&&!/^bm-health/.test(k));for(const f of ['put','delete','clear'])cut(IDBObjectStore.prototype,f,()=>true);if(window.__push)cut(__push,'unsubscribe',()=>true)}`;
 // Anota cada escritura de localStorage (en window.name, que sigue al recargar), para armar cómo estaba el disco después de cada una
 const LOG = `{const l=[];for(const f of ['setItem','removeItem']){const o=Storage.prototype[f];Storage.prototype[f]=function(k,v){const r=o.apply(this,arguments);if(this===localStorage){l.push([k,f==='setItem'?String(v):null]);window.name=JSON.stringify(l)}return r}}}`;
 const applied = (snap, log) => { const o = JSON.parse(snap); log.forEach(([k, v]) => { if (v === null) delete o[k]; else o[k] = v; }); return JSON.stringify(o); };
 const NONE = { set: '0', get: `''`, '': '', from: '', to: '' };   // lo que se mira además de localStorage: cómo se prepara, cómo se lee, y qué tiene que dar antes y después
 const look = (t, rest) => t.eval(`document.readyState==='complete'&&typeof state!=='undefined'?[${DATA},${rest.get}]:null`);
-const PATIENCE = Number(process.env.BM_ESPERA) || 12000;   // contra una versión sin el arreglo, espera menos: BM_ESPERA=2500
 // Espera a que haya quedado como tiene que quedar, y que no cambie después. Devuelve '' o qué quedó distinto
 const settled = async (t, want, rest = NONE, side = '') => {
-    let bad = ['sin abrir'], same = 0;   // dos veces seguidas: entre una recarga y otra puede coincidir de casualidad
-    for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(bad.length ? 40 : 200)) {
+    let bad = ['sin abrir'], same = 0; const from = Date.now();   // dos veces seguidas: entre una recarga y otra puede coincidir de casualidad
+    for (const end = from + PATIENCE; Date.now() < end; await sleep(bad.length ? 40 : 200)) {
         const now = await Promise.race([look(t, rest).catch(() => null), sleep(1500)]);
         if (!now) { same = 0; continue; }
         bad = diff(now[0], want).concat(now[1] === rest[side] ? [] : now[1]);
         if (bad.length) same = 0; else if (++same > 1) break;
     }
+    if (Date.now() - from > 12000) console.log(`    (tardó ${Math.round((Date.now() - from) / 1000)} s en quedar)`);
     return bad.join();
 };
 // act: lo que se hace (una expresión) · from y to: cómo tiene que quedar. first: hasta qué paso queda lo de antes
@@ -66,7 +66,7 @@ async function everyStep(ok, { tabs, act, before, from, to, first = 1, rest = NO
     }
     for (const t of tabs) { const x = await settled(t, to, rest, 'to'); if (x) bad.push('entero: ' + x); }
     ok(`sin cortes queda todo lo nuevo (${total} escrituras)`, !bad.length && total > 5, bad); bad.length = 0;
-    for (let n = 0; n <= total; n++) {
+    for (let n = 0; n <= total && bad.length < 6; n++) {
         await start(); await run(n); await a.until(`typeof __run==='undefined'||__run===2`);
         const side = n <= first ? 'from' : 'to', want = n <= first ? from : to;
         if (both) { await away(a); const x = await settled(z, want, rest, side); if (x) bad.push(`paso ${n}, la otra: ${x}`); }
@@ -78,7 +78,7 @@ async function everyStep(ok, { tabs, act, before, from, to, first = 1, rest = NO
     if (!both) {
         const CUT = `/quedan=-/.test(document.cookie)`, n = Math.ceil(total / 2); let cuts = 0;
         await a.cdp('Page.addScriptToEvaluateOnNewDocument', { source: DIE(0, true) });
-        for (let m = 0; m < 99; m++) {
+        for (let m = 0; m < 99 && bad.length < 6; m++) {
             await start(); await run(n); await a.until(`typeof __run==='undefined'||__run===2`); await away(a); await cookie(a, 'quedan', m); await a.cdp('Page.navigate', { url: APP });
             await a.until(`${CUT}||typeof state!=='undefined'&&(x=>x.loadEventEnd>0&&performance.now()-x.loadEventEnd>1000)(performance.getEntriesByType('navigation')[0])`);
             await away(a); const cut = await a.eval(CUT); await a.eval(`document.cookie='quedan=;max-age=0;path=/'`); if (!cut) break;
@@ -89,7 +89,7 @@ async function everyStep(ok, { tabs, act, before, from, to, first = 1, rest = NO
     // El disco viene atrasado: IndexedDB tiene todo, y localStorage llegó hasta la escritura n
     await start(); await a.eval(`window.name='[]';${LOG};window.__run=1;setTimeout(()=>{${act}},0)`); await a.until(`typeof __run==='undefined'&&document.readyState==='complete'`); await settled(a, to, rest, 'to');
     const log = await a.eval(`JSON.parse(window.name)`);
-    for (let n = 0; n < log.length; n++) { await crash(tabs, applied(before, log.slice(0, n))); for (const t of tabs) { const x = await settled(t, to, rest, 'to'); if (x) bad.push(`escritura ${n}: ${x}`); } }
+    for (let n = 0; n < log.length && bad.length < 6; n++) { await crash(tabs, applied(before, log.slice(0, n))); for (const t of tabs) { const x = await settled(t, to, rest, 'to'); if (x) bad.push(`escritura ${n}: ${x}`); } }
     ok(`si el disco venía atrasado, queda todo lo nuevo (${log.length} casos)`, !bad.length && log.length > 5, bad.slice(0, 6));
 }
 
@@ -142,15 +142,15 @@ await Promise.all([
     group('Fotos y medidas: sin Premium se ven, se bajan y se borran todas las propias', async (ok) => {
         const { t } = await ready(b, { env: makeEnv() }, 2); await visible(t); await stats(t);
         ok('sin ninguna, la invitación de siempre', await t.until(`${THUMBS}===0&&!document.querySelector('.ms-cell')&&document.getElementById('view-stats').innerText.includes(t('pg_teaser'))`));
-        await t.eval(putPhotos(23)); await t.eval(MEASURED); await t.eval(CATCH); await stats(t); await t.until(`${THUMBS}===9`, 3000);
+        await t.eval(putPhotos(23)); await t.eval(MEASURED); await t.eval(CATCH); await stats(t); await t.until(`${THUMBS}===9`);
         ok('con fotos de antes, se ven sin Premium', await t.eval(`!isPremium()&&${THUMBS}===9`), await t.eval(THUMBS));
-        await t.tap('Ver todas (23)').catch(() => { }); await t.until(`${THUMBS}===23`, 3000); ok('y se llega a todas', await t.eval(THUMBS) === 23, await t.eval(THUMBS));
+        await t.tap('Ver todas (23)').catch(() => { }); await t.until(`${THUMBS}===23`); ok('y se llega a todas', await t.eval(THUMBS) === 23, await t.eval(THUMBS));
         await t.eval(`(document.querySelectorAll('#view-stats .pg-th')[4]||{click(){}}).click()`); await t.eval(press('pg_dl')); let f = await t.eval(FILE);
         ok('se baja la que se abrió', !!f && /^progreso-\d{4}-\d\d-\d\d\.jpg$/.test(f[0]) && f[1] === 'foto 5', f);
         // La más vieja: hay que elegirla en "Después"
-        await t.eval(`(document.querySelectorAll('.pg-pick')[1]||document.body).querySelector('button').click()`); await t.eval(press('pg_delete')); await t.until(`!!document.querySelector('.bm-confirm')`, 3000); const day = await t.eval(`localDateStr(new Date(Date.now()-23*6048e5)).split('-').reverse().join('/')`), asked = await t.text('.bm-confirm');
-        await t.eval(`(document.querySelector('.bm-confirm .btn-danger')||{click(){}}).click()`); await t.until(`${THUMBS}===22`, 3000); ok('se borra la que se eligió, después de decir cuál, y siguen todas a la vista', asked.includes(day) && await t.eval(THUMBS) === 22 && await t.eval(PHOTOS) === 22, [asked, day, await t.eval(THUMBS)]);
-        await t.tap('Descargar todas (22)').catch(() => { }); await t.until('__files.length>0', 3000); f = await t.eval(FILE);
+        await t.eval(`(document.querySelectorAll('.pg-pick')[1]||document.body).querySelector('button').click()`); await t.eval(press('pg_delete')); await t.until(`!!document.querySelector('.bm-confirm')`); const day = await t.eval(`localDateStr(new Date(Date.now()-23*6048e5)).split('-').reverse().join('/')`), asked = await t.text('.bm-confirm');
+        await t.eval(`(document.querySelector('.bm-confirm .btn-danger')||{click(){}}).click()`); await t.until(`${THUMBS}===22`); ok('se borra la que se eligió, después de decir cuál, y siguen todas a la vista', asked.includes(day) && await t.eval(THUMBS) === 22 && await t.eval(PHOTOS) === 22, [asked, day, await t.eval(THUMBS)]);
+        await t.tap('Descargar todas (22)').catch(() => { }); await t.until('__files.length>0'); f = await t.eval(FILE);
         ok('se bajan todas juntas', !!f && /^berserkermod-fotos-.*\.zip$/.test(f[0]) && f[1].startsWith('PK') && [1, 2, 22].every((i) => f[1].includes('foto ' + i)) && !f[1].includes('foto 23') && f[1].split('progreso-').length === 45, f && [f[0], f[1].length]);
         await upsell(t); await t.eval(`[...document.querySelectorAll('#view-stats button')].filter(x=>x.textContent.trim()===t('pg_add')).forEach(x=>x.click())`); ok('agregar una pide Premium', await upsell(t) && await t.eval(`!document.querySelector('body>input[type=file]')`));
         // Medidas
@@ -161,7 +161,7 @@ await Promise.all([
         await t.eval(press('ms_dl')); f = await t.eval(FILE); ok('se bajan en una planilla', !!f && /medidas.*\.csv$/.test(f[0]) && f[1].replace('\uFEFF', '') === 'Fecha;Cintura (cm);Cadera (cm);Pecho (cm);Brazo (cm);Muslo (cm)\r\n2025-10-01;90;;;35;\r\n2025-11-01;88,5;;;;\r\n2025-12-01;86;;;36;', f);
         await t.eval(`(document.querySelectorAll('.ms-row button')[1]||{click(){}}).click()`); const left = (await read(t, 'bm-measures')).map((x) => x.date); await t.eval(press('undo_btn'));
         ok('se borra una fecha, y "Deshacer" la trae', left.join() === '2025-10-01,2025-12-01' && (await read(t, 'bm-measures')).map((x) => x.date + x.waist).join() === '2025-10-0190,2025-11-0188.5,2025-12-0186', [left, await read(t, 'bm-measures')]);
-        await t.eval(`state.sessions=[];saveSessions()`); await stats(t); await t.until(`${THUMBS}===9`, 3000); ok('aunque no quede ningún entreno en el historial', await t.eval(`${THUMBS}===9&&document.querySelectorAll('.ms-cell').length===2`), await t.eval(THUMBS));
+        await t.eval(`state.sessions=[];saveSessions()`); await stats(t); await t.until(`${THUMBS}===9`); ok('aunque no quede ningún entreno en el historial', await t.eval(`${THUMBS}===9&&document.querySelectorAll('.ms-cell').length===2`), await t.eval(THUMBS));
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),
 
@@ -178,10 +178,10 @@ await Promise.all([
         ok('se agrega una foto', /Foto guardada/.test(await add()) && await t.eval(PHOTOS) === 1);
         const said = await add(true); ok('si a último momento no entró, no dice que sí', !/Foto guardada/.test(said) && await t.eval(PHOTOS) === 1, [said, await t.eval(PHOTOS)]);
         await t.eval(`(()=>{const i=document.querySelector('.ms-inp');i.value='85,5';i.dispatchEvent(new Event('input'))})()`); await t.eval(press('ms_save')); ok('y medidas', (await read(t, 'bm-measures') || []).map((x) => x.waist).join() === '85.5', await read(t, 'bm-measures'));
-        await license(t, { product: 'premium', trial: true, exp: Date.now() - 1000 }); await stats(t); await t.until(`${THUMBS}===1`, 3000);
+        await license(t, { product: 'premium', trial: true, exp: Date.now() - 1000 }); await stats(t); await t.until(`${THUMBS}===1`);
         ok('cuando se termina, siguen a la vista', await t.eval(`!isPremium()&&${THUMBS}===1&&document.querySelector('.ms-val').textContent==='85,5'`), await t.eval(THUMBS));
-        await t.eval(`(document.querySelector('.pg-th')||{click(){}}).click()`); await t.eval(press('pg_delete')); await t.until(`!!document.querySelector('.bm-confirm')`, 3000); await t.eval(`(document.querySelector('.bm-confirm .btn-danger')||{click(){}}).click()`);
-        ok('y al borrar la última vuelve la invitación', await t.until(`document.getElementById('view-stats').innerText.includes(t('pg_teaser'))`, 3000) && await t.eval(PHOTOS) === 0);
+        await t.eval(`(document.querySelector('.pg-th')||{click(){}}).click()`); await t.eval(press('pg_delete')); await t.until(`!!document.querySelector('.bm-confirm')`); await t.eval(`(document.querySelector('.bm-confirm .btn-danger')||{click(){}}).click()`);
+        ok('y al borrar la última vuelve la invitación', await t.until(`document.getElementById('view-stats').innerText.includes(t('pg_teaser'))`) && await t.eval(PHOTOS) === 0);
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),
 
@@ -250,7 +250,7 @@ await Promise.all([
         ok('que las fotos no van en la copia', /fotos no entran en la copia/i.test(text), text); ok('que hay un entreno en curso', /entreno en curso/.test(text), text);
         ok('que se va el Premium, con el código para volver a activarlo', /Premium/.test(text) && text.includes('BMOD-ABCD-1234'), text);
         ok('y qué no se borra: la copia de Drive y lo que ya tiene el coach', /No se borran tu copia de Google Drive.*tu coach/s.test(text), text);
-        await t.eval(`window.__copy=null;URL.createObjectURL=(x)=>{__copy=x;return 'blob:prueba'}`); await t.tap('Descargar una copia'); await t.until('!!__copy', 2000);
+        await t.eval(`window.__copy=null;URL.createObjectURL=(x)=>{__copy=x;return 'blob:prueba'}`); await t.tap('Descargar una copia'); await t.until('!!__copy');
         const j = await t.eval(`__copy?JSON.parse(await __copy.text()):null`); ok('la copia lleva todo, con el entreno en curso como terminado, y el código', !!j && JSON.parse(j.data['bm-sessions']).length === 4 && !!j.data['bm-food'] && j.license.code === 'BMOD-ABCD-1234', j && Object.keys(j.data));
         await shut(); ok('"Cancelar" no cambia nada', diff(before, await t.eval(DATA)).length === 0 && await t.eval(REST.get) === rest && !(await sheet(t)), diff(before, await t.eval(DATA)));
         await license(t, { product: 'premium', trial: true, exp: Date.now() + 864e5 }); text = await told(); ok('con la prueba gratis, que se termina', /Se termina tu prueba gratis de Premium/.test(text) && !/código/.test(text), text); await shut();
@@ -295,7 +295,7 @@ await Promise.all([
         await t.eval(`swapDone=wipeRest=()=>Promise.reject(new Error('cortado'));window.__run=1;setTimeout(()=>{wipeAll().catch(()=>{}).then(()=>{window.__run=2})},0)`); await t.until(`typeof __run==='undefined'||__run===2`);
         ok('faltaban las fotos y los avisos', await t.eval(REST.get) === REST.from, await t.eval(REST.get));
         await t.go(); let x = await settled(t, {}, REST, 'to'); ok('al abrir se termina', x === '', x);
-        await t.until(`(${KEPT.replace(/^await /, 'await ')}).every((r)=>r.done)`, 3000); await crash(t, before); x = await settled(t, {}, REST, 'to');
+        await t.until(`(${KEPT.replace(/^await /, 'await ')}).every((r)=>r.done)`); await crash(t, before); x = await settled(t, {}, REST, 'to');
         ok('y si vuelve lo de antes, se borra otra vez: no queda sin las fotos', x === '', x);
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),

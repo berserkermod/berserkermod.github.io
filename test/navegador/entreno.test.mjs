@@ -1,6 +1,6 @@
 // Que un entrenamiento no se pierda ni se altere sin avisar (auditoría dic 2026: A-1, A-2, A-4, A-5)
 // y que al coach le llegue el día completo, una sola vez y solo lo entrenado con su rutina.
-import { browser, makeEnv, makeCoach, ready, call, seed, sleep, suite } from './banco.mjs';
+import { browser, makeEnv, makeCoach, PATIENCE, ready, call, seed, sleep, suite } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -23,7 +23,7 @@ const PLAN_B = [day('B1', ['Dominadas', 'Fondos']), day('B2', ['Hip thrust', 'Cu
 const posts = (p, token) => p.log.filter((x) => x === 'POST /api/shares/' + token + '/sessions').length;
 const link = (token) => `(async()=>{const s=await apiGetShareByToken('${token}');linkCoachRoutine(Object.assign({share_token:'${token}'},s.routine),true,s)})()`;
 // La cola del coach se vacía recién cuando el servidor confirmó el envío
-const sent = (t) => t.until(`!document.body.innerText.includes('${MERGE}') && !coachOutbox().length`, 8000);
+const sent = (t) => t.until(`!document.body.innerText.includes('${MERGE}') && !coachOutbox().length`);
 const coachDay = async (env, token) => ((await call(env, 'GET', '/api/shares/' + token)).body.sessions || []);
 
 // Dos coaches y un alumno con las dos rutinas, además de la propia
@@ -232,7 +232,7 @@ async function controlled() {
     // Espera a que lo que está saliendo llegue al servidor, suelta uno y espera la respuesta. Con dos a
     // la vez, el nuevo llega primero y el viejo último: es el peor caso.
     const free = async () => {
-        for (const end = Date.now() + 8000; Date.now() < end; await sleep(20)) {
+        for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(20)) {
             const [on, done] = await t.eval('[__on,__done]');
             if (on && waiting.length === on) { waiting.pop()(); return t.until('__done>' + done); }
         }
@@ -240,7 +240,7 @@ async function controlled() {
     };
     // Suelta todo hasta que no queda nada por salir
     const drain = async () => {
-        for (const end = Date.now() + 8000; Date.now() < end; await sleep(20)) {
+        for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(20)) {
             if (await t.eval('!__on&&!coachOutbox().length')) return true;
             if (await t.eval('__on')) await free();
         }
@@ -292,7 +292,7 @@ await Promise.all([
     group('Un envío colgado se corta a los 20 segundos y no traba a los demás', async (ok) => {
         const { env, t, token, gate, waiting } = await controlled();
         await t.eval(`saveCoachOutbox([3,2].map(n=>({token:'${token}',payload:{date:localDateStr(new Date(Date.now()-n*864e5)),day_name:'Hace '+n,exercises:[]}})));__resend()`);
-        for (const end = Date.now() + 4000; !waiting.length && Date.now() < end;) await sleep(20);
+        for (const end = Date.now() + PATIENCE; !waiting.length && Date.now() < end;) await sleep(20);
         ok('el envío tiene un límite de 20 segundos', await t.eval('__limits.length') === 1);
         gate.on = false; await t.eval(`(__limits.shift()||(()=>{}))()`); await t.until('coachOutbox().length===1');
         const names = async () => (await coachDay(env, token)).map((x) => x.day_name).join();
