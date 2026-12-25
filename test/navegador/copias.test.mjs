@@ -60,8 +60,9 @@ const finished = (l, sets) => l.some((r) => r.done && r.s && r.s.exercises.reduc
 // Con la app ya cerrada: ¿había empezado a reemplazar? Sí, si llegó a ponerse la marca (o, sin ningún perfil, el registro).
 // Entonces tiene que quedar todo lo nuevo; si no, todo lo de antes
 const began = (t) => t.eval(`await (async()=>{const m=JSON.parse(localStorage.getItem('bm-sync')||'{}');return !!(m.swap||m.ep)||!localStorage.getItem('bm-user')&&(${KEPT}).some((r)=>r.id==='swap')})()`);
-// act: lo que se hace (una expresión) · from y to: cómo tiene que quedar
-async function everyStep(ok, { tabs, act, before, from, to, rest = NONE }) {
+// act: lo que se hace (una expresión) · from y to: cómo tiene que quedar · bare: si IndexedDB no contesta a tiempo, sigue sin
+// el registro (los datos que llegan de Safari)
+async function everyStep(ok, { tabs, act, before, from, to, rest = NONE, bare }) {
     const [a, z] = tabs, both = tabs.length > 1, start = async () => { for (const t of tabs) await away(t); await a.eval(EMPTY_KEPT); await a.eval(rest.set); await crash(tabs, before); };
     // Empieza con la app cargada. Si justo se estaba abriendo de nuevo no hay quién lo haga: se dice, y se prepara otra vez
     const begin = async (code) => {
@@ -72,7 +73,16 @@ async function everyStep(ok, { tabs, act, before, from, to, rest = NONE }) {
         throw new Error('la app no terminó de abrir');
     };
     const run = (n) => begin(`sessionStorage.removeItem('ops');${DIE(n)};window.__run=1;setTimeout(async()=>{try{await ${act}}catch{}window.__run=2},0)`);
-    // Si IndexedDB no contesta a tiempo (la PC muy cargada), un reseteo termina al volver a abrir: esa vez no sirve para contar
+    // Un corte en la escritura n. Con la PC muy cargada IndexedDB puede no contestar a tiempo: restaurar no empieza, y lo que
+    // llega de Safari sigue sin el registro. Esa vez no sirve: se dice, y se prepara otra vez
+    const cutAt = async (n, must) => {
+        for (let i = 0; i < 5; i++) {
+            await start(); await run(n); await a.until(`typeof __run==='undefined'||__run===2`); await away(a);
+            if ((!must || await began(a)) && !(bare && await a.eval(`/"swap"/.test(localStorage.getItem('bm-sync'))&&!(${KEPT}).some((r)=>r.id==='swap')`))) return;
+            console.log('    (IndexedDB no contestó a tiempo)');
+        }
+    };
+    // Si IndexedDB no contesta a tiempo, un reseteo termina al volver a abrir: esa vez no sirve para contar
     let total = 0; const bad = [];
     for (let i = 0; i < 5 && total < 6; i++) {
         await start(); await run(1e6); await a.until(`typeof __run==='undefined'&&document.readyState==='complete'`);
@@ -82,7 +92,7 @@ async function everyStep(ok, { tabs, act, before, from, to, rest = NONE }) {
     ok(`sin cortes queda todo lo nuevo (${total} escrituras)`, !bad.length && total > 5, bad); bad.length = 0;
     const ends = { from: 0, to: 0 };
     for (let n = 0; n <= total && bad.length < 6; n++) {
-        await start(); await run(n); await a.until(`typeof __run==='undefined'||__run===2`); await away(a);
+        await cutAt(n);
         const side = await began(a) ? 'to' : 'from', want = side === 'to' ? to : from; ends[side]++;
         if (both) { const x = await settled(z, want, rest, side); if (x) bad.push(`paso ${n}, la otra: ${x}`); }
         await a.go(); const x = await settled(a, want, rest, side); if (x) bad.push(`paso ${n}: ${x}`);
@@ -103,14 +113,18 @@ async function everyStep(ok, { tabs, act, before, from, to, rest = NONE }) {
         };
         await a.cdp('Page.addScriptToEvaluateOnNewDocument', { source: DIE(0, true) });
         for (let m = 0; m < 99 && bad.length < 6; m++) {
-            await start(); await run(n); await a.until(`typeof __run==='undefined'||__run===2`); await away(a); await cookie(a, 'quedan', m); await a.cdp('Page.navigate', { url: APP }); await over();
+            await cutAt(n, true); await cookie(a, 'quedan', m); await a.cdp('Page.navigate', { url: APP }); await over();
             await away(a); const cut = await a.eval(CUT); await a.eval(`document.cookie='quedan=;max-age=0;path=/'`); if (!cut) break;
             cuts++; await a.go(); const x = await settled(a, to, rest, 'to'); if (x) bad.push(`paso ${n} y ${m}: ${x}`);
         }
         ok(`si se corta de nuevo mientras lo termina, también (${cuts} casos)`, !bad.length && cuts > 5, bad.slice(0, 6)); bad.length = 0;
     }
     // El disco viene atrasado: IndexedDB tiene todo, y localStorage llegó hasta la escritura n
-    await start(); await begin(`window.name='[]';${LOG};window.__run=1;setTimeout(()=>{${act}},0)`); await a.until(`typeof __run==='undefined'&&document.readyState==='complete'`); await settled(a, to, rest, 'to');
+    for (let i = 0; i < 5; i++) {
+        await start(); await begin(`window.name='[]';${LOG};window.__run=1;setTimeout(async()=>{if(await ${act})window.__run=3},0)`); await a.until(`typeof __run==='undefined'&&document.readyState==='complete'||window.__run===3`);
+        if (await a.eval(`typeof __run==='undefined'`)) break; console.log('    (IndexedDB no contestó a tiempo)');
+    }
+    await settled(a, to, rest, 'to');
     const log = await a.eval(`JSON.parse(window.name)`);
     for (let n = 0; n < log.length && bad.length < 6; n++) { await crash(tabs, applied(before, log.slice(0, n))); for (const t of tabs) { const x = await settled(t, to, rest, 'to'); if (x) bad.push(`escritura ${n}: ${x}`); } }
     ok(`si el disco venía atrasado, queda todo lo nuevo (${log.length} casos)`, !bad.length && log.length > 5, bad.slice(0, 6));
@@ -440,6 +454,23 @@ await Promise.all([
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),
 
+    group('Restaurar: si IndexedDB no contesta, no empieza', async (ok) => {
+        const { t, copy } = await phone(), was = await t.eval(DATA), act = `applyBackup(parseBackup(${JSON.stringify(copy)}))`;
+        // abrir: no abre nunca · escribir: escribe y no contesta (en las dos, los topes de la app más cortos) · no: no hay, como
+        // en algunas ventanas privadas
+        await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `{const o=IDBFactory.prototype.open,x=IDBDatabase.prototype.transaction,s=window.setTimeout,is=(m)=>document.cookie.includes('guarda='+m);if(is('abrir')||is('escribir'))window.setTimeout=(f,ms,...a)=>s(f,ms>=2000&&ms<=30000?ms/40:ms,...a);
+            IDBFactory.prototype.open=function(n){if(n==='bm-drafts'&&is('abrir'))return {};if(n==='bm-drafts'&&is('no'))throw new Error('no hay');return o.apply(this,arguments)};
+            IDBDatabase.prototype.transaction=function(l,mode){const r=x.apply(this,arguments);if(this.name==='bm-drafts'&&mode==='readwrite'&&is('escribir'))Object.defineProperty(r,'oncomplete',{set(){}});return r}}` });
+        for (const mode of ['abrir', 'escribir']) {
+            await cookie(t, 'guarda', mode); await t.go(); const said = await t.eval(`await ${act}||''`), now = await t.eval(DATA);
+            ok(`si no contesta al ${mode}, queda todo lo de antes, y lo dice`, said === await t.eval(`t('imp_fail')`) && !diff(was, now).length, [said, diff(was, now)]);
+        }
+        const left = await t.until(`!(${KEPT}).some((r)=>r.id==='swap')`); await cookie(t, 'guarda', ''); await t.go(); await sleep(1000);
+        ok('y al abrir de nuevo no queda nada pendiente', left && !diff(was, await t.eval(DATA)).length && !(await sheet(t)), await sheet(t));
+        await cookie(t, 'guarda', 'no'); await t.go(); await t.eval(`setTimeout(()=>{${act}},0)`); const x = await settled(t, copy.data); ok('donde no existe, se restaura igual', x === '', x);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
     group('Restaurar: la que lo hacía se cerró a la mitad y Chrome no le da el turno a la otra', async (ok) => {
         const { p, t, copy } = await phone(), z = await p.tab(); await visible(z);
         // A veces (medido en Chrome 159) la que espera en la fila no recibe el turno nunca, aunque ya no lo tenga nadie. Acá, siempre
@@ -488,7 +519,7 @@ await Promise.all([
     group('Los datos que llegan de Safari: también todo o nada', async (ok) => {
         const { p, t, copy } = await phone(); await t.eval('localStorage.clear()'); await t.eval(EMPTY_KEPT); await t.go(); void p;
         const put = { ...copy.data }; await t.until('!state.user');
-        await everyStep(ok, { tabs: [t], act: `applyTransfer(${JSON.stringify(copy)},'code')`, before: await t.eval(SNAP), from: await t.eval(DATA), to: put });
+        await everyStep(ok, { bare: true, tabs: [t], act: `applyTransfer(${JSON.stringify(copy)},'code')`, before: await t.eval(SNAP), from: await t.eval(DATA), to: put });
     })
 ]);
 

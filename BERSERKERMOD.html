@@ -3766,8 +3766,11 @@
             return swapTurn(async () => {
                 if (otherLife()) return 'fail';
                 const r = Object.assign({ id: 'swap', ep: Math.max(Date.now(), marks().ep + 1), put, stay }, wipe || { old: Object.assign({}, localStorage) });
-                const no = await soon(keptDb(), 2000) || await soon(keptTx('readwrite', (st) => st.put(r), 'strict'));
-                if (no === 'QuotaExceededError') return 'full';   // sin IndexedDB se hace igual
+                const off = await soon(keptDb(), wipe && 2000), no = off || await soon(keptTx('readwrite', (st) => st.put(r), 'strict'), wipe ? 8000 : 3e4);
+                if (no === 'QuotaExceededError') return 'full';
+                // No contesta: sin ese registro un corte dejaría una mezcla, así que no empieza. Para resetear no hace falta, y lo
+                // que llega de Safari sigue allá. Donde no hay IndexedDB se hace igual
+                if (no === 'slow' && !wipe && stay !== true) { if (!off) dropSwap().catch(() => { }); return 'fail'; }
                 if (!applySwap(r)) { await soon(dropSwap()); return 'full'; }
                 _kept.clear();
                 await soon(swapDone(r), no && 500);
