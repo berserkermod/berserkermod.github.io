@@ -322,7 +322,7 @@ await Promise.all([
         // Borrado
         await t.eval(`await ${del}`); await waits((l) => l.every((r) => !r.s)); await t.go(); await sleep(300); ok('borrado: al abrir no vuelve', (await sum()).join() === '', await sum());
         ok('y la copia ya no lo tiene', (await t.eval(KEPT)).every((r) => !r.s && !r.text), await t.eval(KEPT));
-        await crash(t, some); await sleep(400); ok('borrado y cortado: no vuelve ni al historial ni en curso', (await sum()).join() === '' && await t.eval(LIST) === '', [await sum(), await t.eval(LIST)]);
+        await crash(t, some); await t.until(`${LIST}===''`); ok('borrado y cortado: no vuelve ni al historial ni en curso', (await sum()).join() === '' && await t.eval(LIST) === '', [await sum(), await t.eval(LIST)]);
         // "Sumar" a otro del mismo día
         some = await t.eval(SNAP); await t.eval(free(60, 8)); const live = await t.eval(SNAP); await t.eval('finishSession();closeShareModal()'); const one = await t.eval(SNAP);
         await t.eval(free(70, 8)); await t.eval('finishSession()'); await t.eval(press('session_merge_yes')); await t.eval('closeShareModal()'); await waits((l) => l.filter((r) => r.s && r.s.exercises[0].sets.length === 2).length === 2); await t.go(); await sleep(300);
@@ -357,7 +357,7 @@ await Promise.all([
         const his = async () => ((await call(env, 'GET', '/api/shares/' + s.token)).body.sessions || []), posts = () => p.log.filter((x) => x === 'POST /api/shares/' + s.token + '/sessions').length;
         await t.eval(ROUTINES); await t.eval(fill(6)); const some = await t.eval(SNAP), n0 = (await read(t, 'bm-sessions')).length;
         // Sin señal: el envío estaba en la cola, que también se pierde
-        net.on = false; await t.eval('finishRoutineSession()'); await ended(t); await sleep(200); net.on = true; await crash(t, some); await t.until(`state.sessions.length===${n0 + 1}`);
+        net.on = false; await t.eval('finishRoutineSession()'); await ended(t); await t.eval('await _coachTurn;0'); net.on = true; await crash(t, some); await t.until(`state.sessions.length===${n0 + 1}`);
         for (const end = Date.now() + PATIENCE; Date.now() < end && !(await his()).length; await sleep(50));
         let ss = await his();
         ok('si no había salido, sale al abrir, con el día completo', ss.length === 1 && ss[0].exercises.map((e) => e.sets.length).join() === '3,3' && ss[0].day_name === 'A1', ss);
@@ -367,7 +367,7 @@ await Promise.all([
         await t.until(`(${KEPT}).every(r=>!r.coach)`); await crash(t, some); await t.until(`state.sessions.length===${n0 + 1}`); await sleep(1500);
         ok('si ya le había llegado, no se manda otra vez', posts() === n1 && (await read(t, 'bm-sessions')).length === n0 + 1, posts());
         // Un segundo entreno del día, aparte: va el día completo
-        await t.eval(ROUTINES); await t.eval(fill(3, '60', '10')); const two = await t.eval(SNAP); net.on = false; await t.eval('finishRoutineSession()'); await t.eval(press('session_merge_no')); await ended(t, 2); await sleep(200); net.on = true;
+        await t.eval(ROUTINES); await t.eval(fill(3, '60', '10')); const two = await t.eval(SNAP); net.on = false; await t.eval('finishRoutineSession()'); await t.eval(press('session_merge_no')); await ended(t, 2); await t.eval('await _coachTurn;0'); net.on = true;
         await crash(t, two); await t.until(`state.sessions.length===${n0 + 2}`); for (const end = Date.now() + PATIENCE; Date.now() < end && posts() === n1; await sleep(50)); await sleep(500); ss = await his();
         ok('dos en el mismo día: un envío, con los dos', posts() === n1 + 1 && ss.length === 1 && ss[0].exercises.reduce((n, e) => n + e.sets.length, 0) === 9 && ss[0].day_name === 'A1 + A2', [posts() - n1, ss]);
         // El coach le cerró el acceso: no se insiste cada vez que se abre

@@ -15,6 +15,7 @@ async function two(deaf) {
     const { p, t: a } = await ready(b, { env: makeEnv() }, 4), z = await p.tab();
     if (deaf) await z.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `{const add=window.addEventListener;window.addEventListener=function(e){if(e!=='storage')add.apply(this,arguments)}}` });
     await z.go();
+    for (const t of [a, z]) await t.eval(KEPT);   // al abrir leen IndexedDB: que no les llegue después lo que anote la otra
     return { p, a, z };
 }
 // Lo que escribe una pestaña tarda un instante en verse en la otra: se espera a que tengan lo mismo
@@ -344,15 +345,15 @@ await Promise.all([
         await crash([a, z], some); await a.until(`state.sessions.length===${n0 + 1}`); await z.until(`state.sessions.length===${n0 + 1}`);
         let ss = await read(a, 'bm-sessions');
         ok('al abrir las dos a la vez entra una sola vez, con lo anotado en las dos', ss.length === n0 + 1 && setsOf(ss[0]) === 3, [ss.length, setsOf(ss[0])]);
-        ok('y no queda en curso en ninguna', await a.eval(idle) && await z.eval(idle));
+        ok('y no queda en curso en ninguna', await a.until(idle) && await z.until(idle));
         // Terminado en una y corregido en la otra
         await z.eval(`state.editSessId=state.sessions[0].id;state.editData=JSON.parse(JSON.stringify(state.sessions[0]));state.editFrom=JSON.parse(JSON.stringify(state.sessions[0]));switchTab('stats');(()=>{const i=document.querySelector('#view-stats input');i.value='91';i.dispatchEvent(new Event('input'))})()`);
         await z.eval(press('btn_save')); await same(z, a); await done((l) => l.some((r) => r.s && r.s.exercises[0].sets[0].kg === 91));
         await crash([a, z], some); await a.until(`state.sessions.length===${n0 + 1}`); ss = await read(a, 'bm-sessions');
         ok('si se corrigió en la otra, vuelve corregido', ss.length === n0 + 1 && ss[0].exercises[0].sets[0].kg === 91, [ss.length, ss[0].exercises[0].sets[0].kg]);
         // Y borrado en la otra
-        await z.until(`state.sessions.length===${n0 + 1}`); await z.eval(`state.sessions=state.sessions.slice(1);saveSessions()`); await same(z, a); await done((l) => l.every((r) => !r.s)); await crash([a, z], some); await a.until(idle); await z.until(idle);
-        ok('si se borró en la otra, no vuelve ni en curso', (await read(a, 'bm-sessions')).length === n0 && await a.eval(idle) && await z.eval(idle), (await read(a, 'bm-sessions')).length);
+        await z.until(`state.sessions.length===${n0 + 1}`); await z.eval(`state.sessions=state.sessions.slice(1);saveSessions()`); await same(z, a); await done((l) => l.length && l.every((r) => !r.s)); await crash([a, z], some);
+        ok('si se borró en la otra, no vuelve ni en curso', await a.until(idle) && await z.until(idle) && (await read(a, 'bm-sessions')).length === n0, (await read(a, 'bm-sessions')).length);
         ok('sin errores en las páginas', a.errors.length + z.errors.length === 0, [a.errors, z.errors]);
     }),
 

@@ -54,13 +54,24 @@ const settled = async (t, want, rest = NONE, side = '') => {
     if (Date.now() - from > 12000) console.log(`    (tardó ${Math.round((Date.now() - from) / 1000)} s en quedar)`);
     return bad.join();
 };
+// Espera a que IndexedDB tenga lo que hace falta: la app lo escribe apenas pasa, pero no en el acto
+const inKept = async (t, fn) => { for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(20)) if (fn(await t.eval(KEPT))) return; };
+const finished = (l, sets) => l.some((r) => r.done && r.s && r.s.exercises.reduce((n, e) => n + e.sets.length, 0) === sets), going = async (t) => { const now = await t.eval(`localStorage.getItem('bm-routine-draft')`); return (l) => l.some((r) => r.text === now); };
 // Con la app ya cerrada: ¿había empezado a reemplazar? Sí, si llegó a ponerse la marca (o, sin ningún perfil, el registro).
 // Entonces tiene que quedar todo lo nuevo; si no, todo lo de antes
 const began = (t) => t.eval(`await (async()=>{const m=JSON.parse(localStorage.getItem('bm-sync')||'{}');return !!(m.swap||m.ep)||!localStorage.getItem('bm-user')&&(${KEPT}).some((r)=>r.id==='swap')})()`);
 // act: lo que se hace (una expresión) · from y to: cómo tiene que quedar
 async function everyStep(ok, { tabs, act, before, from, to, rest = NONE }) {
     const [a, z] = tabs, both = tabs.length > 1, start = async () => { for (const t of tabs) await away(t); await a.eval(EMPTY_KEPT); await a.eval(rest.set); await crash(tabs, before); };
-    const run = (n) => a.eval(`sessionStorage.removeItem('ops');${DIE(n)};window.__run=1;setTimeout(async()=>{try{await ${act}}catch{}window.__run=2},0)`);
+    // Empieza con la app cargada. Si justo se estaba abriendo de nuevo no hay quién lo haga: se dice, y se prepara otra vez
+    const begin = async (code) => {
+        for (let i = 0; i < 5; i++) {
+            if (await a.eval(`typeof state!=='undefined'&&(()=>{${code};return true})()`)) return;
+            console.log('    (la app no estaba cargada: ' + await a.eval(`[location.pathname,document.readyState,(performance.getEntriesByType('navigation')[0]||{}).type,Math.round(performance.now())].join(' ')`) + ')'); await start();
+        }
+        throw new Error('la app no terminó de abrir');
+    };
+    const run = (n) => begin(`sessionStorage.removeItem('ops');${DIE(n)};window.__run=1;setTimeout(async()=>{try{await ${act}}catch{}window.__run=2},0)`);
     // Si IndexedDB no contesta a tiempo (la PC muy cargada), un reseteo termina al volver a abrir: esa vez no sirve para contar
     let total = 0; const bad = [];
     for (let i = 0; i < 5 && total < 6; i++) {
@@ -81,17 +92,25 @@ async function everyStep(ok, { tabs, act, before, from, to, rest = NONE }) {
     // Quedó a la mitad y, al abrir, se vuelve a cortar mientras lo termina: en cada escritura, hasta que ya no corta
     if (!both) {
         const CUT = `/quedan=-/.test(document.cookie)`, n = Math.ceil(total / 2); let cuts = 0;
+        // Hasta que se corta o, si ya no corta, hasta un segundo después de que quedó todo lo nuevo
+        const over = async () => {
+            let since = 0;
+            for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(40)) {
+                const [cut, now] = await Promise.race([Promise.all([a.eval(CUT), look(a, rest)]).catch(() => []), sleep(1500).then(() => [])]);
+                if (cut) return;
+                since = now && !diff(now[0], to).length && now[1] === rest.to ? since || Date.now() : 0; if (since && Date.now() - since > 1000) return;
+            }
+        };
         await a.cdp('Page.addScriptToEvaluateOnNewDocument', { source: DIE(0, true) });
         for (let m = 0; m < 99 && bad.length < 6; m++) {
-            await start(); await run(n); await a.until(`typeof __run==='undefined'||__run===2`); await away(a); await cookie(a, 'quedan', m); await a.cdp('Page.navigate', { url: APP });
-            await a.until(`${CUT}||typeof state!=='undefined'&&(x=>x.loadEventEnd>0&&performance.now()-x.loadEventEnd>1000)(performance.getEntriesByType('navigation')[0])`);
+            await start(); await run(n); await a.until(`typeof __run==='undefined'||__run===2`); await away(a); await cookie(a, 'quedan', m); await a.cdp('Page.navigate', { url: APP }); await over();
             await away(a); const cut = await a.eval(CUT); await a.eval(`document.cookie='quedan=;max-age=0;path=/'`); if (!cut) break;
             cuts++; await a.go(); const x = await settled(a, to, rest, 'to'); if (x) bad.push(`paso ${n} y ${m}: ${x}`);
         }
         ok(`si se corta de nuevo mientras lo termina, también (${cuts} casos)`, !bad.length && cuts > 5, bad.slice(0, 6)); bad.length = 0;
     }
     // El disco viene atrasado: IndexedDB tiene todo, y localStorage llegó hasta la escritura n
-    await start(); await a.eval(`window.name='[]';${LOG};window.__run=1;setTimeout(()=>{${act}},0)`); await a.until(`typeof __run==='undefined'&&document.readyState==='complete'`); await settled(a, to, rest, 'to');
+    await start(); await begin(`window.name='[]';${LOG};window.__run=1;setTimeout(()=>{${act}},0)`); await a.until(`typeof __run==='undefined'&&document.readyState==='complete'`); await settled(a, to, rest, 'to');
     const log = await a.eval(`JSON.parse(window.name)`);
     for (let n = 0; n < log.length && bad.length < 6; n++) { await crash(tabs, applied(before, log.slice(0, n))); for (const t of tabs) { const x = await settled(t, to, rest, 'to'); if (x) bad.push(`escritura ${n}: ${x}`); } }
     ok(`si el disco venía atrasado, queda todo lo nuevo (${log.length} casos)`, !bad.length && log.length > 5, bad.slice(0, 6));
@@ -266,7 +285,7 @@ await Promise.all([
     }),
 
     group('Resetear: borra también las fotos, lo de IndexedDB y los avisos', async (ok) => {
-        const { t, posts } = await used(); await t.eval(`switchTab('routines')`); await t.eval(fill(2)); await t.eval('finishRoutineSession()'); await t.eval(`closeShareModal();switchTab('routines')`); await t.eval(fill(2)); await t.eval(`sessionStorage.setItem('bm-xfer-live','x');localStorage.setItem('otra','x')`); await sleep(200);
+        const { t, posts } = await used(); await t.eval(`switchTab('routines')`); await t.eval(fill(2)); await t.eval('finishRoutineSession()'); await t.eval(`closeShareModal();switchTab('routines')`); await t.eval(fill(2)); await t.eval(`sessionStorage.setItem('bm-xfer-live','x');localStorage.setItem('otra','x')`); const live = await going(t); await inKept(t, (l) => finished(l, 2) && live(l));
         const old = await t.eval(SNAP); await askReset(t); const x = await settled(t, {}, REST, 'to'); ok('no queda ningún dato, ni fotos, ni avisos', x === '', x);
         ok('el servidor se entera de que no hay que avisar más', posts.length === 1 && posts[0].includes('push.prueba/abc'), posts);
         const k = await t.eval(KEPT); ok('ni en IndexedDB ni en la pestaña', k.every((r) => r.id === 'swap' && !r.old && !Object.keys(r.put).length) && await t.eval(`sessionStorage.length===0&&localStorage.getItem('otra')===null`), k);
@@ -450,11 +469,11 @@ await Promise.all([
     group('Restaurar: lo que se hizo después no se pierde aunque el disco venga atrasado', async (ok) => {
         const { t, copy } = await phone(), before = await t.eval(SNAP), act = `applyBackup(parseBackup(${JSON.stringify(copy)}))`;
         await t.eval(`window.__run=1;setTimeout(()=>{${act}},0)`); await t.until(`typeof __run==='undefined'`); await settled(t, copy.data);
-        await t.eval(`switchTab('routines')`); await t.eval(fill(4)); await t.eval('finishRoutineSession()'); await sleep(200); await t.eval(`closeShareModal();switchTab('routines')`); await t.eval(fill(2, '50', '5')); await sleep(200);
+        await t.eval(`switchTab('routines')`); await t.eval(fill(4)); await t.eval('finishRoutineSession()'); await t.eval(`closeShareModal();switchTab('routines')`); await t.eval(fill(2, '50', '5')); const live = await going(t); await inKept(t, (l) => finished(l, 4) && live(l));
         await crash(t, before); await t.until(`state.user&&state.user.name==='De la copia'&&state.sessions.length===2&&${LIVE}===2`); const ss = await read(t, 'bm-sessions');
         ok('vuelve la copia restaurada, con el entreno que terminó y el que estaba haciendo', (await read(t, 'bm-user')).name === 'De la copia' && ss.length === 2 && ss[1].day === 'DE LA COPIA' && await t.eval(LIVE) === 2, [ss.length, await t.eval(LIVE)]);
         // Corregirlo el mismo día también llega a la red del entreno terminado
-        await t.eval('state.sessions[0].exercises[0].sets[0].kg=91;saveSessions()'); await sleep(200); await crash(t, before); await t.until(`state.user&&state.user.name==='De la copia'&&state.sessions.length===2`);
+        await t.eval('state.sessions[0].exercises[0].sets[0].kg=91;saveSessions()'); await inKept(t, (l) => l.some((r) => r.done && r.s && r.s.exercises[0].sets[0].kg === 91)); await crash(t, before); await t.until(`state.user&&state.user.name==='De la copia'&&state.sessions.length===2`);
         ok('corregido después de restaurar, vuelve corregido', (await read(t, 'bm-sessions'))[0].exercises[0].sets[0].kg === 91, (await read(t, 'bm-sessions'))[0].exercises[0].sets[0].kg);
         // Un día después ya no hace falta
         const DAY = 864e5, l = (await t.eval(KEPT)).filter((r) => r.id === 'swap'); ok('la red de la restauración no guarda lo de antes', l.length === 1 && !l[0].old, l.map((r) => Object.keys(r)));
