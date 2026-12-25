@@ -33,10 +33,10 @@ const EMPTY_KEPT = `await new Promise((ok)=>{const r=indexedDB.deleteDatabase('b
 
 // ── El corte en cada paso ──
 // La app muere después de n escrituras (cuentan las de localStorage y las de IndexedDB): las que siguen no llegan. No
-// cuenta lo que anota el módulo de salud, que se carga solo unos segundos después de abrir
+// cuenta lo que la app anota sola unos segundos después de abrir: el módulo de salud y una marca de compra ya vista
 // again: el segundo corte, al volver a abrir. Cuántas quedan va en una cookie, que sigue aunque la app se recargue sola
 const DIE = (n, again) => `${again ? 'if(/quedan=/.test(document.cookie))' : ''}{let left=${n},all=0,over=false;const dead=()=>{if(!${!!again})return left--<=0;const x=/quedan=(-?\\d+)/.exec(document.cookie);if(over||!x)return over=true;document.cookie='quedan='+(x[1]-1)+';path=/';return over=x[1]<=0},cut=(P,f,mine)=>{const o=P[f];P[f]=function(k){if(mine(this,k)){sessionStorage.setItem('ops',++all);if(dead())throw new Error('cortado')}return o.apply(this,arguments)}};
-    for(const f of ['setItem','removeItem','clear'])cut(Storage.prototype,f,(x,k)=>x===localStorage&&!/^bm-health/.test(k));for(const f of ['put','delete','clear'])cut(IDBObjectStore.prototype,f,()=>true);if(window.__push)cut(__push,'unsubscribe',()=>true)}`;
+    for(const f of ['setItem','removeItem','clear'])cut(Storage.prototype,f,(x,k)=>x===localStorage&&!/^bm-(health|mp-buy)/.test(k));for(const f of ['put','delete','clear'])cut(IDBObjectStore.prototype,f,()=>true);if(window.__push)cut(__push,'unsubscribe',()=>true)}`;
 // Anota cada escritura de localStorage (en window.name, que sigue al recargar), para armar cómo estaba el disco después de cada una
 const LOG = `{const l=[];for(const f of ['setItem','removeItem']){const o=Storage.prototype[f];Storage.prototype[f]=function(k,v){const r=o.apply(this,arguments);if(this===localStorage){l.push([k,f==='setItem'?String(v):null]);window.name=JSON.stringify(l)}return r}}}`;
 const applied = (snap, log) => { const o = JSON.parse(snap); log.forEach(([k, v]) => { if (v === null) delete o[k]; else o[k] = v; }); return JSON.stringify(o); };
@@ -54,8 +54,11 @@ const settled = async (t, want, rest = NONE, side = '') => {
     if (Date.now() - from > 12000) console.log(`    (tardó ${Math.round((Date.now() - from) / 1000)} s en quedar)`);
     return bad.join();
 };
-// act: lo que se hace (una expresión) · from y to: cómo tiene que quedar. first: hasta qué paso queda lo de antes
-async function everyStep(ok, { tabs, act, before, from, to, first = 1, rest = NONE }) {
+// Con la app ya cerrada: ¿había empezado a reemplazar? Sí, si llegó a ponerse la marca (o, sin ningún perfil, el registro).
+// Entonces tiene que quedar todo lo nuevo; si no, todo lo de antes
+const began = (t) => t.eval(`await (async()=>{const m=JSON.parse(localStorage.getItem('bm-sync')||'{}');return !!(m.swap||m.ep)||!localStorage.getItem('bm-user')&&(${KEPT}).some((r)=>r.id==='swap')})()`);
+// act: lo que se hace (una expresión) · from y to: cómo tiene que quedar
+async function everyStep(ok, { tabs, act, before, from, to, rest = NONE }) {
     const [a, z] = tabs, both = tabs.length > 1, start = async () => { for (const t of tabs) await away(t); await a.eval(EMPTY_KEPT); await a.eval(rest.set); await crash(tabs, before); };
     const run = (n) => a.eval(`sessionStorage.removeItem('ops');${DIE(n)};window.__run=1;setTimeout(async()=>{try{await ${act}}catch{}window.__run=2},0)`);
     // Si IndexedDB no contesta a tiempo (la PC muy cargada), un reseteo termina al volver a abrir: esa vez no sirve para contar
@@ -66,14 +69,15 @@ async function everyStep(ok, { tabs, act, before, from, to, first = 1, rest = NO
     }
     for (const t of tabs) { const x = await settled(t, to, rest, 'to'); if (x) bad.push('entero: ' + x); }
     ok(`sin cortes queda todo lo nuevo (${total} escrituras)`, !bad.length && total > 5, bad); bad.length = 0;
+    const ends = { from: 0, to: 0 };
     for (let n = 0; n <= total && bad.length < 6; n++) {
-        await start(); await run(n); await a.until(`typeof __run==='undefined'||__run===2`);
-        const side = n <= first ? 'from' : 'to', want = n <= first ? from : to;
-        if (both) { await away(a); const x = await settled(z, want, rest, side); if (x) bad.push(`paso ${n}, la otra: ${x}`); }
+        await start(); await run(n); await a.until(`typeof __run==='undefined'||__run===2`); await away(a);
+        const side = await began(a) ? 'to' : 'from', want = side === 'to' ? to : from; ends[side]++;
+        if (both) { const x = await settled(z, want, rest, side); if (x) bad.push(`paso ${n}, la otra: ${x}`); }
         await a.go(); const x = await settled(a, want, rest, side); if (x) bad.push(`paso ${n}: ${x}`);
         if (both) { const y = await settled(z, want, rest, side); if (y) bad.push(`paso ${n}, la otra después: ${y}`); }
     }
-    ok('se cierre donde se cierre, queda todo lo de antes o todo lo nuevo', !bad.length, bad.slice(0, 6)); bad.length = 0;
+    ok(`se cierre donde se cierre, queda todo lo de antes (${ends.from}) o todo lo nuevo (${ends.to})`, !bad.length && ends.from > 0 && ends.to > 5, bad.length ? bad.slice(0, 6) : ends); bad.length = 0;
     // Quedó a la mitad y, al abrir, se vuelve a cortar mientras lo termina: en cada escritura, hasta que ya no corta
     if (!both) {
         const CUT = `/quedan=-/.test(document.cookie)`, n = Math.ceil(total / 2); let cuts = 0;
@@ -443,7 +447,7 @@ await Promise.all([
     group('Los datos que llegan de Safari: también todo o nada', async (ok) => {
         const { p, t, copy } = await phone(); await t.eval('localStorage.clear()'); await t.eval(EMPTY_KEPT); await t.go(); void p;
         const put = { ...copy.data }; await t.until('!state.user');
-        await everyStep(ok, { tabs: [t], act: `applyTransfer(${JSON.stringify(copy)},'code')`, before: await t.eval(SNAP), from: await t.eval(DATA), to: put, first: 0 });
+        await everyStep(ok, { tabs: [t], act: `applyTransfer(${JSON.stringify(copy)},'code')`, before: await t.eval(SNAP), from: await t.eval(DATA), to: put });
     })
 ]);
 
