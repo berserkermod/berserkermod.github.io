@@ -39,8 +39,9 @@ const onDisk = async (t, key = 'bm-routine-draft') => { const now = await t.eval
 const gone = async (t) => { for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(20)) if (!(await t.eval(KEPT)).some((r) => r.text)) return true; return false; };   // ninguno en curso
 // Los terminados que guarda la copia. Espera a que haya n (una versión que no los guarda, sigue a los 8 segundos)
 const ended = async (t, n = 1) => { let l = []; for (const end = Date.now() + PATIENCE; Date.now() < end; await sleep(20)) if ((l = (await t.eval(KEPT)).filter((r) => r.done)).length === n) break; return l; };
-// IndexedDB contesta a los 2,5 segundos
-const SLOW = `{const o=IDBFactory.prototype.open;IDBFactory.prototype.open=function(...a){const r=o.apply(this,a),f={get result(){return r.result},get error(){return r.error}};r.onupgradeneeded=(e)=>f.onupgradeneeded&&f.onupgradeneeded(e);r.onerror=(e)=>f.onerror&&f.onerror(e);r.onsuccess=()=>setTimeout(()=>f.onsuccess&&f.onsuccess(),a[0]==='bm-drafts'?2500:0);return f}}`;
+// IndexedDB no contesta hasta que la prueba lo suelta (__open). Después de __left escrituras, las que siguen no llegan
+const HOLD = `{let held=[];const o=IDBFactory.prototype.open;IDBFactory.prototype.open=function(...a){const r=o.apply(this,a);if(a[0]!=='bm-drafts'||!held)return r;const f={get result(){return r.result},get error(){return r.error}};r.onupgradeneeded=(e)=>f.onupgradeneeded&&f.onupgradeneeded(e);r.onerror=(e)=>f.onerror&&f.onerror(e);r.onsuccess=()=>{const go=()=>f.onsuccess&&f.onsuccess();if(held)held.push(go);else go()};return f};
+    window.__open=()=>{const l=held;held=null;l.forEach((go)=>go())};window.__left=1e6;for(const f of ['put','delete']){const p=IDBObjectStore.prototype[f];IDBObjectStore.prototype[f]=function(){return __left--<=0?{}:p.apply(this,arguments)}}}`;
 const DAY = 864e5, older = (l, ms) => l.map((r) => ({ ...r, done: r.done - ms }));
 const LIVE = `Object.values((state.routineSession||{}).exercises||{}).flat().filter(s=>s.kg!==''&&s.reps!=='').map(s=>s.kg+'x'+s.reps).join(' ')`;
 const LIST = `state.sessionSets.map(e=>e.exercise+':'+e.sets.map(s=>s.kg).join()).join(' ')`;
@@ -217,11 +218,13 @@ await Promise.all([
         const { t } = await ready(b, { env: makeEnv() }); await visible(t); const none = await t.eval(SNAP), n0 = (await read(t, 'bm-sessions')).length;
         await t.eval(free(100, 5)); const some = await t.eval(SNAP);
         await t.eval(free(105, 5)); await t.eval(free(60, 8, 'Press de banca')); await onDisk(t, 'bm-train-draft'); await crash(t, some);
-        const asks = `document.body.innerText.includes(t('draft_msg').replace('{ex}',2).replace('{sets}',3).replace(/<[^>]+>/g,'').slice(0,40))`;
-        ok('la pregunta al abrir cuenta todas las series', await t.until(asks) && await t.eval(LIST) === 'Sentadilla:100,105 Press de banca:60', await t.eval(LIST));
+        const asks = (ex, sets) => `document.body.innerText.includes(t('draft_msg').replace('{ex}',${ex}).replace('{sets}',${sets}))`;
+        ok('la pregunta al abrir cuenta todas las series', await t.until(asks(2, 3)) && await t.eval(LIST) === 'Sentadilla:100,105 Press de banca:60', await t.eval(LIST));
+        const { identifier } = await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: HOLD }); await crash(t, some); const first = await t.until(asks(1, 1)); await t.eval('__open()');
+        ok('si salió antes de que aparecieran, la cuenta se corrige', first && await t.until(asks(2, 3)) && await t.eval(`document.body.innerText.split(t('draft_title')).length`) === 2, await t.eval(LIST)); await t.cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
         // Borrar una y que se corte ahí: no vuelve la borrada
         await t.eval(press('draft_continue')); await t.eval(`document.querySelector('#view-train .set-del').click()`); await onDisk(t, 'bm-train-draft');
-        await crash(t, some); await t.until(asks.replace("'{sets}',3", "'{sets}',2"));
+        await crash(t, some); await t.until(asks(2, 2));
         ok('una serie borrada no vuelve', await t.eval(LIST) === 'Sentadilla:105 Press de banca:60', await t.eval(LIST));
         await crash(t, none); ok('también si recién había empezado', await t.until(`${LIST}==='Sentadilla:105 Press de banca:60'`), await t.eval(LIST));
         await t.until(`document.body.innerText.includes(t('draft_title'))`); await t.eval(press('draft_save'));
@@ -302,8 +305,8 @@ await Promise.all([
         await sleep(1200); ok('no pregunta por una sesión sin guardar', await t.until(`!document.body.innerText.includes(t('draft_title'))`), await t.text('body'));
         await crash(t, none); await t.until(`state.sessions.length===${n0 + 1}`); ok('si ni el borrador había llegado, también', await one(), await t.eval(LIST));
         // IndexedDB tarda: la pregunta llega a salir, y se cierra cuando aparece el terminado
-        const { identifier } = await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: SLOW }); await crash(t, some);
-        const asked = await t.until(`document.body.innerText.includes(t('draft_title'))`); await t.until(`state.sessions.length===${n0 + 1}`);
+        const { identifier } = await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: HOLD }); await crash(t, some);
+        const asked = await t.until(`document.body.innerText.includes(t('draft_title'))`); await t.eval('__open()'); await t.until(`state.sessions.length===${n0 + 1}`);
         ok('si la pregunta llegó a salir, se cierra', asked && await t.until(`!document.body.innerText.includes(t('draft_title'))`) && await one(), [asked, await t.eval(LIST)]);
         await t.cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
         ok('sin errores en la página', t.errors.length === 0, t.errors);
@@ -380,16 +383,28 @@ await Promise.all([
     group('Corte después de "Terminar": si IndexedDB tarda, lo que se anota mientras tanto no se pierde', async (ok) => {
         const { t } = await ready(b, { env: makeEnv() }); await visible(t); const n0 = (await read(t, 'bm-sessions')).length;
         await t.eval(ROUTINES); await t.eval(fill(4)); const some = await t.eval(SNAP); await t.eval('finishRoutineSession()'); await ended(t);
-        const { identifier } = await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: SLOW });
+        const { identifier } = await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: HOLD });
         await crash(t, some); await t.eval(ROUTINES); await t.eval(fill(5, '77', '7')); ok('mientras tanto se puede anotar', await t.eval(LIVE) === again(5, '77x7'), await t.eval(LIVE));
-        await t.until(`state.sessions.length===${n0 + 1}`);
+        await t.eval('__open()'); await t.until(`state.sessions.length===${n0 + 1}`);
         ok('el terminado entra al historial', (await read(t, 'bm-sessions')).length === n0 + 1 && setsOf((await read(t, 'bm-sessions'))[0]) === 4);
         ok('y lo anotado sigue en curso, aparte', await t.eval(LIVE) === again(5, '77x7') && await t.eval(ON_SCREEN) === 5 && (await read(t, 'bm-routine-draft') || {}).sid === await t.eval('state.routineSession.sid'), await t.eval(LIVE));
         // Con la escritura atrasada: anotar, terminar y corregir, todo antes de que abra
-        await t.go(); await t.eval(ROUTINES); await t.eval(fill(6, '77', '7')); await t.eval('finishRoutineSession()'); await t.eval(press('session_merge_no')); await t.eval(`closeShareModal();state.sessions[0].exercises[0].sets[0].kg=91;saveSessions()`);
+        await t.go(); await t.eval(ROUTINES); await t.eval(fill(6, '77', '7')); await t.eval('finishRoutineSession()'); await t.eval(press('session_merge_no')); await t.eval(`closeShareModal();state.sessions[0].exercises[0].sets[0].kg=91;saveSessions();__open()`);
         for (const end = Date.now() + PATIENCE; Date.now() < end && !(await t.eval(KEPT)).some((r) => r.done && r.s && setsOf(r.s) === 6 && r.s.exercises[0].sets[0].kg === 91);); await t.cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
         await crash(t, some); await t.until(`state.sessions.length===${n0 + 2}`);
         ok('lo corregido enseguida también queda en la copia', (await read(t, 'bm-sessions')).length === n0 + 2 && (await read(t, 'bm-sessions'))[0].exercises[0].sets[0].kg === 91 && await t.eval(LIVE) === '', [(await read(t, 'bm-sessions')).length, (await read(t, 'bm-sessions'))[0].exercises[0].sets[0].kg, await t.eval(LIVE)]);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Corte después de "Terminar": se corta de nuevo justo cuando IndexedDB contesta', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }); await visible(t); const n0 = (await read(t, 'bm-sessions')).length, bad = [];
+        await t.eval(ROUTINES); await t.eval(fill(4)); const some = await t.eval(SNAP); await t.eval('finishRoutineSession()'); await ended(t); await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: HOLD });
+        // Lo que se anota mientras tanto no puede tapar al terminado en ninguna escritura
+        for (const n of [0, 1]) {
+            await crash(t, some); await t.eval(ROUTINES); await t.eval(fill(5, '77', '7')); await t.eval(`__left=${n};__open()`); await t.until('__left<0');
+            await crash(t, some); await t.eval('__open()'); if (!(await t.until(`state.sessions.length===${n0 + 1}`)) || setsOf((await read(t, 'bm-sessions'))[0]) !== 4) bad.push(`después de ${n}: en curso ${await t.eval(LIVE)}`);
+        }
+        ok('el terminado vuelve al historial igual', !bad.length, bad);
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),
 

@@ -4190,7 +4190,14 @@
             try {
                 while (_kept.size) {
                     const l = [..._kept]; _kept.clear();
-                    await keptTx('readwrite', (st) => { l.forEach(([id, rec]) => { if (rec) st.put(rec); else st.delete(id); }); });
+                    await keptTx('readwrite', (st) => {
+                        l.forEach(([id, rec]) => {
+                            if (!rec) { st.delete(id); return; }
+                            if (rec.done) { st.put(rec); return; }
+                            const q = st.get(id);   // el terminado no se pisa con lo que se anotó antes de saber que lo estaba
+                            q.onsuccess = () => { if (!q.result || !q.result.done) st.put(rec); };
+                        });
+                    });
                 }
             } catch { _keptDb = null; }   // la próxima serie prueba de nuevo
             _keeping = false;
@@ -4220,6 +4227,7 @@
                 saveDraft(k, true); _stale = true;
                 if (mine && !kin) keep(r.id, null);
             });
+            if (_stale && _draftAsk && _draftAsk()) showTrainDraftPrompt();   // ya había salido: con la cuenta de ahora
             if (_stale && document.visibilityState === 'visible') redraw();
         }
         // ── Terminado, y Chrome se cerró antes de pasarlo al disco ──
@@ -4320,13 +4328,13 @@
         // On app open, if there's an unsaved free-training session, ask the user what
         // to do: save it, keep training, or discard. The draft is already restored
         // into state by load(), so "keep training" just drops them back into it.
-        let _draftAsk = null;   // cierra la pregunta: el entreno ya estaba terminado (openDone)
+        let _draftAsk = null;   // cierra la pregunta. true si estaba a la vista
         function showTrainDraftPrompt() {
             const exCount = state.sessionSets.length;
             if (!exCount) return;
             const setCount = state.sessionSets.reduce((a, e) => a + ((e.sets && e.sets.length) || 0), 0);
             let done = false;
-            const finish = (cb) => { if (done) return; done = true; ov.remove(); if (cb) cb(); };
+            const finish = (cb) => { if (done) return false; done = true; ov.remove(); if (cb) cb(); return true; };
             const ov = h('div', { style: { position: 'fixed', inset: '0', background: 'rgba(0,0,0,.6)', backdropFilter: 'blur(4px)', webkitBackdropFilter: 'blur(4px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' } });
             const card = h('div', { style: { background: 'var(--sf1)', border: '1px solid var(--border)', borderRadius: '16px', padding: '24px', maxWidth: '380px', width: '100%' } });
             card.appendChild(h('p', { style: { fontSize: '18px', fontWeight: 900, marginBottom: '10px' } }, '💪 ' + t('draft_title')));
