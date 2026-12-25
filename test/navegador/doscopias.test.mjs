@@ -8,7 +8,8 @@ const { group, end } = suite('la app abierta en dos lados');
 
 const read = (t, key) => t.eval(`JSON.parse(localStorage.getItem('${key}')||'null')`);
 const put = (key, v) => `localStorage.setItem('${key}',${JSON.stringify(JSON.stringify(v))})`;
-const DATA = `JSON.stringify(Object.keys(localStorage).filter(k=>/^bm-/.test(k)).sort().map(k=>[k,localStorage.getItem(k)]))`;
+// Todo lo guardado, menos lo que el módulo de salud anota solo a los 12 segundos de abrir
+const DATA = `JSON.stringify(Object.keys(localStorage).filter(k=>/^bm-(?!health-)/.test(k)).sort().map(k=>[k,localStorage.getItem(k)]))`;
 // La misma app en dos pestañas del mismo teléfono, las dos abiertas con los mismos datos. Con deaf, la segunda
 // no se entera de lo que guarda la primera hasta que se la vuelve a mirar, como cuando el teléfono la congela.
 async function two(deaf) {
@@ -19,7 +20,7 @@ async function two(deaf) {
     return { p, a, z };
 }
 // Lo que escribe una pestaña tarda un instante en verse en la otra: se espera a que tengan lo mismo. Se miran las dos cada
-// vez, porque la app también guarda cosas sola (la hora del módulo de salud) y puede ser justo en el medio
+// vez: la app también guarda cosas sola, y puede ser justo en el medio
 const same = async (from, to) => {
     let x, y;
     for (const until = Date.now() + PATIENCE; Date.now() < until; await sleep(20)) if ((x = await from.eval(DATA)) === (y = await to.eval(DATA))) return true;
