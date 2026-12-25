@@ -1,6 +1,7 @@
 // Panel del coach sin conexión (auditoría dic 2026, A-15) y el link del alumno cuando hace dos días
 // de la rutina en la misma fecha: el servidor guarda uno por fecha, así que tiene que viajar todo junto.
 import { browser, makeEnv, makeCoach, call, ready, sleep, suite, APP } from './banco.mjs';
+import { readQR, PIXELS } from '../lector-qr.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -70,6 +71,37 @@ await Promise.all([
         await t.eval(`window.fetch=__of;loadMyStudents().then(()=>renderRoutines())`);
         ok('al volver la señal aparecen todos, sin el aviso', await t.until(`document.querySelectorAll('#view-routines .student-card').length===3`) && !(await t.text(VIEW)).includes('Reintentar'));
         ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('A-36: el QR del link se arma en el teléfono, sin pedirle nada a otro sitio', async (ok) => {
+        const { p, t, shares } = await makeCoach(b, makeEnv(), 'Ana', ['Alumna Uno', 'Alumno Dos'], PLAN), IMG = `document.getElementById('share-link-qr')`, SHOWN = `${IMG}.complete&&${IMG}.naturalWidth>0`;
+        const url = (i) => APP.replace(/\/[^/]*$/, '') + '/r/' + shares[i].token, read = async (src) => { const px = await t.eval(`${PIXELS}(${src})`); try { return { ...px, ...readQR(px.rows) }; } catch (e) { return { text: e.message, side: px.side }; } };
+        const open = async (i) => { await t.eval(`closeShareLinkModal();state.coachActiveRoutineId=null;setRoutinesMode('students');switchTab('routines')`); await t.until(`document.querySelectorAll('#view-routines .student-card').length===2`); await t.eval(`openStudentDetail('${shares[i].id}')`); await t.until(`document.getElementById('view-routines').innerText.includes('Ver link')`); await t.tap('Ver link / QR'); await t.until(`document.getElementById('share-link-modal').classList.contains('show')&&document.getElementById('share-link-url').textContent.endsWith('${shares[i].token}')`); };
+        ok('al abrir la app no se carga', await t.eval(`typeof bmQR==='undefined'&&![...document.scripts].some((s)=>s.src.includes('app/qr.js'))`));
+        await open(0); await t.until(SHOWN); let q = await read(IMG);
+        ok('se ve, y dice el link de ese alumno', q.text === url(0), q.text);
+        ok('mide lo mismo que antes: 240 de lado, blanco de 12 alrededor y el dibujo hasta el borde', q.margin === 0 && await t.eval(`(()=>{const r=${IMG}.getBoundingClientRect(),s=getComputedStyle(${IMG});return r.width===240&&Math.round(r.height)===240&&s.padding==='12px'&&s.backgroundColor==='rgb(255, 255, 255)'})()`), await t.eval(`JSON.stringify(${IMG}.getBoundingClientRect())`));
+        // El de otro alumno: nunca queda a la vista el anterior
+        await t.eval(`closeShareLinkModal()`); const old = await t.eval(`(()=>{const s=(state.myStudents||[]).find((x)=>x.id==='${shares[1].id}');refreshShareLinkUI(shareLinkUrl('${shares[1].token}'));return ${IMG}.getAttribute('src')})()`);
+        await open(1); await t.until(SHOWN); q = await read(IMG);
+        ok('con otro alumno se borra el anterior y sale el suyo', old === null && q.text === url(1), [old && old.slice(0, 40), q.text]);
+        // Descargar QR: se mira el archivo, sin que Chrome lo guarde en la PC
+        await t.eval(`window.__a=null;(()=>{const real=URL.createObjectURL;URL.createObjectURL=(f)=>{window.__f=f;return real.call(URL,f)}})();HTMLAnchorElement.prototype.click=function(){__a={name:this.download,blob:__f}}`);
+        await t.tap('Descargar QR'); await t.until(`!!__a`); q = await read(`await createImageBitmap(__a.blob)`);
+        ok('"Descargar QR" baja una imagen PNG de 600 × 600, con su margen', q.text === url(1) && q.side.join() === '600,600' && q.margin >= 20 && await t.eval(`__a.blob.type`) === 'image/png', [q.text, q.side, q.margin]);
+        ok('con el nombre de siempre', await t.eval(`__a.name`) === 'qr_Rutina_de_Ana_Alumno_Dos.png', await t.eval(`__a.name`));
+        // Un link largo (con otra dirección base), y sin señal
+        p.net.on = false; const far = 'https://' + 'gimnasio-con-un-nombre-largo.'.repeat(8) + 'com';
+        await t.eval(`document.getElementById('share-base-input').value='${far}';applyShareBaseUrl()`); await t.until(`${IMG}.getAttribute('data-url').startsWith('${far}')&&${SHOWN}`); q = await read(IMG);
+        ok('sin señal y con un link largo también', q.text === far + '/r/' + shares[1].token && q.version > 15, [q.text, q.version]);
+        await t.eval(`setShareBaseUrl('')`); p.net.on = true;
+        ok('ningún pedido salió a otro sitio', p.out.length === 0, p.out);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+        // Si el archivo no se puede cargar: el link sigue, sin una imagen rota y sin pedirle el QR a nadie
+        await t.eval(`HTMLAnchorElement.prototype.click=function(){__a='bajó algo'};__a=null;BM_FILES.qr='app/no-existe.js'`); await open(0); await t.until(`${IMG}.style.display==='none'`);
+        ok('si no se puede armar, avisa y deja el link', (await t.text('#share-link-url')) === url(0) && (await t.text('body')).includes('No se pudo armar el QR'), await t.text('#share-link-modal'));
+        await t.tap('Descargar QR'); await sleep(200);
+        ok('y "Descargar QR" tampoco baja nada roto', await t.eval(`__a`) === null && p.out.length === 0, p.out);
     }),
 
     group('A-15: un coach sin alumnos ve el mensaje de siempre', async (ok) => {

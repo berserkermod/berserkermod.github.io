@@ -372,7 +372,7 @@
     sl_mail_body1: "Oi!\n\nAqui está a rotina que montei para você:\n\n",
     sl_mail_body2: "\n\nNão precisa criar conta — é só abrir o link, marcar o que for fazendo e as alterações chegam para mim automaticamente.\n\n💪",
     sl_mail_fail: "Não foi possível abrir o app de e-mail.",
-    sl_qr_newtab: "Abra o QR em uma nova aba — salve com o botão direito.",
+    sl_qr_fail: "Não foi possível criar o QR. O link funciona do mesmo jeito.",
     edit_duration_lbl: "mudou a duração em",
     edit_distance_lbl: "mudou a distância em",
     edit_intensity_lbl: "mudou a intensidade em",

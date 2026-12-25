@@ -36,11 +36,11 @@ for (const s of scripts) {
     ok(`${s.file}: la versión en el HTML coincide con la del SW`, s.v === swVersion, { html: s.v, sw: swVersion });
     ok(`${s.file}: el SW lo precachea con esa misma versión`, sw.includes(`'./${s.file}?v=' + VERSION`));
 }
-// Archivos de app/ (idiomas y salud) que el HTML pide por su cuenta (BM_FILES) y los preload de core/:
+// Archivos de app/ (idiomas, salud y QR) que el HTML pide por su cuenta (BM_FILES) y los preload de core/:
 // toda URL a core/ o app/ en el HTML lleva la versión del SW, existe y el SW la precachea.
 const refs = [...html.matchAll(/['"]((?:core|app)\/[\w-]+\.js)\?v=([\w-]+)['"]/g)].map((m) => ({ file: m[1], v: m[2] }));
 const appFiles = [...new Set(refs.filter((r) => r.file.startsWith('app/')).map((r) => r.file))];
-ok('el HTML pide los archivos de app/ (inglés, portugués y salud)', ['app/i18n-en.js', 'app/i18n-pt.js', 'app/health.js'].every((f) => appFiles.includes(f)), appFiles);
+ok('el HTML pide los archivos de app/ (inglés, portugués, salud y QR)', ['app/i18n-en.js', 'app/i18n-pt.js', 'app/health.js', 'app/qr.js'].every((f) => appFiles.includes(f)), appFiles);
 for (const r of refs) ok(`${r.file}?v=${r.v}: misma versión que el SW`, r.v === swVersion, { html: r.v, sw: swVersion });
 for (const f of appFiles) {
     ok(`${f} existe`, existsSync(path.join(root, f)));

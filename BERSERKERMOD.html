@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-66', pt: 'app/i18n-pt.js?v=2-66', health: 'app/health.js?v=2-66' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-67', pt: 'app/i18n-pt.js?v=2-67', health: 'app/health.js?v=2-67', qr: 'app/qr.js?v=2-67' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -58,7 +58,7 @@
          'unsafe-inline' while the app is a single inline script (hash-based
          planned when JS moves to module files); unpkg is allowed only for the
          two SRI-pinned lazy libs (jsPDF, ZXing). img-src stays broad (https:)
-         because exercise GIFs and QR codes are user/third-party URLs. -->
+         because exercise GIFs are user/third-party URLs. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://world.openfoodfacts.org https://berserkermod-api.berserkermod.workers.dev https://www.googleapis.com https://accounts.google.com/gsi/; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self' blob:; worker-src 'self' blob:" />
     <!-- La app no se indexa: en los buscadores aparece la landing (y los links de alumno, nunca) -->
     <meta name="robots" content="noindex, follow" />
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-66" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-66" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-67" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-67" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2455,8 +2455,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-66"></script>
-    <script src="core/i18n-data.js?v=2-66"></script>
+    <script src="core/calc.js?v=2-67"></script>
+    <script src="core/i18n-data.js?v=2-67"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -2901,7 +2901,7 @@
                 sl_mail_body1: "Hola!\n\nAcá te dejo la rutina que armé para vos:\n\n",
                 sl_mail_body2: "\n\nNo necesitás crear cuenta — solo abrí el link, marcá lo que vas haciendo y los cambios me llegan automáticamente.\n\n💪",
                 sl_mail_fail: "No se pudo abrir el cliente de email.",
-                sl_qr_newtab: "Abrí el QR en una pestaña nueva — guardalo con click derecho.",
+                sl_qr_fail: "No se pudo armar el QR. El link funciona igual.",
                 edit_duration_lbl: "cambió duración en",
                 edit_distance_lbl: "cambió distancia en",
                 edit_intensity_lbl: "cambió intensidad en",
@@ -15773,12 +15773,20 @@
             $('share-link-modal').classList.add('show');
         }
 
-        function refreshShareLinkUI(url) {
+        // El QR se arma acá, en el teléfono (app/qr.js): el link es la llave del alumno y no se le manda a nadie.
+        async function refreshShareLinkUI(url) {
             $('share-link-url').textContent = url;
-            const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?data=' + encodeURIComponent(url) + '&size=320x320&margin=0&ecc=H';
             const qrImg = $('share-link-qr');
-            qrImg.src = qrUrl;
             qrImg.setAttribute('data-url', url);
+            qrImg.removeAttribute('src');   // que no quede a la vista el del alumno anterior
+            qrImg.style.display = '';
+            try {
+                await loadAppScript(BM_FILES.qr);
+                if (qrImg.getAttribute('data-url') === url) qrImg.src = bmQR.canvas(url, 720, 0).toDataURL('image/png');
+            } catch (e) {
+                console.error('[Coach] QR error:', e);
+                if (qrImg.getAttribute('data-url') === url) { qrImg.style.display = 'none'; flash(t('sl_qr_fail'), 'var(--orange)'); }
+            }
         }
 
         function toggleShareBaseInput() { $('share-base-input-row').classList.toggle('open'); }
@@ -15893,11 +15901,10 @@
         async function downloadShareQR() {
             const url = $('share-link-url').textContent;
             const routineName = $('share-link-routine-name').textContent.replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '_') || 'rutina';
-            const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?data=' + encodeURIComponent(url) + '&size=600x600&margin=20&ecc=H&format=png';
             try {
-                const resp = await fetch(qrUrl);
-                if (!resp.ok) throw new Error('QR fetch failed: ' + resp.status);
-                const blob = await resp.blob();
+                await loadAppScript(BM_FILES.qr);
+                const blob = await new Promise((res) => bmQR.canvas(url, 600, 20).toBlob(res, 'image/png'));
+                if (!blob) throw new Error('QR: no image');
                 const objUrl = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = objUrl;
@@ -15909,9 +15916,7 @@
                 flash('⬇ QR descargado');
             } catch (e) {
                 console.error('[Coach] QR download error:', e);
-                // Fallback: open the QR image in a new tab so the user can long-press / right-click save
-                window.open(qrUrl, '_blank');
-                flash(t('sl_qr_newtab'), 'var(--orange)');
+                flash(t('sl_qr_fail'), 'var(--orange)');
             }
         }
 

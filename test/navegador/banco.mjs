@@ -115,7 +115,7 @@ export async function browser({ lang = 'es-AR' } = {}) {
         const { browserContextId } = await c.send('Target.createBrowserContext', { disposeOnDetach: true });
         const mine = groupPhones.getStore();
         if (mine) mine.push(() => c.send('Target.disposeBrowserContext', { browserContextId }).catch(() => { }));
-        const ph = { env, net, log: [] };   // log = pedidos al Worker, "MÉTODO /ruta"
+        const ph = { env, net, log: [], out: [] };   // log = pedidos al Worker, "MÉTODO /ruta". out = lo que quiso ir a otro sitio (se corta)
         ph.tab = async () => {
             const { targetId } = await c.send('Target.createTarget', { url: 'about:blank', browserContextId });
             const { sessionId } = await c.send('Target.attachToTarget', { targetId, flatten: true });
@@ -142,6 +142,7 @@ export async function browser({ lang = 'es-AR' } = {}) {
                 }
                 const body = async () => p.request.postData ?? (p.request.hasPostData ? (await s('Network.getRequestPostData', { requestId: p.networkId })).postData : undefined);
                 if (drive && u.origin === 'https://www.googleapis.com') { const [code, out] = drive.answer(p.request.method, u, await body()); return reply(code, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, Buffer.from(out)); }
+                if (u.origin !== API) ph.out.push(p.request.url);
                 if (u.origin !== API || !env) return fail();
                 ph.log.push(p.request.method + ' ' + u.pathname);
                 const own = onApi && await onApi(p.request, u);

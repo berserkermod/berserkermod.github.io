@@ -371,7 +371,7 @@
     sl_mail_body1: "Hi!\n\nHere’s the routine I put together for you:\n\n",
     sl_mail_body2: "\n\nNo account needed — just open the link, mark what you do and your updates reach me automatically.\n\n💪",
     sl_mail_fail: "Couldn’t open your email app.",
-    sl_qr_newtab: "Open the QR in a new tab — save it with a right click.",
+    sl_qr_fail: "Couldn’t create the QR. The link still works.",
     edit_duration_lbl: "changed duration on",
     edit_distance_lbl: "changed distance on",
     edit_intensity_lbl: "changed intensity on",
