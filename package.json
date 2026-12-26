@@ -8,7 +8,7 @@
     "test:calc": "node test/calc.test.mjs",
     "test:i18n": "node test/i18n-parity.test.mjs",
     "test:worker": "node worker/test/worker.test.mjs && node worker/test/worker.test.mjs --do && node worker/test/coach-data.test.mjs",
-    "test:browser": "node test/navegador/chrome.test.mjs && node test/navegador/entreno.test.mjs && node test/navegador/coach.test.mjs && node test/navegador/numeros.test.mjs && node test/navegador/guardado.test.mjs && node test/navegador/doscopias.test.mjs && node test/navegador/copias.test.mjs && node test/navegador/pantalla.test.mjs && node test/navegador/configuracion.test.mjs && node test/navegador/barra.test.mjs && node test/navegador/foto.test.mjs && node test/navegador/desplegables.test.mjs",
+    "test:browser": "node test/navegador/chrome.test.mjs && node test/navegador/entreno.test.mjs && node test/navegador/coach.test.mjs && node test/navegador/numeros.test.mjs && node test/navegador/guardado.test.mjs && node test/navegador/doscopias.test.mjs && node test/navegador/copias.test.mjs && node test/navegador/pantalla.test.mjs && node test/navegador/configuracion.test.mjs && node test/navegador/barra.test.mjs && node test/navegador/foto.test.mjs && node test/navegador/desplegables.test.mjs && node test/navegador/atras.test.mjs",
     "lint": "eslint core worker/src"
   },
   "devDependencies": {
