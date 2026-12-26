@@ -195,14 +195,15 @@ export async function browser({ lang = 'es-AR' } = {}) {
 }
 
 // ── Datos inventados ──
-// Usuario con la rutina que arma la app y n sesiones (una cada dos días, hasta anteayer)
+// Usuario con la rutina que arma la app y n sesiones (una cada dos días, hasta anteayer). Ya vio los avisos de una sola vez:
+// si no, la app los anota sola unos segundos después de abrir, a veces en medio de una comparación
 export const seed = (n = 4, lang = 'es') => `(()=>{
     const plan = selectWorkoutPlan(4, 'intermedio', 'muscle').plan, iso = (d) => localDateStr(d);
     const user = { name: 'Prueba', age: 30, weight: 80, height: 178, sex: 'M', level: 'intermedio', goal: 'muscle', days: 4, wantsNutrition: true, country: 'Argentina', created: iso(new Date(Date.now() - 60 * 864e5)), routinePlan: plan, routinePlanGen: 2, routinePlanHash: routineInputHash({ goal: 'muscle', days: 4, level: 'intermedio' }) };
     const ss = [];
     for (let i = ${n}; i >= 1; i--) { const d = new Date(Date.now() - i * 2 * 864e5), pd = plan[(${n} - i) % plan.length]; ss.unshift({ id: d.getTime(), date: iso(d), day: pd.name, duration: 55, exercises: pd.exercises.filter((e) => e.kind !== 'cardio').map((e) => ({ exercise: e.name, sets: Array.from({ length: 3 }, () => ({ kg: 60, reps: 8 })) })) }); }
     localStorage.setItem('bm-user', JSON.stringify(user)); localStorage.setItem('bm-sessions', JSON.stringify(ss));
-    localStorage.setItem('bm-lang', '${lang}'); localStorage.setItem('bm-terms-ok', TERMS_VERSION);
+    localStorage.setItem('bm-lang', '${lang}'); localStorage.setItem('bm-terms-ok', TERMS_VERSION); ['bm-tip-me', 'bm-tip-rest'].forEach(tipSeen);
 })()`;
 // Teléfono con ese usuario y la app ya abierta
 export async function ready(b, opts = {}, n = 4, lang = 'es') {

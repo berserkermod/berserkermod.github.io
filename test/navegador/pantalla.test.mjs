@@ -28,7 +28,7 @@ async function iphone({ installed = true, grows = true, ios = true } = {}) {
     const size = (height) => t.cdp('Emulation.setDeviceMetricsOverride', { width: 393, height, screenWidth: 393, screenHeight: 852, deviceScaleFactor: 2, mobile: true });
     const open = async () => { await size(793); await t.go(); if (grows && await t.eval(`document.documentElement.offsetHeight`) >= 852) { await sleep(300); await size(852); } };
     await open();
-    const now = () => t.eval(`(()=>{const r=document.documentElement,n=document.querySelector('.bottom-nav'),b=n.getBoundingClientRect();return{window:innerHeight,html:r.offsetHeight,body:document.body.clientHeight,off:r.classList.contains('vh-off'),short:r.classList.contains('short-screen'),bar:Math.round(b.bottom),pad:getComputedStyle(n).paddingBottom,at:Math.round(scrollY)}})()`);
+    const now = () => t.eval(`(()=>{const r=document.documentElement,n=document.querySelector('.bottom-nav'),b=n.getBoundingClientRect();return{window:innerHeight,html:r.offsetHeight,body:document.body.clientHeight,off:r.classList.contains('vh-off'),short:r.classList.contains('short-screen'),bar:Math.round(b.bottom),gap:Math.round(innerHeight-b.bottom),at:Math.round(scrollY)}})()`);
     // El último botón de Perfil, con la pantalla bajada hasta el final: ¿queda arriba de la barra?
     const last = () => t.eval(`(()=>{switchTab('profile');document.body.scrollTop=1e6;const l=[...document.querySelectorAll('#view-profile button,#view-profile a')].filter(x=>x.getClientRects().length).pop().getBoundingClientRect();return Math.round(document.querySelector('.bottom-nav').getBoundingClientRect().top-l.bottom)})()`);
     return { t, size, now, last, open };
@@ -37,8 +37,8 @@ async function iphone({ installed = true, grows = true, ios = true } = {}) {
 await Promise.all([
     group('Instalada, y la pantalla crece (lo medido en el iPhone)', async (ok) => {
         const p = await iphone(); await sleep(WAIT); let m = await p.now();
-        ok('la app ocupa las 852 y la barra llega al borde', m.window === 852 && m.html === 852 && m.body === 852 && m.bar === 852 && !m.off && !m.short, m);
-        ok('la barra suma el margen de abajo del iPhone', m.pad === '40px', m);
+        ok('la app ocupa las 852', m.window === 852 && m.html === 852 && m.body === 852 && !m.off && !m.short, m);
+        ok('la barra flota sobre el margen de abajo del iPhone', m.gap === 34, m);
         ok('el último botón de Perfil no queda tapado', await p.last() >= 0, await p.last());
         // El teclado achica la ventana: no es la pantalla corta
         await p.t.eval(`switchTab('home');document.querySelector('#view-home input').focus()`); await p.size(605); await sleep(WAIT); m = await p.now();
@@ -46,19 +46,20 @@ await Promise.all([
         await p.t.eval(`document.activeElement.blur()`); await p.size(852); await sleep(WAIT); m = await p.now();
         ok('al cerrarlo sigue entera y en su lugar', m.window === 852 && m.html === 852 && !m.off && !m.short && m.at === 0, m);
         await p.open(); await sleep(WAIT); m = await p.now();
-        ok('al volver a abrirla, igual', m.html === 852 && m.bar === 852 && !m.off && !m.short, m);
+        ok('al volver a abrirla, igual', m.html === 852 && m.gap === 34 && !m.off && !m.short, m);
         ok('sin errores en la página', p.t.errors.length === 0, p.t.errors);
     }),
 
     group('Instalada, y la pantalla no crece (plan B)', async (ok) => {
         const p = await iphone({ grows: false }); await sleep(WAIT); let m = await p.now();
         ok('se saca el 100vh: nada queda fuera de la pantalla', m.off && m.html === 793 && m.body === 793 && m.at === 0, m);
-        ok('la barra no suma el margen de abajo: esa zona ya quedó afuera', m.short && m.bar === 793 && m.pad === '6px', m);
+        ok('la barra no suma el margen de abajo: esa zona ya quedó afuera', m.short && m.gap === 12, m);
         ok('el último botón de Perfil se puede tocar', await p.last() >= 0, await p.last());
         for (const [theme, color] of [['dark', 'rgb(10, 10, 11)'], ['light', 'rgb(243, 244, 246)']]) {
             await p.t.eval(`setThemePref('${theme}')`); await sleep(400);
-            const c = await p.t.eval(`[document.documentElement,document.querySelector('.bottom-nav')].map(x=>getComputedStyle(x).backgroundColor)`);
-            ok('la barra y lo que iOS pinta debajo son del mismo color (' + theme + ')', c.every((x) => x === color), c);
+            // Lo que iOS pinta debajo es el color del fondo: la sombra de la barra y el degradado tienen que terminar antes del borde
+            const c = await p.t.eval(`(()=>{const g=getComputedStyle(document.querySelector('.bottom-nav')),px=g.boxShadow.match(/-?[\\d.]+px/g).map(parseFloat);return[getComputedStyle(document.documentElement).backgroundColor,getComputedStyle(document.getElementById('app'),'::after').backgroundImage,px[1]+px[2]+px[3]]})()`);
+            ok('nada se corta contra lo que iOS pinta debajo (' + theme + ')', c[0] === color && c[1].startsWith('linear-gradient(0deg, ' + color) && c[2] <= 12, c);
         }
         ok('sin errores en la página', p.t.errors.length === 0, p.t.errors);
     }),
@@ -66,7 +67,7 @@ await Promise.all([
     group('Sin instalar, o en un Android: no cambia nada', async (ok) => {
         for (const [name, o] of [['iPhone en Safari', { installed: false }], ['otro sistema, instalada', { ios: false }]]) {
             const p = await iphone({ ...o, grows: false }); await sleep(WAIT); const m = await p.now();
-            ok(name + ': el alto y la barra, como siempre', m.html === 793 && m.body === 793 && !m.off && !m.short && m.pad === (o.installed === false ? '6px' : '40px'), m);
+            ok(name + ': el alto y la barra, como siempre', m.html === 793 && m.body === 793 && !m.off && !m.short && m.gap === (o.installed === false ? 12 : 34), m);
         }
     })
 ]);

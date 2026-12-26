@@ -12,7 +12,7 @@ const fill = (n, kg = '80', reps = '8') => `(()=>{const set=(i,v)=>{i.value=v;i.
 const LIVE = `Object.values((state.routineSession||{}).exercises||{}).flat().filter(s=>s.kg!==''&&s.reps!=='').length`;
 const sheet = async (t) => (await t.text('.fv-modal')).replace(/\u00a0/g, ' ');
 // Todo lo que es del usuario, tal cual está guardado. Afuera queda lo que la app anota sola al abrir
-const HOUSE = ['bm-sync', 'bm-schema-version', 'bm-flash-once', 'bm-coach-id', 'bm-coach-bound', 'bm-last-backup', 'bm-errors', 'bm-device-id', 'bm-health-prefs', 'bm-health-sync-queue', 'bm-xfer-done'];
+const HOUSE = ['bm-sync', 'bm-schema-version', 'bm-flash-once', 'bm-coach-id', 'bm-coach-bound', 'bm-last-backup', 'bm-errors', 'bm-device-id', 'bm-health-prefs', 'bm-health-sync-queue', 'bm-xfer-done', 'bm-tip-me', 'bm-tip-rest'];
 const DATA = `(()=>{const o={};for(const k of Object.keys(localStorage).sort())if(k.startsWith('bm-')&&!${JSON.stringify(HOUSE)}.includes(k))o[k]=localStorage.getItem(k).replace(/"savedAt":\\d+/,'');return o})()`;
 const diff = (x, y) => Object.keys({ ...x, ...y }).filter((k) => x[k] !== y[k]);
 // Importar como lo hace una persona: el archivo y el botón. go: false, solo lo elige
@@ -33,10 +33,10 @@ const EMPTY_KEPT = `await new Promise((ok)=>{const r=indexedDB.deleteDatabase('b
 
 // ── El corte en cada paso ──
 // La app muere después de n escrituras (cuentan las de localStorage y las de IndexedDB): las que siguen no llegan. No
-// cuenta lo que la app anota sola unos segundos después de abrir: el módulo de salud y una marca de compra ya vista
+// cuenta lo que la app anota sola unos segundos después de abrir: el módulo de salud, una marca de compra y un aviso ya vistos
 // again: el segundo corte, al volver a abrir. Cuántas quedan va en una cookie, que sigue aunque la app se recargue sola
 const DIE = (n, again) => `${again ? 'if(/quedan=/.test(document.cookie))' : ''}{let left=${n},all=0,over=false;const dead=()=>{if(!${!!again})return left--<=0;const x=/quedan=(-?\\d+)/.exec(document.cookie);if(over||!x)return over=true;document.cookie='quedan='+(x[1]-1)+';path=/';return over=x[1]<=0},cut=(P,f,mine)=>{const o=P[f];P[f]=function(k){if(mine(this,k)){sessionStorage.setItem('ops',++all);if(dead())throw new Error('cortado')}return o.apply(this,arguments)}};
-    for(const f of ['setItem','removeItem','clear'])cut(Storage.prototype,f,(x,k)=>x===localStorage&&!/^bm-(health|mp-buy)/.test(k));for(const f of ['put','delete','clear'])cut(IDBObjectStore.prototype,f,()=>true);if(window.__push)cut(__push,'unsubscribe',()=>true)}`;
+    for(const f of ['setItem','removeItem','clear'])cut(Storage.prototype,f,(x,k)=>x===localStorage&&!/^bm-(health|mp-buy|tip)/.test(k));for(const f of ['put','delete','clear'])cut(IDBObjectStore.prototype,f,()=>true);if(window.__push)cut(__push,'unsubscribe',()=>true)}`;
 // Anota cada escritura de localStorage (en window.name, que sigue al recargar), para armar cómo estaba el disco después de cada una
 const LOG = `{const l=[];for(const f of ['setItem','removeItem']){const o=Storage.prototype[f];Storage.prototype[f]=function(k,v){const r=o.apply(this,arguments);if(this===localStorage){l.push([k,f==='setItem'?String(v):null]);window.name=JSON.stringify(l)}return r}}}`;
 const applied = (snap, log) => { const o = JSON.parse(snap); log.forEach(([k, v]) => { if (v === null) delete o[k]; else o[k] = v; }); return JSON.stringify(o); };
