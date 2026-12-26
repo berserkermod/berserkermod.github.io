@@ -9,7 +9,7 @@
 import worker, { Notifier } from '../src/index.js';
 import { makeDONamespace, makeKV } from './do-fake.mjs';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -297,10 +297,13 @@ let OldWorker = null, OldNotifier = null, oldWhy = '';
 try {
     const src = execFileSync('git', ['show', BASE_COMMIT + ':worker/src/index.js'], { cwd: here, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
     const dir = mkdtempSync(path.join(tmpdir(), 'bm-worker-' + BASE_COMMIT + '-'));
-    const file = path.join(dir, 'index.mjs');
-    writeFileSync(file, src);
-    const mod = await import(pathToFileURL(file).href);
-    OldWorker = mod.default; OldNotifier = mod.Notifier;
+    try {
+        const file = path.join(dir, 'index.mjs');
+        writeFileSync(file, src);
+        const mod = await import(pathToFileURL(file).href);   // queda en memoria: después de esto la carpeta no hace falta
+        OldWorker = mod.default; OldNotifier = mod.Notifier;
+    } finally { rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }   // solo la que creó esta corrida
+    ok('la copia del Worker anterior no queda en la computadora', !existsSync(dir), dir);
 } catch (e) { oldWhy = 'sin historial de git para ' + BASE_COMMIT + ': ' + String((e && e.message) || e).split('\n')[0]; }
 
 // Recorrido completo de un coach con sus alumnos: lo que la app hace de punta a punta.
