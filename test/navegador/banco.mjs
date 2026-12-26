@@ -261,6 +261,8 @@ export const putKept = (l) => `await new Promise((ok)=>{const r=indexedDB.open('
 // atrás a mano (SNAP es cómo estaba) con la app ya cerrada, desde otra página del sitio. Con varias pestañas, se cierran
 // todas y se vuelven a abrir a la vez.
 export const SNAP = `JSON.stringify(Object.assign({},localStorage))`;
+// Abre una lista de Stats o de Cardio tocando su título (la 0 es la de arriba), si no estaba abierta
+export const unfold = (view, n) => `(()=>{const e=document.querySelectorAll('#view-${view} .fold-btn')[${n}];if(e.getAttribute('aria-expanded')!=='true')e.click()})()`;
 // Perfil → Configuración → Resetear App. yes: también lo confirma
 export async function askReset(t, yes = true) {
     const ok = `[...document.querySelectorAll('.bm-confirm button,.fv-modal .btn-danger')].pop()`;

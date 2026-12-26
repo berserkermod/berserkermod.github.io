@@ -1,6 +1,6 @@
 // La app abierta en dos lados a la vez (auditoría dic 2026, A-3 y A-25): dos pestañas, o la app instalada y Chrome.
 // Lo que se anota en una no puede pisar, borrar ni duplicar lo de la otra.
-import { askReset, away, browser, call, crash, KEPT, makeCoach, makeEnv, PATIENCE, ready, sleep, SNAP, suite } from './banco.mjs';
+import { askReset, away, browser, call, crash, KEPT, makeCoach, makeEnv, PATIENCE, ready, sleep, SNAP, suite, unfold } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -92,7 +92,7 @@ await Promise.all([
 
     group('A-3: si las dos cambian lo mismo queda lo último, y nada más se pierde', async (ok) => {
         const { a, z } = await two(), first = async (t) => (await read(t, 'bm-sessions'))[0].exercises[0].sets;
-        const edit = (n) => `state.histExpanded=state.sessions[${n}].id;switchTab('stats');renderStats();${press('stats_edit_btn')}`;
+        const edit = (n) => `state.histExpanded=state.sessions[${n}].id;switchTab('stats');renderStats();${unfold('stats', 1)};${press('stats_edit_btn')}`;
         const type = (n, v) => `(()=>{const i=document.querySelectorAll('#view-stats input')[${n}];i.value='${v}';i.dispatchEvent(new Event('input',{bubbles:true}))})()`;
         const sets0 = await first(a);
         await a.eval(edit(0)); await z.eval(edit(0));
@@ -133,7 +133,7 @@ await Promise.all([
         await look(a, z);
         ok('y en la primera sigue en pantalla', await a.eval(ROWS) === '1:80x8 2:82.5x7' && await a.eval('state.customRoutines.length') === 1, await a.eval(ROWS));
         // Cardio: el cronómetro corre en una, la otra elige un deporte
-        const pick = (sport) => `switchTab('cardio');[...document.querySelectorAll('.sport-card')][SPORTS.findIndex(x=>x.id==='${sport}')].click()`;
+        const pick = (sport) => `switchTab('cardio');${unfold('cardio', 0)};[...document.querySelectorAll('.sport-card')][SPORTS.findIndex(x=>x.id==='${sport}')].click()`;
         await a.eval(pick('running')); await a.eval('startCardio()'); await same(a, z);
         await z.eval(pick('cycling'));
         const run = await read(z, 'bm-cardio-run');

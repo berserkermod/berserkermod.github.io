@@ -48,8 +48,8 @@ const center = (t, sel, i = 0) => t.eval(`(()=>{const e=[...document.querySelect
 // Dónde está cada cosa. mid: el círculo de Rutinas, con su borde
 const at = (t) => t.eval(`(()=>{const r=(s)=>{const e=document.querySelector(s);if(!e||!e.getClientRects().length)return null;const b=e.getBoundingClientRect();return{l:b.left,r:b.right,t:b.top,b:b.bottom}};
     return{y:document.body.scrollTop,away:document.body.classList.contains('nav-away'),w:innerWidth,h:innerHeight,nav:r('.bottom-nav'),mid:r('.nav-item.mid'),rest:r('.rest-timer'),upd:r('#upd-bar'),undo:r('.undo-bar')}})()`);
-// Espera a que la barra, el descanso y los avisos terminen de moverse
-const settle = async (t) => { await sleep(60); await t.until(`[...document.querySelectorAll('.bottom-nav,.rest-timer,.undo-bar,#upd-bar')].every(e=>!e.getAnimations().length)`, 5000); return at(t); };
+// Espera a que la barra, el descanso y los avisos terminen de moverse. Antes, dos cuadros: la app mide lo que apareció recién al dibujarlo
+const settle = async (t) => { await t.eval(`await new Promise((r)=>requestAnimationFrame(()=>requestAnimationFrame(r)))`); await sleep(60); await t.until(`[...document.querySelectorAll('.bottom-nav,.rest-timer,.undo-bar,#upd-bar')].every(e=>!e.getAnimations().length)`, 5000); return at(t); };
 // La pantalla está quieta: pasaron 260 ms y 12 cuadros sin moverse
 const quiet = (t) => t.eval(`await new Promise((done)=>{let y=-1,n=0,at=0;const end=setTimeout(done,20000),look=()=>{const s=document.body.scrollTop,now=performance.now();if(s!==y){y=s;n=0;at=now}else if(++n>11&&now-at>260){clearTimeout(end);return done()}requestAnimationFrame(look)};look()})`);
 // Al final de la pantalla, aunque algo se termine de dibujar tarde y crezca

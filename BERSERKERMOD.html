@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-71', pt: 'app/i18n-pt.js?v=2-71', health: 'app/health.js?v=2-71', qr: 'app/qr.js?v=2-71' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-72', pt: 'app/i18n-pt.js?v=2-72', health: 'app/health.js?v=2-72', qr: 'app/qr.js?v=2-72' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-71" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-71" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-72" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-72" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2343,6 +2343,17 @@
         /* Historial de entrenamientos: acordeón — el detalle se despliega hacia abajo */
         .hist-detail-open { animation: histSlide .28s ease; overflow: hidden; }
         @keyframes histSlide { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 900px; } }
+        /* Listas que se abren y se cierran con el título (Stats y Cardio): se toca toda la fila */
+        .fold { padding: 0; }
+        .fold-btn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 68px; padding: 12px 16px; text-align: left; border-radius: inherit; }
+        .fold-btn span { flex: 1; min-width: 0; }
+        .fold-btn b { display: block; font-size: 15px; font-weight: 800; line-height: 1.35; }
+        .fold-btn small { display: block; font-size: 13px; line-height: 1.35; color: var(--text2); }
+        .fold-btn i { font-style: normal; font-size: 12px; color: var(--text2); }
+        .fold-in { margin: 0 16px; padding-bottom: 16px; border-top: 1px solid var(--border); }
+        .fold-in.anim { animation: histSlide .28s ease; overflow: hidden; }
+        .fold-in .sport-grid, .fold-in .cardio-edit-hint { padding-top: 14px; }
+        @media (prefers-reduced-motion: reduce) { .fold-in.anim { animation: none; } }
         .food-cat-pill { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 5px 10px; border-radius: 16px; font-size: 11px; font-weight: 700; border: 1.5px solid var(--border); background: var(--sf2); color: var(--text2); cursor: pointer; white-space: nowrap; flex-shrink: 0; }
         .food-cat-pill.active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 
@@ -2655,8 +2666,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-71"></script>
-    <script src="core/i18n-data.js?v=2-71"></script>
+    <script src="core/calc.js?v=2-72"></script>
+    <script src="core/i18n-data.js?v=2-72"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -2776,13 +2787,13 @@
                 rest_go: "¡A la serie! 💪", set_done: "Serie hecha", rt_need_values: "Anotá kg y reps (0 kg si es con tu peso)", rt_live_hint: "Para anotar en el día que estás mirando, primero guardá o eliminá este.", rt_half_msg: "Series a medio anotar: {n}. Les falta el peso o las reps y no se van a guardar.", rt_half_go: "Completarlas", rt_half_skip: "Terminar sin esas", rt_draft_old: "Te quedó un entreno sin terminar del {date}", ss_badge: "SUPERSERIE", ss_link: "🔗 Unir en superserie", ss_linked: "🔗 Superserie · tocá para separar", ss_next: "Superserie → {ex}", wu_btn: "🔥 Calentamiento y discos", wu_bar_only: "Barra sola", wu_per_side: "por lado", wu_work: "Trabajo", wu_note: "No se anotan como series.", wu_note_bar: "No se anotan como series. Discos por lado con barra de {bar}.",
                 session_merge_title: "Ya entrenaste hoy", session_merge_msg: "Detectamos otra sesión registrada hoy. ¿Querés sumar estos ejercicios a la sesión anterior, o guardarla como una sesión aparte?", session_merge_yes: "➕ Sumar a la anterior", session_merge_no: "Guardar aparte", session_merged: "✓ Sumado a la sesión de hoy",
                 draft_title: "Sesión sin guardar", draft_msg: "Quedó una sesión de entrenamiento libre sin guardar ({ex} ejercicios · {sets} series). ¿Qué querés hacer?", draft_save: "💾 Guardar sesión", draft_continue: "▶ Seguir entrenando", draft_discard: "🗑 Eliminar", draft_discarded: "Sesión descartada",
-                cardio_sel_sport: "SELECCIONAR DEPORTE", cardio_intensity: "INTENSIDAD", cardio_cals_burned: "kcal quemadas",
+                cardio_sel_sport: "Seleccionar deporte", fold_sports: "{n} deportes", fold_change: "Tocá para cambiar", fold_ses: "{n} sesiones", fold_ses_one: "1 sesión", cardio_intensity: "INTENSIDAD", cardio_cals_burned: "kcal quemadas",
                 cardio_manual_title: "AGREGAR MANUAL", cardio_manual_min: "Minutos", cardio_manual_add: "Agregar", cardio_manual_hint: "¿Te olvidaste de iniciar el cronómetro? Cargá los minutos y calculamos las kcal.", cardio_manual_invalid: "Ingresá los minutos", cardio_other_name: "Nombre del deporte",
                 stats_empty: "Registrá entrenamientos para ver estadísticas", stats_sessions: "SESIONES", stats_series: "SERIES", stats_1rm: "1RM EST.", stats_cardio_cal: "CARDIO CAL", stats_streak: "RACHA", stats_chart_kg: "Peso de trabajo por sesión ({unit})", stats_chart_reps: "Mejor serie por sesión, con tu peso (reps o segundos)", hist_more: "Ver más ({n} anteriores)", stats_week_1: "semana", stats_week_n: "semanas",
-                stats_series_group: "SERIES POR GRUPO MUSCULAR", stats_prog: "PROGRESO POR EJERCICIO", stats_records: "RÉCORDS PERSONALES", stats_max: "MÁX",
+                stats_series_group: "SERIES POR GRUPO MUSCULAR", stats_prog: "PROGRESO POR EJERCICIO", stats_records: "Récords personales", fold_ex: "{n} ejercicios", fold_ex_one: "1 ejercicio", fold_ex_top: "{n} de {m} ejercicios", fold_wk: "{n} entrenamientos", fold_wk_one: "1 entrenamiento", stats_max: "MÁX",
                 rel_now: "recién", rel_min: "hace {n}m", rel_hour: "hace {n}h", rel_day: "hace {n}d",
                 hist_summary: "{e} ej. · {s} series",
-                stats_hist: "HISTORIAL DE ENTRENAMIENTO", stats_edit: "✏️ Editar", stats_edit_sess: "Editar Sesión", stats_del_sess: "¿Eliminar esta sesión permanentemente?", stats_sess_upd: "✅ Sesión actualizada", stats_sess_del: "🗑️ Sesión eliminada",
+                stats_hist: "Historial de entrenamiento", stats_edit: "✏️ Editar", stats_edit_sess: "Editar Sesión", stats_del_sess: "¿Eliminar esta sesión permanentemente?", stats_sess_upd: "✅ Sesión actualizada", stats_sess_del: "🗑️ Sesión eliminada",
                 prof_nutri_plan: "TU PLAN NUTRICIONAL", prof_tdee: "Gasto calórico diario (Mantenimiento)", prof_target: "Objetivo Diario", prof_macros: "MACRONUTRIENTES", prof_protein: "Proteína", prof_carbs: "Carbohidratos", prof_fats: "Grasas",
                 prof_settings: "Configuración", cfg_train: "Entrenamiento", cfg_sound: "Sonido al terminar el descanso", cfg_sound_sub: "También es el pitido de cada tramo en el plan de correr", cfg_push: "Avisarme aunque salga de la app", cfg_push_sub: "Una notificación cuando termina el descanso", cfg_voice: "Voz en el plan de correr", cfg_voice_sub: "Te va diciendo cada tramo", cfg_remind: "Avisarme si no entrené", cfg_look: "Apariencia y unidades", cfg_care: "Zona de cuidado", cfg_care_sub: "Borra todo lo que guardaste en este teléfono.", prof_theme: "Tema", prof_unit: "Unidad de peso", unit_hint: "Para lo que levantás y tu peso corporal. Al cambiarla se convierte todo lo que ya anotaste.", unit_now_kg: "Listo: tus pesos ahora están en kg", unit_now_lbs: "Listo: tus pesos ahora están en libras", prof_lang: "Idioma", prof_reset: "Resetear App", rst_all: "Se borra todo lo que guardaste en este teléfono, y no se puede deshacer.", rst_photos: "Fotos: {n}", rst_more: "También tus rutinas, tus medidas, tu peso y tu perfil.", rst_nocopy: "Las fotos no entran en la copia. Si las querés, descargalas antes desde {tab}.", rst_live: "Tenés un entreno en curso: también se borra. En la copia queda como terminado.", rst_live_c: "Tenés un cardio en curso: también se borra. Terminalo antes si lo querés guardar.", rst_outbox: "Hay entrenos que todavía no le llegaron a tu coach. Conectate a internet y abrí Rutinas antes de borrar.", rst_code: "Se desactiva el {plan} de este teléfono. Para activarlo de nuevo vas a necesitar tu código: {code}. También va en la copia.", rst_trial: "Se termina tu prueba gratis de {plan}.", rst_play: "Se desactiva el {plan} de este teléfono, pero tu suscripción de Google Play sigue activa. Para recuperarlo, restaurá la copia.", rst_coach: "Tus alumnos no se borran: el panel vuelve cuando actives de nuevo tu código.", rst_coach_copy: "Tus alumnos no se borran, pero el panel solo vuelve si restaurás la copia. Descargala antes.", rst_stays: "No se borran tu copia de Google Drive, si tenés una, ni lo que ya le llegó a tu coach.", rst_ok: "Borrar todo", rst_busy: "Borrando…", rst_undone: "La app no se reseteó. No se borró nada.", rst_left_photos: "Se borró todo menos tus fotos de progreso: este teléfono no dejó borrarlas. Cerrá la app y volvé a abrirla para probar de nuevo.", rst_left_push: "Se borró todo, pero no se pudieron cancelar los avisos: puede llegarte alguno. Cerrá la app y volvé a abrirla para probar de nuevo.",
                 mg_pecho: "PECHO", mg_espalda: "ESPALDA", mg_piernas: "PIERNAS", mg_brazos: "BRAZOS", prof_devices: "Dispositivos",
@@ -3854,7 +3865,7 @@
             exListOpen: false, exSearch: '',
             histFilter: 'TODOS', histExpanded: null,
             statsGroup: '', statsEx: '', statsMetric: 'maxKg', statsPeriod: 'weekly',
-            cardioSport: null, cardioTimer: 0, cardioRunning: false, cardioInterval: null, cardioLevel: 1, cardioStartTime: 0, cardioOtherName: '', cardioHistAll: false, cardioSumMonth: false, rg: null, rpShowPlans: false,
+            folds: {}, cardioSport: null, cardioPick: false, cardioTimer: 0, cardioRunning: false, cardioInterval: null, cardioLevel: 1, cardioStartTime: 0, cardioOtherName: '', cardioHistAll: false, cardioSumMonth: false, rg: null, rpShowPlans: false,
             restInterval: null, restEnd: null, restTotal: 90, restAlerted: false,
             editSessId: null, editData: null,
             activeRoutineIdx: 0, routineSession: {},
@@ -8077,7 +8088,7 @@
         function switchTab(tab, settings) {
             // Otra pantalla abre arriba, no a la altura de scroll de la anterior.
             const changed = state.tab !== tab || !!state.settings !== !!settings;
-            if (changed) { document.body.scrollTop = 0; document.documentElement.scrollTop = 0; }
+            if (changed) { document.body.scrollTop = 0; document.documentElement.scrollTop = 0; $('view-' + state.tab).style.minHeight = ''; }
             state.tab = tab; state.settings = !!settings;
             // Entrada suave solo al llegar a la pestaña (ver .view.anim en el CSS).
             const vw0 = $('view-' + tab);
@@ -11261,9 +11272,61 @@
             return c;
         }
 
+        // ── Listas que se abren y se cierran con el título (Stats y Cardio) ──
+        // Cada una queda como se la dejó mientras la app está abierta (state.folds); al abrir la app, cerradas.
+        // fill(caja) pone lo de adentro. Se abre y se cierra en el lugar: no se vuelve a dibujar el resto
+        function foldCard(key, title, hint, fill) {
+            const card = h('div', { className: 'card fold fade-in' }), arrow = h('i', { 'aria-hidden': 'true' });
+            const btn = h('button', { className: 'fold-btn', onclick: () => {
+                state.folds[key] = !state.folds[key];
+                if (state.folds[key]) draw(true); else foldAway(card.parentNode, draw);
+            } }, h('span', {}, h('b', {}, ...[].concat(title)), h('small', {}, hint)), arrow);
+            let box = null;
+            const draw = (anim) => {
+                const open = !!state.folds[key];
+                btn.setAttribute('aria-expanded', open); arrow.textContent = open ? '▲' : '▼';
+                if (box) box.remove();
+                box = open ? h('div', { className: 'fold-in' + (anim ? ' anim' : '') }) : null;
+                if (open) { fill(box); card.appendChild(box); }
+            };
+            card.appendChild(btn); draw();
+            return card;
+        }
+        // Al cerrar una lista la página se acorta y, si se estaba más abajo, se corre. shut() la cierra con el alto de antes puesto;
+        // después se saca lo que sobra sin mover lo que se ve, y sin llegar tan cerca del final como para que vuelva la barra
+        function foldAway(v, shut) {
+            v.style.minHeight = v.offsetHeight + 'px';
+            shut();
+            const spare = foldGap(v), cut = Math.min(spare, Math.max(0, navLeft() - 64));
+            v.style.minHeight = cut < spare ? v.offsetHeight - cut + 'px' : '';
+        }
+        // Lo que quedó en blanco abajo. Se saca cuando ya no se ve: al subir
+        function foldGap(v) { return v.getBoundingClientRect().bottom - v.lastElementChild.getBoundingClientRect().bottom - 16; }
+        document.body.addEventListener('scroll', () => {
+            const v = $('view-' + state.tab);
+            if (v.style.minHeight && (document.body.scrollTop <= 0 || navLeft() >= foldGap(v))) v.style.minHeight = '';
+        }, { passive: true });
+
+        const newestCardio = (a, b) => String(b.date || '').localeCompare(String(a.date || '')) || ((Number(b.id) || 0) - (Number(a.id) || 0));
+        // El último deporte que hizo desde acá ya aparece elegido, hasta que toca algo o hay un cardio en curso. No cuentan los de
+        // una rutina, los del plan de correr ni los importados. Es solo lo que se ve: no empieza nada ni se guarda
+        function suggestSport() {
+            if (state.cardioSid || state.cardioRunning || state.cardioTimer > 0) state.cardioPick = true;
+            if (state.cardioPick) return;
+            const s = (state.cardioSessions || []).filter(x => x && !x.fromRoutine && !x.plan && !x.source && SPORTS.some(sp => sp.id === x.sport)).sort(newestCardio)[0];
+            state.cardioSport = s ? s.sport : null; state.cardioLevel = 1; state.cardioOtherName = (s && s.sport === 'other' && s.customName) || '';
+        }
+        // Recién elegido el deporte: el título y el cronómetro quedan a la vista
+        function showCardioTimer() {
+            const v = $('view-cardio'), nav = $('bottom-nav'), title = v.querySelector('.fold-btn'), top = title.getBoundingClientRect().top - document.querySelector('.app-header').getBoundingClientRect().bottom - 8;
+            const over = v.querySelector('.timer-controls').getBoundingClientRect().bottom - (innerHeight - parseFloat(getComputedStyle(nav).bottom) - nav.offsetHeight - 30);
+            if (top < 0 || over > 0) document.body.scrollTop += top < 0 ? top : Math.min(over, top);
+            title.focus({ preventScroll: true });
+        }
         function renderCardio() {
             const v = $('view-cardio'); v.innerHTML = '';
             ensureCardioTick();
+            suggestSport();
             const cwCard = cardioWeekCard(false);
             if (cwCard) v.appendChild(cwCard);
             const tip = cardioTipCard();
@@ -11271,24 +11334,27 @@
             v.appendChild(runPlanCard());
             if (state.rg && !document.querySelector('.rg-ov')) openRunGuidedView();
 
-            // Sport selector
-            const sc = h('div', { className: 'card fade-in' });
-            sc.appendChild(h('p', { className: 'label' }, t('cardio_sel_sport')));
-            const grid = h('div', { className: 'sport-grid' });
-            SPORTS.forEach(sp => {
-                grid.appendChild(h('button', {
-                    className: 'sport-card' + (state.cardioSport === sp.id ? ' active' : ''),
-                    onclick: () => {
-                        if (state.cardioSport === sp.id) return;
-                        state.cardioSport = sp.id;
-                        state.cardioLevel = 1;   // siempre arranca en "media": la alta se elige a propósito
-                        saveCardioRun();
-                        renderCardio();
-                    }
-                },
-                    h('div', { className: 'sport-icon' }, sp.icon), h('div', { className: 'sport-name' }, sp.name)));
-            });
-            sc.appendChild(grid); v.appendChild(sc);
+            // Sport selector: al elegir uno se cierra
+            const now = state.cardioSport && sportOf(state.cardioSport);
+            v.appendChild(foldCard('sport', now ? [now.icon + ' ', now.name] : t('cardio_sel_sport'), now ? t('fold_change') : t('fold_sports').replace('{n}', SPORTS.length), (box) => {
+                const grid = h('div', { className: 'sport-grid' });
+                SPORTS.forEach(sp => {
+                    grid.appendChild(h('button', {
+                        className: 'sport-card' + (state.cardioSport === sp.id ? ' active' : ''),
+                        onclick: () => foldAway(v, () => {
+                            state.folds.sport = false; state.cardioPick = true;
+                            if (state.cardioSport !== sp.id) {
+                                state.cardioSport = sp.id;
+                                state.cardioLevel = 1;   // siempre arranca en "media": la alta se elige a propósito
+                                saveCardioRun();
+                            }
+                            renderCardio(); showCardioTimer();
+                        })
+                    },
+                        h('div', { className: 'sport-icon' }, sp.icon), h('div', { className: 'sport-name' }, sp.name)));
+                });
+                box.appendChild(grid);
+            }));
 
             // Timer
             if (state.cardioSport) {
@@ -11301,7 +11367,7 @@
                         className: 'input', placeholder: t('cardio_other_name'), value: state.cardioOtherName || '',
                         style: { marginBottom: '12px', textAlign: 'center', fontWeight: 700 }
                     });
-                    oni.oninput = e => { state.cardioOtherName = e.target.value; saveCardioRun(); };
+                    oni.oninput = e => { state.cardioPick = true; state.cardioOtherName = e.target.value; saveCardioRun(); };
                     tc.appendChild(oni);
                 }
 
@@ -11333,7 +11399,7 @@
                     intRow.appendChild(h('button', {
                         className: 'pill' + (on ? ' active' : ''),
                         style: { fontSize: '11px', opacity: on ? '1' : '0.5', borderStyle: on ? 'solid' : 'dashed' },
-                        onclick: () => { state.cardioLevel = lv; saveCardioRun(); renderCardio(); }
+                        onclick: () => { state.cardioPick = true; state.cardioLevel = lv; saveCardioRun(); renderCardio(); }
                     }, cardioLevelLabel(lv)));
                 });
                 tc.appendChild(intRow);
@@ -11344,6 +11410,7 @@
                 tc.appendChild(h('button', {
                     className: 'btn btn-secondary btn-sm btn-full',
                     onclick: () => {
+                        state.cardioPick = true;
                         const draft = { sport: state.cardioSport, level: state.cardioLevel, duration: 0, date: todayStr(), manual: true };
                         if (state.cardioSport === 'other' && (state.cardioOtherName || '').trim()) draft.customName = state.cardioOtherName.trim();
                         openCardioSheet(draft, 'manual');
@@ -11361,13 +11428,10 @@
             if (recs) v.appendChild(recs);
 
             // Cardio History: por fecha (lo más nuevo arriba); tocar una sesión la corrige o la borra
-            const all = (state.cardioSessions || []).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || ((Number(b.id) || 0) - (Number(a.id) || 0)));
-            const recent = all.slice(0, state.cardioHistAll ? 100 : 10);
-            if (recent.length) {
-                const hc = h('div', { className: 'card fade-in' });
-                hc.appendChild(h('p', { className: 'label' }, t('stats_hist') || 'HISTORIAL'));
-                hc.appendChild(h('p', { style: { fontSize: '10px', color: 'var(--text3)', marginBottom: '4px' } }, t('cardio_edit_hint')));
-                recent.forEach(s => {
+            const all = (state.cardioSessions || []).slice().sort(newestCardio);
+            if (all.length) v.appendChild(foldCard('cardioHist', t('stats_hist'), t(all.length === 1 ? 'fold_ses_one' : 'fold_ses').replace('{n}', all.length), (hc) => {
+                hc.appendChild(h('p', { className: 'cardio-edit-hint', style: { fontSize: '10px', color: 'var(--text3)', marginBottom: '4px' } }, t('cardio_edit_hint')));
+                all.slice(0, state.cardioHistAll ? all.length : 10).forEach(s => {
                     const sp = sportOf(s.sport);
                     const item = h('button', { className: 'cardio-hist-row', onclick: () => openCardioSheet(s, 'edit') });
                     const left = h('div', { style: { display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 } });
@@ -11389,8 +11453,7 @@
                         onclick: () => { state.cardioHistAll = !state.cardioHistAll; renderCardio(); }
                     }, state.cardioHistAll ? t('cardio_show_less') : t('cardio_show_all').replace('{n}', all.length)));
                 }
-                v.appendChild(hc);
-            }
+            }));
         }
 
         function startCardio() {
@@ -12396,6 +12459,7 @@
             const v = $('view-stats'); v.innerHTML = '';
 
             if (state.editSessId) {
+                v.style.minHeight = '';
                 renderEditSession(v);
                 return;
             }
@@ -12555,10 +12619,8 @@
                         if (est > r.e1rm) { r.e1rm = est; r.date = s.date; }
                     }
                 })));
-                const prList = Object.entries(prMap).sort((a, b) => b[1].e1rm - a[1].e1rm).slice(0, 20);
-                if (prList.length) {
-                    const rc = h('div', { className: 'card fade-in' });
-                    rc.appendChild(h('p', { className: 'label' }, t('stats_records')));
+                const prAll = Object.entries(prMap).sort((a, b) => b[1].e1rm - a[1].e1rm), prList = prAll.slice(0, 20), many = prAll.length;
+                if (many) v.appendChild(foldCard('records', t('stats_records'), t(many === 1 ? 'fold_ex_one' : many > 20 ? 'fold_ex_top' : 'fold_ex').replace('{n}', prList.length).replace('{m}', many), (rc) => {
                     prList.forEach(([ex, r]) => {
                         const recent = daysSince(r.date) <= 14;
                         const item = h('div', {
@@ -12576,8 +12638,7 @@
                         vals.appendChild(h('div', { style: { textAlign: 'center' } }, h('b', { style: { color: 'var(--purple)', fontSize: '14px', display: 'block' } }, r.e1rm ? (fmtKg(r.e1rm) + ' ' + state.unit) : '—'), h('small', { style: { fontSize: '10px', color: 'var(--text3)' } }, t('stats_1rm'))));
                         item.appendChild(vals); rc.appendChild(item);
                     });
-                    v.appendChild(rc);
-                }
+                }));
             }
 
             // Fotos de progreso y medidas (quedan en el teléfono)
@@ -12586,10 +12647,8 @@
             // HISTORY — acordeón: solo la sesión más reciente abierta por defecto; el
             // resto se despliega al tocar (histSlide). Header: día de la semana +
             // grupos musculares entrenados; el detalle y Editar aparecen al abrir.
-            if (state.sessions.length) {
-                const hc = h('div', { className: 'card fade-in', style: { marginTop: '16px' } });
-                hc.appendChild(h('p', { className: 'label' }, t('stats_hist')));
-
+            const total = state.sessions.length;
+            if (total) v.appendChild(foldCard('history', t('stats_hist'), t(total === 1 ? 'fold_wk_one' : 'fold_wk').replace('{n}', total), (hc) => {
                 const histLocale = state.lang === 'en' ? 'en-US' : state.lang === 'pt' ? 'pt-BR' : 'es-AR';
                 const histLimit = state.histLimit || 10;
                 state.sessions.slice(0, histLimit).forEach((sess, idx) => {
@@ -12648,8 +12707,7 @@
                     hc.appendChild(h('button', { className: 'btn btn-secondary btn-sm btn-full', style: { marginTop: '10px', minHeight: '36px' },
                         onclick: () => { state.histLimit = histLimit + 10; renderStats(); } }, t('hist_more').replace('{n}', state.sessions.length - histLimit)));
                 }
-                v.appendChild(hc);
-            }
+            }));
         }
 
         function renderEditSession(v) {
@@ -19381,7 +19439,7 @@
         // La mueve solo la persona (dedo, rueda, teclas): lo que desplaza la app, como ir a la serie que sigue o volver a
         // dibujar, no la esconde ni la muestra. Arriba, al final y si no hay nada que desplazar está siempre. Con el teclado
         // abierto se esconde. Lo que va encima baja con ella (.nav-away en el CSS).
-        let navAway = false, kbOpen = false, showNav, navSize;
+        let navAway = false, kbOpen = false, showNav, navSize, navLeft;
         (function moveNav() {
             const page = document.body, vv = window.visualViewport, EDGE = 24, FLOAT = '.bottom-nav, .rest-timer, .undo-bar, #upd-bar';
             // El iPhone no avisa del dedo que agarra la página mientras todavía corre o rebota: solo se ve que se mueve
@@ -19394,6 +19452,7 @@
             // Por dónde va y cuánto falta para el final (en el rebote del iPhone, uno de los dos es negativo)
             const where = () => { const y = page.scrollTop; return [y, page.scrollHeight - Math.max(page.clientHeight, seen()) - y]; };
             const look = () => { const [y, left] = where(); if (y < EDGE || left < EDGE) set(false); };
+            navLeft = () => where()[1];
             page.addEventListener('scroll', () => {
                 const [y, left] = where(), now = performance.now();
                 if (drag || now - own < (IOS ? 2000 : 200)) own = now; else prev = turn = y;   // la inercia todavía es de la persona; lo demás, de la app

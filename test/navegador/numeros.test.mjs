@@ -1,5 +1,5 @@
 // Que los números queden como se escribieron (auditoría dic 2026: A-13, A-14, A-6, A-7 y A-12) y el nombre del plan (A-24).
-import { browser, call, makeCoach, makeEnv, PATIENCE, ready, seed, sleep, suite } from './banco.mjs';
+import { browser, call, makeCoach, makeEnv, PATIENCE, ready, seed, sleep, suite, unfold } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -99,8 +99,8 @@ await Promise.all([
         ok('el peso sugerido sale de los que están bien', (await t.eval(next) || {}).kg <= 75, await t.eval(next));
         ok('"la última vez" también', await t.eval(`getLastWeightFor('Sentadilla').kg`) === 70, await t.eval(`getLastWeightFor('Sentadilla')`));
         ok('el 1RM también', (await t.eval('getMax1RM()')).kg < 100, await t.eval('getMax1RM()'));
-        await t.eval(`switchTab('stats')`); const st = await t.text('#view-stats');
-        ok('en los récords no aparece 725 ni un 1RM imposible', /RÉCORDS/i.test(st) && !/RÉCORDS.*(725|8\d\d ?kg).*HISTORIAL/i.test(st), st.slice(0, 700));
+        await t.eval(`switchTab('stats');${unfold('stats', 0)}`); const st = await t.text('#view-stats');
+        ok('en los récords no aparece 725 ni un 1RM imposible', /RÉCORDS.*Sentadilla.*HISTORIAL/i.test(st) && !/RÉCORDS.*(725|8\d\d ?kg).*HISTORIAL/i.test(st), st.slice(0, 700));
         // Un récord de verdad se festeja; uno por una coma perdida, no
         const prs = (kg) => t.eval(`(()=>{const s={id:0,date:todayStr(),day:'x',exercises:[{exercise:'Sentadilla',sets:[{kg:${kg},reps:5}]}]};state.sessions.unshift(s);saveSessions();const r=checkPRs(s);state.sessions.shift();saveSessions();return r})()`);
         ok('levantar 77,5 es un récord', (await prs(77.5)).join() === 'Sentadilla 77,5kg', await prs(77.5));
@@ -445,7 +445,7 @@ await Promise.all([
 
     group('Editar una sesión: en la unidad de la app y sin guardar campos vacíos', async (ok) => {
         const { t } = await ready(b, { env: makeEnv() }, 0), two = session(7, 3, { 'Press de banca': [60, 62.5, 40, 40], Fondos: [0] }); two.exercises[0].parts = [2, 2];
-        await t.eval(put('bm-sessions', [two])); await t.go(); await t.eval(`setTrainingUnit('lbs');switchTab('stats')`);
+        await t.eval(put('bm-sessions', [two])); await t.go(); await t.eval(`setTrainingUnit('lbs');switchTab('stats');${unfold('stats', 1)}`);
         const raw = `localStorage.getItem('bm-sessions')`, before = await t.eval(raw), edit = () => t.tap('Editar', '#view-stats button'), save = () => t.tap('Guardar', '#view-stats button');
         const set = (i, v) => t.eval(`(()=>{const e=[...document.querySelectorAll('#view-stats .card input')][${i}];e.value='${v}';e.dispatchEvent(new Event('input',{bubbles:true}))})()`);
         await edit(); const units = await t.eval(`[...document.querySelectorAll('#view-stats .card span')].map(x=>x.textContent).filter(x=>/^(kg|lbs)$/.test(x)).join(' ')`);
