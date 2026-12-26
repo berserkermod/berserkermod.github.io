@@ -1,5 +1,5 @@
-// La foto de perfil: se ve arriba y en Perfil, queda solo en el teléfono (ni la copia, ni Drive, ni el servidor, ni el
-// coach), y si algo falla queda todo como estaba.
+// La foto de perfil: se acomoda antes de guardarla, se ve arriba y en Perfil, queda solo en el teléfono (ni la copia, ni
+// Drive, ni el servidor, ni el coach), y si algo falla queda todo como estaba.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -38,12 +38,29 @@ const width = (t) => t.eval(`Math.round(${FACE}.getBoundingClientRect().width)`)
 const STORED = `await new Promise((ok)=>{const r=indexedDB.open('bm-avatar');r.onupgradeneeded=()=>r.transaction.abort();r.onerror=()=>ok([]);r.onsuccess=()=>{const q=r.result.transaction('photo').objectStore('photo').getAll();q.onsuccess=()=>{r.result.close();ok(q.result)}}})`;
 const putRaw = (rec) => `await avatarTx('readwrite',(st)=>st.put(${JSON.stringify(rec)}))`;
 const back = (t) => t.eval(`document.dispatchEvent(new Event('visibilitychange'))`);
-// Elige un archivo en el selector que abre el botón
-async function choose(t, f, wait = `document.getElementById('flash').textContent!==''`) {
+// Elige un archivo en el selector que abre el botón. Si es una imagen, aparece la ventana para acomodarla
+const FIT = `document.querySelector('.ava-fit')`, press = (n) => `document.querySelectorAll('.fv-modal .bm-confirm-row button')[${n}].click()`, idle = (t) => t.until(`!document.querySelector('${HEAD} button:disabled')`);   // 0: Cancelar. 1: Guardar
+async function pick(t, f) {
     await t.eval(`document.getElementById('flash').textContent=''`);
     const { result } = await t.cdp('Runtime.evaluate', { expression: `document.querySelector('${HEAD} input[type=file]')` });
     await t.cdp('DOM.setFileInputFiles', { files: [f], objectId: result.objectId });
-    await t.until(wait); await t.until(`!document.querySelector('${HEAD} button:disabled')`);
+    await t.until(`!!${FIT}||document.getElementById('flash').textContent!==''`);
+}
+// La elige y la guarda como aparece, sin moverla
+async function choose(t, f, wait = `document.getElementById('flash').textContent!==''`) { await pick(t, f); if (await t.eval(`!!${FIT}`)) await t.eval(press(1)); await t.until(wait); await idle(t); }
+// Una foto en la que cada punto dice dónde está: el rojo crece de izquierda a derecha, y el verde de arriba abajo
+const map = (w, hh) => `const d=x.createImageData(${w},${hh});for(let i=0;i<${w * hh};i++)d.data.set([i%${w}/${w - 1}*255,(i/${w}|0)/${hh - 1}*255,0,255],i*4);x.putImageData(d,0,0)`;
+// Qué parte de esa foto muestra una imagen en el centro y cerca de los cuatro bordes del círculo: por mil del ancho y por mil del alto
+const parts5 = (t, src) => t.eval(`await openImage(${JSON.stringify(src)}).then(i=>{const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext('2d');x.drawImage(i,0,0);return [[.5,.5],[.1,.5],[.9,.5],[.5,.1],[.5,.9]].map(([a,b])=>[...x.getImageData(a*c.width,b*c.height,1,1).data].slice(0,2).map(v=>Math.round(v/.255)))})`);
+const spot = (t) => t.eval(`(()=>{const r=${FIT}.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height,scale:1}})()`);
+const onScreen = async (t) => parts5(t, 'data:image/png;base64,' + (await t.cdp('Page.captureScreenshot', { format: 'png', clip: await spot(t) })).data);
+const near = (a, b2, d = 15) => a.flat().every((v, i) => Math.abs(v - b2.flat()[i]) <= d);
+// La parte que se tiene que ver, a partir del cuadrado elegido (izquierda, arriba y lado, en píxeles de la foto)
+const square = (w, hh, x, y, s) => [[.5, .5], [.1, .5], [.9, .5], [.5, .1], [.5, .9]].map(([a, c]) => [(x + a * s) / w * 1000, (y + c * s) / hh * 1000]);
+// Dedos de verdad: van de un lugar al otro en varios pasos. Cada uno, medido desde el centro del círculo
+async function fingers(t, from, to) {
+    const r = await spot(t), cx = r.x + r.width / 2, cy = r.y + r.height / 2, send = (type, l) => t.cdp('Input.dispatchTouchEvent', { type, touchPoints: l.map(([x, y], id) => ({ x: cx + x, y: cy + y, id })) });
+    await send('touchStart', from); for (let i = 1; i <= 8; i++) await send('touchMove', from.map(([x, y], k) => [x + (to[k][0] - x) * i / 8, y + (to[k][1] - y) * i / 8])); await send('touchEnd', []);
 }
 async function phone(opts = {}, lang = 'es') {
     const { p, t } = await ready(b, { env: makeEnv(), ...opts }, 3, lang); await visible(t); await t.go(); await t.eval(`switchTab('profile')`);
@@ -87,6 +104,52 @@ await Promise.all([
         ok('"Quitar": vuelven las iniciales y "Agregar foto"', await shown(t) === 'P,P' && await width(t) === 72 && await labels(t) === 'Agregar foto' && (await t.eval(STORED)).length === 0, [await shown(t), await labels(t)]);
         await t.go(); await t.eval(`switchTab('profile')`); await sleep(400); ok('y al abrir de nuevo no está', await shown(t) === 'P,P', await shown(t));
         ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Se acomoda antes de guardarla', async (ok) => {
+        const { t } = await phone(), wide = file('ancha.png', await draw(t, 600, 300, map(600, 300), 'image/png')), tab = () => t.eval(`state.tab`);
+        await pick(t, wide); const S = (await spot(t)).width; let seen = await onScreen(t);
+        ok('al elegirla se abre una ventana con la foto al centro, y todavía no se guarda nada', near(seen, square(600, 300, 150, 0, 300)) && (await t.eval(STORED)).length === 0 && await t.eval(`document.getElementById('app-avatar').textContent`) === 'P', [seen, (await t.eval(STORED)).length]);
+        await fingers(t, [[0, 0]], [[70, 40]]); seen = await onScreen(t); const x = 150 - 70 * 300 / S;
+        ok('con un dedo se mueve lo mismo que el dedo, y no para donde no sobra foto', near(seen, square(600, 300, x, 0, 300)), [seen, square(600, 300, x, 0, 300)]);
+        await fingers(t, [[-100, 0]], [[130, 0]]); seen = await onScreen(t); ok('no pasa del borde: nunca queda un lugar vacío', near(seen, square(600, 300, 0, 0, 300)), seen);
+        await fingers(t, [[-30, 0], [30, 0]], [[-60, 0], [60, 0]]); seen = await onScreen(t); ok('con dos se agranda, y lo que está entre los dedos queda en su lugar', near(seen, square(600, 300, 75, 75, 150)), [seen, square(600, 300, 75, 75, 150)]);
+        await fingers(t, [[0, 0]], [[-90, -50]]); seen = await onScreen(t); const at = [75 + 90 * 150 / S, 75 + 50 * 150 / S, 150]; ok('agrandada, se mueve para los cuatro lados', near(seen, square(600, 300, ...at)), [seen, square(600, 300, ...at)]);
+        await t.eval(press(1)); await t.until(`!!${FACE}.querySelector('img')`); await idle(t); const [rec, ...more] = await t.eval(STORED), kept = await parts5(t, rec.src);
+        ok('se guarda justo lo que se veía en el círculo', !more.length && near(kept, seen, 12) && await shown(t) === 'foto,foto' && await t.eval(`!${FIT}`), [kept, seen]);
+
+        // Con foto ya puesta: cancelar no la cambia. De las dos maneras, y tocar afuera no pierde lo acomodado
+        const was = JSON.stringify(await t.eval(STORED)), same = async () => JSON.stringify(await t.eval(STORED)) === was && await t.eval(`!${FIT}`) && await shown(t) === 'foto,foto' && await tab() === 'profile' && await t.eval(`document.getElementById('flash').textContent`) === '';
+        const tall = file('alta.png', await draw(t, 300, 900, map(300, 900), 'image/png')); await pick(t, tall); await fingers(t, [[0, 0]], [[0, -60]]); const y = 300 + 60 * 300 / S; seen = await onScreen(t);
+        ok('una parada se mueve para arriba y para abajo', near(seen, square(300, 900, 0, y, 300)), [seen, square(300, 900, 0, y, 300)]);
+        await t.eval(`document.querySelector('.fv-modal').click()`); ok('tocar afuera no la cierra', near(await onScreen(t), seen));
+        await t.eval(press(0)); await idle(t); ok('"Cancelar" deja la que estaba', await same(), await shown(t)); ok('y el teclado vuelve a "Cambiar"', await t.eval(`document.activeElement.textContent`) === 'Cambiar');
+        await pick(t, tall); const back1 = await t.eval(`handleBack()`); await idle(t); ok('el "atrás" de Android también cancela, y no sale de Perfil', back1 === true && await same(), [back1, await tab()]);
+
+        // Los topes, con dos dedos. Y con el mouse, en una computadora
+        await pick(t, wide); await fingers(t, [[-10, 0], [10, 0]], [[-120, 0], [120, 0]]); seen = await onScreen(t); ok('se agranda hasta 6 veces', near(seen, square(600, 300, 275, 125, 50)), seen);
+        await fingers(t, [[-120, 0], [120, 0]], [[-10, 0], [10, 0]]); seen = await onScreen(t); ok('y se achica hasta que entra justa, sin bordes vacíos', near(seen, square(600, 300, 150, 0, 300)), seen);
+        const r = await spot(t), mouse = (type, dx, more2 = {}, dy = 0) => t.cdp('Input.dispatchMouseEvent', { type, x: r.x + r.width / 2 + dx, y: r.y + r.height / 2 + dy, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...more2 });
+        await mouse('mousePressed', 0); await mouse('mouseMoved', -30); await mouse('mouseMoved', -70, {}, -190); await mouse('mouseReleased', -70, {}, -190); await mouse('mouseMoved', 60, { button: 'none', buttons: 0 }); seen = await onScreen(t); ok('con el mouse se arrastra, también si se sale del recuadro, y al soltarlo no sigue', near(seen, square(600, 300, 150 + 70 * 300 / S, 0, 300)), seen);
+        await t.eval(`addEventListener('wheel',(e)=>{window.__turn=e.deltaY},{once:true})`); await mouse('mouseWheel', 0, { button: 'none', buttons: 0, deltaX: 0, deltaY: -400 }); await t.until(`!!window.__turn`); await sleep(150);
+        seen = await onScreen(t); const s2 = 300 / Math.exp(-await t.eval(`__turn`) / 400), x2 = 150 + 70 * 300 / S; ok('y con la rueda se agranda', near(seen, square(600, 300, x2 + (300 - s2) / 2, (300 - s2) / 2, s2)), [seen, square(600, 300, x2 + (300 - s2) / 2, (300 - s2) / 2, s2)]);
+        await t.eval(press(0)); await idle(t);
+
+        // Muy alargada, chiquita y de cámara: siempre se guarda lo del círculo
+        for (const [w, hh] of [[3000, 200], [40, 60], [4000, 3000]]) {
+            await pick(t, file(`de-${w}.png`, await draw(t, w, hh, w > 3500 ? `x.drawImage((()=>{const c=document.createElement('canvas');c.width=400;c.height=300;const y=c.getContext('2d');{const x=y;${map(400, 300)}}return c})(),0,0,${w},${hh})` : map(w, hh), 'image/png')));
+            const size = await t.eval(`(()=>{const c=document.querySelector('.ava-fit canvas');return c.width+'x'+c.height})()`); await fingers(t, [[0, 0]], [[-20, -20]]); seen = await onScreen(t); await t.eval(press(1)); await t.until(`/Foto guardada/.test(document.getElementById('flash').textContent)`); await idle(t); const k = await parts5(t, (await t.eval(STORED))[0].src);
+            ok(`una de ${w} × ${hh} también`, near(k, seen, 20) && size === (w === 4000 ? '2048x1536' : w + 'x' + hh), [k, seen, size]);
+        }
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('La ventana para acomodarla entra en todas las pantallas y en los tres idiomas', async (ok) => {
+        for (const [lang, title, buttons, width, height] of [['es', 'Acomodá la foto', 'Cancelar|Guardar', 320, 568], ['en', 'Adjust your photo', 'Cancel|Save', 320, 568], ['pt', 'Ajuste a foto', 'Cancelar|Salvar', 320, 568], ['es', 'Acomodá la foto', 'Cancelar|Guardar', 740, 360]]) {
+            const { t } = await phone({ width, height }, lang); await pick(t, file(`v-${lang}-${width}.png`, await draw(t, 300, 200, map(300, 200), 'image/png')));
+            const m = await t.eval(`(()=>{const c=document.querySelector('.fv-card'),r=c.getBoundingClientRect(),b=[...c.querySelectorAll('.bm-confirm-row button')].map(x=>x.getBoundingClientRect()),f=${FIT}.getBoundingClientRect(),n=c.querySelector('.fv-note');return {title:c.querySelector('.fv-title').textContent,note:n.textContent,buttons:[...c.querySelectorAll('.bm-confirm-row button')].map(x=>x.textContent).join('|'),fits:r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&c.scrollWidth<=c.clientWidth,scroll:c.scrollHeight-c.clientHeight,small:Math.min(...b.map(x=>x.height)),round:Math.abs(f.width-f.height)<1&&f.width>=140,inside:b.every(x=>x.bottom<=innerHeight)}})()`);
+            ok(`${lang}, ${width} × ${height}: entra entera, sin desplazar, y con botones de 44 px`, m.title === title && m.buttons === buttons && m.note.length > 20 && !/ava_/.test(m.note) && m.fits && m.scroll <= 0 && m.small >= 44 && m.round && m.inside, m);
+        }
     }),
 
     group('No sale del teléfono', async (ok) => {
