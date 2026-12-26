@@ -165,7 +165,7 @@ await Promise.all([
         await t.eval(`[...document.querySelectorAll('button')].filter(x=>x.textContent===t('btn_cancel')).pop().click()`);
         await t.eval(`${ROUTINES};routineCreator={open:true,step:1,name:'Mía',days:1,plan:[{name:'Día 1',exercises:[{name:'Prensa',kind:'strength',sets:3,reps:'10'}]}]};renderRoutines();$('routine-finalize-btn').click()`); await sleep(50);
         ok('una rutina creada tampoco: el creador sigue abierto', await notice(t) && await t.eval('routineCreator.open') === true && await t.eval('state.customRoutines.length') === 0 && (await said(t, /Rutina Guardada/i)).length === 0, await t.eval('__said')); await close(t);
-        await t.eval(`routineCreator.open=false;switchTab('profile')`);
+        await t.eval(`routineCreator.open=false;switchTab('profile');openSettings()`);
         ok('cambiar objetivo y días: no lo aplica a medias', await t.eval(`applyPlanChange({goal:'strength',days:6,level:'avanzado',focus:'upper'})`) === false && await t.eval('state.user.days+state.user.goal') === '4muscle' && await notice(t), await t.eval('state.user.days+state.user.goal')); await close(t);
         await t.eval(`state.sessionSets=[{exercise:'Sentadilla',sets:[{kg:100,unit:'kg',reps:5,at:1}]}]`); const live = await t.eval('JSON.stringify([state.sessions,state.sessionSets])');
         await t.eval(`setTrainingUnit('lbs')`);

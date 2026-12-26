@@ -228,10 +228,10 @@ export const putKept = (l) => `await new Promise((ok)=>{const r=indexedDB.open('
 // atrás a mano (SNAP es cómo estaba) con la app ya cerrada, desde otra página del sitio. Con varias pestañas, se cierran
 // todas y se vuelven a abrir a la vez.
 export const SNAP = `JSON.stringify(Object.assign({},localStorage))`;
-// Perfil → Resetear App. yes: también lo confirma
+// Perfil → Configuración → Resetear App. yes: también lo confirma
 export async function askReset(t, yes = true) {
     const ok = `[...document.querySelectorAll('.bm-confirm button,.fv-modal .btn-danger')].pop()`;
-    await t.eval(`switchTab('profile');[...document.querySelectorAll('#view-profile button')].filter(x=>x.textContent.trim()===t('prof_reset')).pop().click()`);
+    await t.eval(`switchTab('profile');openSettings();[...document.querySelectorAll('#view-profile button')].filter(x=>x.textContent.trim()===t('prof_reset')).pop().click()`);
     await t.until(`!!${ok}`); if (yes) await t.eval(`${ok}.click()`);
 }
 // Cierra la app: la pestaña pasa a otra página del sitio. Si la app se recarga sola justo entonces, Chrome descarta el

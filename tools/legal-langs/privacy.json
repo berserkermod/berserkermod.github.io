@@ -125,9 +125,9 @@
   "pt": "<strong>Lembrete diário</strong> (só se você ativar): o endereço de notificações gerado pelo seu navegador, seu idioma e o fuso horário do seu celular (para avisar você às 18h do seu horário). No dia em que você registra um treino, guardamos uma marca de “já treinou hoje” para não mandar o aviso; ela se apaga sozinha após 3 dias."
  },
  {
-  "es": "<strong>Aviso de fin del descanso con la app cerrada</strong> (solo si lo activás con 📲 en el cronómetro): cuando salís de la app con un descanso corriendo, guardamos la dirección de notificaciones de tu teléfono (con las claves que genera tu navegador para que solo tu teléfono pueda leer el aviso), tu idioma y la hora en que termina. Se borra al mandarse el aviso o al volver a la app.",
-  "en": "<strong>End-of-rest notification while the app is closed</strong> (only if you turn it on with 📲 on the timer): when you leave the app with a rest timer running, we store your phone’s notification address (with the keys your browser generates so only your phone can read the notification), your language and the time it ends. It is deleted once the notification is sent or when you return to the app.",
-  "pt": "<strong>Aviso de fim do descanso com o app fechado</strong> (só se você ativar com 📲 no cronômetro): quando você sai do app com um descanso em andamento, guardamos o endereço de notificações do seu celular (com as chaves que o seu navegador gera para que só o seu celular possa ler o aviso), seu idioma e a hora em que termina. É apagado quando o aviso é enviado ou quando você volta ao app."
+  "es": "<strong>Aviso de fin del descanso con la app cerrada</strong> (solo si lo activás en Perfil → Configuración): cuando salís de la app con un descanso corriendo, guardamos la dirección de notificaciones de tu teléfono (con las claves que genera tu navegador para que solo tu teléfono pueda leer el aviso), tu idioma y la hora en que termina. Se borra al mandarse el aviso o al volver a la app.",
+  "en": "<strong>End-of-rest notification while the app is closed</strong> (only if you turn it on in Profile → Settings): when you leave the app with a rest timer running, we store your phone’s notification address (with the keys your browser generates so only your phone can read the notification), your language and the time it ends. It is deleted once the notification is sent or when you return to the app.",
+  "pt": "<strong>Aviso de fim do descanso com o app fechado</strong> (só se você ativar em Perfil → Configurações): quando você sai do app com um descanso em andamento, guardamos o endereço de notificações do seu celular (com as chaves que o seu navegador gera para que só o seu celular possa ler o aviso), seu idioma e a hora em que termina. É apagado quando o aviso é enviado ou quando você volta ao app."
  },
  {
   "es": "<strong>Reportes de error</strong>: si la app falla, se envía el mensaje técnico del error y el tipo de navegador, sin datos de tu entrenamiento. Guardamos los últimos 150 y descartamos los de más de 30 días.",
@@ -445,9 +445,9 @@
   "pt": "<strong>Acessar</strong>: use o botão “Exportar Dados” no seu perfil para baixar um backup JSON com tudo o que o app guardou."
  },
  {
-  "es": "<strong>Eliminar (en tu dispositivo)</strong>: el botón \"Resetear App\" en tu perfil borra todo lo que la app guardó en este teléfono, también las fotos de progreso, y apaga los avisos. No se puede deshacer y no hace falta pedírnoslo: es inmediato y lo hacés vos. No borra la copia que hayas guardado en tu Google Drive ni lo que ya tiene tu coach (sección 5).",
-  "en": "<strong>Delete (on your device)</strong>: the “Reset App” button in your profile deletes everything the app stored on this phone, including your progress photos, and turns notifications off. This can’t be undone and you don’t need to ask us: it is immediate and you do it yourself. It doesn’t delete the copy you may have saved in your Google Drive or what your coach already has (section 5).",
-  "pt": "<strong>Apagar (no seu dispositivo)</strong>: o botão “Zerar App” no seu perfil apaga tudo o que o app guardou neste celular, inclusive as fotos de progresso, e desliga os avisos. É irreversível e não precisa nos pedir: é imediato e você mesmo faz. Não apaga a cópia que você tenha salvo no seu Google Drive nem o que seu coach já tem (seção 5)."
+  "es": "<strong>Eliminar (en tu dispositivo)</strong>: el botón \"Resetear App\", en Perfil → Configuración, borra todo lo que la app guardó en este teléfono, también las fotos de progreso, y apaga los avisos. No se puede deshacer y no hace falta pedírnoslo: es inmediato y lo hacés vos. No borra la copia que hayas guardado en tu Google Drive ni lo que ya tiene tu coach (sección 5).",
+  "en": "<strong>Delete (on your device)</strong>: the “Reset App” button in Profile → Settings deletes everything the app stored on this phone, including your progress photos, and turns notifications off. This can’t be undone and you don’t need to ask us: it is immediate and you do it yourself. It doesn’t delete the copy you may have saved in your Google Drive or what your coach already has (section 5).",
+  "pt": "<strong>Apagar (no seu dispositivo)</strong>: o botão “Zerar App”, em Perfil → Configurações, apaga tudo o que o app guardou neste celular, inclusive as fotos de progresso, e desliga os avisos. É irreversível e não precisa nos pedir: é imediato e você mesmo faz. Não apaga a cópia que você tenha salvo no seu Google Drive nem o que seu coach já tem (seção 5)."
  },
  {
   "es": "<strong>Eliminar (copia en tu Google Drive)</strong>: en Google Drive entrá a Configuración → Administrar apps → BERSERKERMOD → \"Borrar datos ocultos de la app\". Para quitarle el permiso a la app: <a href=\"https://myaccount.google.com/connections\" rel=\"noopener\">myaccount.google.com/connections</a>.",
@@ -485,9 +485,9 @@
   "pt": "<strong>Retificação</strong>: você pode editar qualquer dado diretamente no app."
  },
  {
-  "es": "<strong>Oposición y revocación</strong>: si activaste el recordatorio diario, podés desactivarlo desde Perfil y borramos tu suscripción de notificaciones.",
-  "en": "<strong>Objection and withdrawal</strong>: if you turned on the daily reminder, you can turn it off from Profile and we delete your notification subscription.",
-  "pt": "<strong>Oposição e revogação</strong>: se você ativou o lembrete diário, pode desativá-lo pelo Perfil e apagamos sua inscrição de notificações."
+  "es": "<strong>Oposición y revocación</strong>: si activaste el recordatorio diario, podés desactivarlo desde Perfil → Configuración y borramos la dirección de notificaciones que guardamos para ese recordatorio. Los demás avisos se apagan por separado.",
+  "en": "<strong>Objection and withdrawal</strong>: if you turned on the daily reminder, you can turn it off in Profile → Settings and we delete the notification address we store for that reminder. Other notifications are turned off separately.",
+  "pt": "<strong>Oposição e revogação</strong>: se você ativou o lembrete diário, pode desativá-lo em Perfil → Configurações e apagamos o endereço de notificações que guardamos para esse lembrete. Os outros avisos são desativados separadamente."
  },
  {
   "es": "7. Menores de edad",

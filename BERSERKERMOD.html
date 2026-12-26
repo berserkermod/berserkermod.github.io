@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-68', pt: 'app/i18n-pt.js?v=2-68', health: 'app/health.js?v=2-68', qr: 'app/qr.js?v=2-68' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-69', pt: 'app/i18n-pt.js?v=2-69', health: 'app/health.js?v=2-69', qr: 'app/qr.js?v=2-69' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-68" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-68" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-69" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-69" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -140,7 +140,7 @@
             --glass-bg-strong: rgba(20, 20, 22, .92);
         }
 
-        /* Tema claro (Perfil → Tema). El verde y los demás acentos se oscurecen para
+        /* Tema claro (Perfil → Configuración). El verde y los demás acentos se oscurecen para
            que el texto de color se lea sobre blanco. */
         :root[data-theme="light"] {
             --bg: #F3F4F6;
@@ -1493,6 +1493,36 @@
             border-bottom: none
         }
 
+        /* CONFIGURACIÓN (dentro de Perfil) */
+        .cfg-go { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 16px; border-radius: var(--radius); background: var(--sf1); border: 1px solid var(--border); font-size: 15px; font-weight: 700; text-align: left; }
+        .cfg-go .ico { width: 22px; height: 22px; color: var(--accent); }
+        .cfg-go .ico + span { flex: 1; }
+        .cfg-go i { font-style: normal; font-size: 22px; line-height: 1; color: var(--text2); }
+        .cfg-back { display: flex; align-items: center; gap: 6px; min-height: 44px; padding-right: 16px; color: var(--accent); font-size: 15px; font-weight: 700; }
+        .cfg-title { font-size: 26px; font-weight: 900; line-height: 1.1; }
+        .cfg-h { font-size: 15px; font-weight: 800; }
+        .cfg-opt { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 60px; padding: 10px 0; text-align: left; border-top: 1px solid var(--border); }
+        .cfg-h + .cfg-opt { border-top: 0; margin-top: 6px; }
+        .cfg-opt:last-child { padding-bottom: 0; }
+        .cfg-opt span { min-width: 0; }
+        .cfg-opt b { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; }
+        .cfg-opt small, .cfg-hint { display: block; font-size: 13px; line-height: 1.35; color: var(--text2); }
+        .cfg-opt u { position: relative; flex: none; width: 50px; height: 30px; border-radius: 15px; background: var(--cfg-off, var(--sf3)); transition: background .2s; }
+        [data-theme="light"] .cfg-opt u { --cfg-off: #8A8F99; }
+        .cfg-opt u::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s; }
+        .cfg-opt[aria-checked="true"] u { background: var(--accent); }
+        .cfg-opt[aria-checked="true"] u::after { transform: translateX(20px); }
+        .cfg-opt[aria-busy="true"] u { opacity: .5; }
+        .cfg-pl { margin-top: 12px; font-size: 14px; color: var(--text2); }
+        .cfg-hint { margin-top: 6px; }
+        .cfg-pl + .cfg-hint { margin-top: 2px; }
+        .cfg-pk { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin: 8px 0 16px; }
+        .cfg-pk:last-child { margin-bottom: 0; }
+        .cfg-pk button { min-height: 44px; border-radius: 12px; background: var(--sf2); border: 1px solid var(--border); font-size: 13px; font-weight: 700; }
+        .cfg-pk button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+        @media (max-width: 345px) { .cfg-pk button { font-size: 12px; } }
+        @media (prefers-reduced-motion: reduce) { .cfg-opt u, .cfg-opt u::after { transition: none; } }
+
         /* ANIMATIONS */
         @keyframes fadeIn {
             from {
@@ -2483,8 +2513,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-68"></script>
-    <script src="core/i18n-data.js?v=2-68"></script>
+    <script src="core/calc.js?v=2-69"></script>
+    <script src="core/i18n-data.js?v=2-69"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -2612,8 +2642,8 @@
                 hist_summary: "{e} ej. · {s} series",
                 stats_hist: "HISTORIAL DE ENTRENAMIENTO", stats_edit: "✏️ Editar", stats_edit_sess: "Editar Sesión", stats_del_sess: "¿Eliminar esta sesión permanentemente?", stats_sess_upd: "✅ Sesión actualizada", stats_sess_del: "🗑️ Sesión eliminada",
                 prof_nutri_plan: "TU PLAN NUTRICIONAL", prof_tdee: "Gasto calórico diario (Mantenimiento)", prof_target: "Objetivo Diario", prof_macros: "MACRONUTRIENTES", prof_protein: "Proteína", prof_carbs: "Carbohidratos", prof_fats: "Grasas",
-                prof_settings: "CONFIGURACIÓN", prof_theme: "Tema de la App", prof_unit: "Unidad de Peso", unit_hint: "Para lo que levantás y tu peso corporal. Al cambiarla se convierte todo lo que ya anotaste.", unit_now_kg: "Listo: tus pesos ahora están en kg", unit_now_lbs: "Listo: tus pesos ahora están en libras", prof_lang: "Idioma", prof_reset: "Resetear App", rst_all: "Se borra todo lo que guardaste en este teléfono, y no se puede deshacer.", rst_photos: "Fotos: {n}", rst_more: "También tus rutinas, tus medidas, tu peso y tu perfil.", rst_nocopy: "Las fotos no entran en la copia. Si las querés, descargalas antes desde {tab}.", rst_live: "Tenés un entreno en curso: también se borra. En la copia queda como terminado.", rst_live_c: "Tenés un cardio en curso: también se borra. Terminalo antes si lo querés guardar.", rst_outbox: "Hay entrenos que todavía no le llegaron a tu coach. Conectate a internet y abrí Rutinas antes de borrar.", rst_code: "Se desactiva el {plan} de este teléfono. Para activarlo de nuevo vas a necesitar tu código: {code}. También va en la copia.", rst_trial: "Se termina tu prueba gratis de {plan}.", rst_play: "Se desactiva el {plan} de este teléfono, pero tu suscripción de Google Play sigue activa. Para recuperarlo, restaurá la copia.", rst_coach: "Tus alumnos no se borran: el panel vuelve cuando actives de nuevo tu código.", rst_coach_copy: "Tus alumnos no se borran, pero el panel solo vuelve si restaurás la copia. Descargala antes.", rst_stays: "No se borran tu copia de Google Drive, si tenés una, ni lo que ya le llegó a tu coach.", rst_ok: "Borrar todo", rst_busy: "Borrando…", rst_undone: "La app no se reseteó. No se borró nada.", rst_left_photos: "Se borró todo menos tus fotos de progreso: este teléfono no dejó borrarlas. Cerrá la app y volvé a abrirla para probar de nuevo.", rst_left_push: "Se borró todo, pero no se pudieron cancelar los avisos: puede llegarte alguno. Cerrá la app y volvé a abrirla para probar de nuevo.",
-                mg_pecho: "PECHO", mg_espalda: "ESPALDA", mg_piernas: "PIERNAS", mg_brazos: "BRAZOS", prof_devices: "DISPOSITIVOS",
+                prof_settings: "Configuración", cfg_train: "Entrenamiento", cfg_sound: "Sonido al terminar el descanso", cfg_sound_sub: "También es el pitido de cada tramo en el plan de correr", cfg_push: "Avisarme aunque salga de la app", cfg_push_sub: "Una notificación cuando termina el descanso", cfg_voice: "Voz en el plan de correr", cfg_voice_sub: "Te va diciendo cada tramo", cfg_remind: "Avisarme si no entrené", cfg_look: "Apariencia y unidades", cfg_care: "Zona de cuidado", cfg_care_sub: "Borra todo lo que guardaste en este teléfono.", prof_theme: "Tema", prof_unit: "Unidad de peso", unit_hint: "Para lo que levantás y tu peso corporal. Al cambiarla se convierte todo lo que ya anotaste.", unit_now_kg: "Listo: tus pesos ahora están en kg", unit_now_lbs: "Listo: tus pesos ahora están en libras", prof_lang: "Idioma", prof_reset: "Resetear App", rst_all: "Se borra todo lo que guardaste en este teléfono, y no se puede deshacer.", rst_photos: "Fotos: {n}", rst_more: "También tus rutinas, tus medidas, tu peso y tu perfil.", rst_nocopy: "Las fotos no entran en la copia. Si las querés, descargalas antes desde {tab}.", rst_live: "Tenés un entreno en curso: también se borra. En la copia queda como terminado.", rst_live_c: "Tenés un cardio en curso: también se borra. Terminalo antes si lo querés guardar.", rst_outbox: "Hay entrenos que todavía no le llegaron a tu coach. Conectate a internet y abrí Rutinas antes de borrar.", rst_code: "Se desactiva el {plan} de este teléfono. Para activarlo de nuevo vas a necesitar tu código: {code}. También va en la copia.", rst_trial: "Se termina tu prueba gratis de {plan}.", rst_play: "Se desactiva el {plan} de este teléfono, pero tu suscripción de Google Play sigue activa. Para recuperarlo, restaurá la copia.", rst_coach: "Tus alumnos no se borran: el panel vuelve cuando actives de nuevo tu código.", rst_coach_copy: "Tus alumnos no se borran, pero el panel solo vuelve si restaurás la copia. Descargala antes.", rst_stays: "No se borran tu copia de Google Drive, si tenés una, ni lo que ya le llegó a tu coach.", rst_ok: "Borrar todo", rst_busy: "Borrando…", rst_undone: "La app no se reseteó. No se borró nada.", rst_left_photos: "Se borró todo menos tus fotos de progreso: este teléfono no dejó borrarlas. Cerrá la app y volvé a abrirla para probar de nuevo.", rst_left_push: "Se borró todo, pero no se pudieron cancelar los avisos: puede llegarte alguno. Cerrá la app y volvé a abrirla para probar de nuevo.",
+                mg_pecho: "PECHO", mg_espalda: "ESPALDA", mg_piernas: "PIERNAS", mg_brazos: "BRAZOS", prof_devices: "Dispositivos",
                 home_greet_am: "Buenos días", home_greet_pm: "Buenas tardes", home_greet_eve: "Buenas noches",
                 home_streak_label: "RACHA DE ENTRENAMIENTO", home_streak_msg: "días consecutivos", home_streak_msg1: "día consecutivo", home_streak_start: "¡Empezá tu racha hoy!",
                 home_stats_sess: "SESIONES", home_stats_vol: "VOLUMEN", home_stats_cardio: "CARDIO", home_stats_cals: "CALORÍAS",
@@ -2633,7 +2663,7 @@
                 play_active: "Se renueva automáticamente con Google Play",
                 play_manage: "Administrar suscripción",
                 tester_title: "🎁 Sos tester de BERSERKERMOD", tester_msg: "Gracias por probar la app desde Google Play. Tu recompensa: Premium vitalicio, gratis, atado a este teléfono.", tester_btn: "Reclamar Premium vitalicio", tester_ok: "¡Premium vitalicio activado! Gracias por testear.", tester_err: "No se pudo reclamar. Probá de nuevo más tarde.", tester_closed: "La prueba cerrada ya terminó — el reclamo está cerrado.", tester_full: "Se completó el cupo de testers. Escribinos y lo vemos.", tester_code_label: "Tu código de tester", tester_code_hint: "Guardalo: si cambiás de teléfono, lo activás en Perfil → Activar código.",
-                push_title: "Recordatorio diario", push_sub: "Una notificación a las 18 h de tu hora local, solo los días que todavía no entrenaste. Sin spam.", push_on_btn: "Activar recordatorio", push_off_btn: "Desactivar recordatorio", push_enabled: "¡Listo! Te avisamos a las 18 h si ese día todavía no entrenaste.", push_disabled: "Recordatorio desactivado.", push_denied: "Bloqueaste las notificaciones — habilitalas en los ajustes del navegador.", push_fail: "No se pudo activar. Probá de nuevo.", push_full: "Los recordatorios están completos por ahora. Probá de nuevo en unos días.", push_ios_hint: "En iPhone: instalá la app (Compartir → Agregar a inicio) para poder recibir recordatorios.",
+                push_title: "Recordatorio diario", push_sub: "Una notificación a las 18 h de tu hora local, solo los días que todavía no entrenaste. Sin spam.", push_enabled: "¡Listo! Te avisamos a las 18 h si ese día todavía no entrenaste.", push_disabled: "Recordatorio desactivado.", push_denied: "Bloqueaste las notificaciones — habilitalas en los ajustes del navegador.", push_fail: "No se pudo activar. Probá de nuevo.", push_off_fail: "No se pudo desactivar. Probá de nuevo con internet.", push_full: "Los recordatorios están completos por ahora. Probá de nuevo en unos días.", push_ios_hint: "En iPhone: instalá la app (Compartir → Agregar a inicio) para poder recibir recordatorios.",
                 prof_import: "Importar Datos", imp_invalid: "El archivo no es un backup válido de BERSERKERMOD", imp_title: "Restaurar backup", imp_warning: "Al restaurar se reemplazan todos los datos actuales de este dispositivo.", imp_confirm: "Restaurar", bk_count: "Entrenos: {s} · Cardio: {c} · Comidas: {f}", imp_broken: "Esta copia está dañada: tiene datos que la app no puede leer. No se cambió nada en este teléfono.", imp_newer: "Esta copia es de una versión más nueva de la app. Cerrá la app, volvé a abrirla para que se actualice y probá de nuevo. No se cambió nada en este teléfono.", imp_full: "La copia no entra en este teléfono: ocupa más que el lugar que tiene la app para guardar datos. No se cambió nada: siguen los datos de antes.", imp_fail: "No se pudo restaurar. No se cambió nada: siguen los datos de antes.", imp_undone: "La copia no se llegó a restaurar. No se cambió nada: siguen los datos de antes.", imp_half: "La copia quedó restaurada a medias. Volvé a restaurarla.", imp_busy: "Restaurando…", imp_live: "Tenés un entreno en curso: si restaurás, se descarta. Terminalo antes, o descargá una copia de lo de ahora: ahí queda como terminado.", imp_live_c: "Tenés un cardio en curso: si restaurás, se descarta. Terminalo antes.", imp_copy: "Descargar una copia de lo de ahora", imp_done: "Backup restaurado", imp_has_premium: "Incluye tu Premium: se reactiva solo", imp_lic_ok: "Premium reactivado en este dispositivo", imp_lic_fail_title: "No pudimos reactivar tu Premium", imp_lic_fail_body: "Tus datos se restauraron bien, pero el servidor no aceptó el código de la copia. Revisá el motivo y, si querés, activalo en Perfil con este código:", imp_lic_go: "Ir a Perfil",
                 backup_remind_title: "💾 Protegé tus datos", backup_remind_msg: "Tu historial vive solo en este dispositivo. Descargá un backup cada tanto para no perderlo si cambiás o perdés el teléfono.",
                 prof_male: "Masculino", prof_female: "Femenino", prof_export: "Exportar Datos", prof_backup: "📦 Backup descargado", prof_no_nutri: "No tenés un plan nutricional activo.", prof_act_nutri: "🥗 Activar Plan Nutricional",
@@ -4983,7 +5013,7 @@
             'bm-last-backup', 'bm-drive-last', 'bm-drive-pending', 'bm-flash-once', 'bm-schema-version',
             // device-bound / not portable across installs
             'bm-license', 'bm-license-checked', 'bm-device-id', 'bm-api-base', 'bm-twa', 'bm-tester-code',
-            'bm-push-on', 'bm-push-synced', 'bm-push-tz', 'bm-push-trained', 'bm-restore-license',
+            'bm-push-on', 'bm-push-synced', 'bm-push-tz', 'bm-push-trained', 'bm-coach-ep', 'bm-restore-license',
             'bm-mp-buy', 'bm-mp-done', 'bm-sync'
         ];
         // El token de licencia queda fuera (está atado a este dispositivo), pero la
@@ -5706,6 +5736,7 @@
             lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
             ruler: '<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/>',
             camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+            sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/>',
             watch: '<circle cx="12" cy="12" r="6"/><polyline points="12 10 12 12 13 13"/><path d="m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.78 4.05"/><path d="m7.88 16.36.8 4a2 2 0 0 0 2 1.61h2.72a2 2 0 0 0 2-1.61l.81-4.05"/>',
             battery: '<rect width="16" height="10" x="2" y="7" rx="2"/><line x1="22" x2="22" y1="11" y2="13"/>',
             crown: '<path d="M11.56 3.27a.5.5 0 0 1 .88 0l2.95 5.6a1 1 0 0 0 1.52.29l4.27-3.66a.5.5 0 0 1 .8.52l-2.83 10.25a1 1 0 0 1-.96.73H5.81a1 1 0 0 1-.96-.73L2.02 6.02a.5.5 0 0 1 .8-.52l4.27 3.66a1 1 0 0 0 1.52-.29z"/><path d="M5 21h14"/>',
@@ -7876,11 +7907,12 @@
             });
         }
 
-        function switchTab(tab) {
-            // Otra pestaña abre arriba, no a la altura de scroll de la anterior.
-            const changed = state.tab !== tab;
+        // settings: Configuración, que está dentro de Perfil
+        function switchTab(tab, settings) {
+            // Otra pantalla abre arriba, no a la altura de scroll de la anterior.
+            const changed = state.tab !== tab || !!state.settings !== !!settings;
             if (changed) { document.body.scrollTop = 0; document.documentElement.scrollTop = 0; }
-            state.tab = tab;
+            state.tab = tab; state.settings = !!settings;
             // Entrada suave solo al llegar a la pestaña (ver .view.anim en el CSS).
             const vw0 = $('view-' + tab);
             if (vw0) { vw0.classList.add('anim'); clearTimeout(vw0._animT); vw0._animT = setTimeout(() => vw0.classList.remove('anim'), 450); }
@@ -10766,7 +10798,7 @@
         // iPhone congela las apps web en segundo plano: el temporizador de la página no
         // corre y el aviso recién sonaba al volver. Si el descanso sigue corriendo al salir
         // de la app, se le pide al servidor que avise justo al terminar; al volver, se cancela.
-        function restPushOn() { try { return localStorage.getItem('bm-rest-push') === '1'; } catch { return false; } }
+        function restPushOn() { return read('bm-rest-push') === '1' && pushAlive(); }
         function paintRestPush() { const b = $('rest-timer-push'); if (b) b.classList.toggle('on', restPushOn()); }
         async function toggleRestPush() {
             if (restPushOn()) {
@@ -11456,6 +11488,7 @@
 
         // ── Reproductor guiado ──
         function rpVoiceOn() { try { return localStorage.getItem('bm-run-voice') !== '0'; } catch { return true; } }
+        function toggleRunVoice() { try { localStorage.setItem('bm-run-voice', rpVoiceOn() ? '0' : '1'); } catch { } }
         function rpSay(text) {
             if (!rpVoiceOn() || !('speechSynthesis' in window)) return;
             try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = appLocale(); speechSynthesis.speak(u); } catch { }
@@ -11492,7 +11525,7 @@
             const g = state.rg;
             if (!g || document.querySelector('.rg-ov')) return;
             const ov = h('div', { className: 'rg-ov', role: 'dialog', 'aria-live': 'polite' });
-            const voiceBtn = h('button', { className: 'rg-voice', onclick: () => { try { localStorage.setItem('bm-run-voice', rpVoiceOn() ? '0' : '1'); } catch { } voiceBtn.textContent = (rpVoiceOn() ? '🔊 ' : '🔇 ') + t('rplan_voice'); } }, (rpVoiceOn() ? '🔊 ' : '🔇 ') + t('rplan_voice'));
+            const voiceBtn = h('button', { className: 'rg-voice', onclick: () => { toggleRunVoice(); voiceBtn.textContent = (rpVoiceOn() ? '🔊 ' : '🔇 ') + t('rplan_voice'); } }, (rpVoiceOn() ? '🔊 ' : '🔇 ') + t('rplan_voice'));
             ov.appendChild(h('div', { className: 'rg-top' }, h('span', {}, rpName(g.planId) + ' · ' + t('rplan_week').replace('{w}', g.week) + ' · ' + g.day), voiceBtn));
             const el = { kind: h('p', { className: 'rg-kind' }), hint: h('p', { className: 'rg-hint' }), time: h('p', { className: 'rg-time' }), next: h('p', { className: 'rg-next' }), fill: h('div', { className: 'rg-fill' }), tot: h('p', { className: 'rg-tot' }) };
             ov.appendChild(el.kind); ov.appendChild(el.hint); ov.appendChild(el.time); ov.appendChild(el.next);
@@ -12521,26 +12554,42 @@
         // El recordatorio sale a las 18 h de la zona horaria del teléfono: el
         // server la guarda con la suscripción y la usa para saber cuándo avisar.
         function pushTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } }
-        // Una sola suscripción por teléfono para todos los avisos. Se guarda en memoria para
-        // poder mandarla al instante cuando la app pasa a segundo plano.
-        let _pushSubCache = null;
+        // Una sola suscripción por teléfono para todos los avisos (recordatorio, descanso, coach y resumen del coach):
+        // apagar uno no la cancela, solo se le dice al servidor. Se guarda en memoria para poder mandarla al instante
+        // cuando la app pasa a segundo plano. undefined: todavía no se sabe; null: este teléfono no tiene.
+        let _pushSubCache;
         function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
         function pushNeedsInstall() { return /iPhone|iPad|iPod/i.test(navigator.userAgent) && !pushSupported(); }
         function pushUnavailableMsg() { flash(t(pushNeedsInstall() ? 'pn_ios_install' : 'pn_unsupported'), 'var(--orange)'); }
         async function getPushSub(ask) {
             if (!pushSupported()) return null;
             const reg = await navigator.serviceWorker.ready;
+            if (ask && await Notification.requestPermission() !== 'granted') return null;
             let sub = await reg.pushManager.getSubscription();
             if (!sub && ask) {
-                const perm = await Notification.requestPermission();
-                if (perm !== 'granted') return null;
+                // No había: los demás no estaban llegando y se ven apagados. Prender este no los prende
+                try { ['bm-push-on', 'bm-rest-push'].forEach(k => localStorage.removeItem(k)); } catch { }
                 sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: _b64uToU8(VAPID_PUBLIC_KEY) });
             }
             _pushSubCache = sub ? sub.toJSON() : null;
             return _pushSubCache;
         }
-        if (pushSupported()) setTimeout(() => { getPushSub(false).catch(() => { }); }, 1500);
-        function pushSubBody(sub) { return JSON.stringify({ subscription: sub.toJSON(), lang: state.lang, tz: pushTz() }); }
+        // Lo que figura prendido vale si puede llegar: con el permiso dado y la suscripción viva
+        function pushAlive() { return pushSupported() && Notification.permission === 'granted' && _pushSubCache !== null; }
+        function reminderOn() { return read('bm-push-on') === '1' && pushAlive(); }
+        // Al abrir, al entrar a Configuración y al volver a la app: si lo que se ve de los avisos cambió, se vuelve a dibujar
+        async function checkPush() {
+            const seen = () => JSON.stringify([reminderOn(), restPushOn(), Object.keys(localStorage).filter(k => k.startsWith('bm-coach-push-') && coachPushOn(k.slice(14)))]), was = seen();
+            await getPushSub(false).catch(() => { });
+            await relinkCoachPush();
+            if (seen() === was) return;
+            paintSettings(); paintRestPush();
+            const card = $('al-push-card'); if (card) card.replaceWith(alumnoPushCard());
+            if (state.tab === 'routines') redraw();
+        }
+        setTimeout(checkPush, 1500);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) { paintSettings(); checkPush(); } });
+        function pushSubBody(sub) { return JSON.stringify({ subscription: sub, lang: state.lang, tz: pushTz() }); }
         // Re-sincroniza la suscripción con el server una vez por semana, o antes si
         // cambió la zona horaria (viaje, mudanza): si el registro del server se
         // perdió o se migró, se recompone solo en el próximo arranque (el
@@ -12575,8 +12624,8 @@
                 if (resp.ok) localStorage.setItem('bm-push-trained', today);
             } catch { /* best-effort */ }
         }
-        // Este teléfono no recibe más avisos, ni los recordatorios ni los de un coach: la suscripción es una sola. Si el
-        // servidor no contesta igual alcanza: la saca cuando ve que ya no anda.
+        // Para resetear: este teléfono no recibe más avisos, ni los recordatorios ni los de un coach (la suscripción es una
+        // sola). Si el servidor no contesta igual alcanza: la saca cuando ve que ya no anda.
         async function stopPush() {
             const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration(), sub = reg && reg.pushManager && await reg.pushManager.getSubscription();
             if (!sub) return;
@@ -12588,16 +12637,14 @@
         async function togglePushReminder(enable) {
             try {
                 if (noBackendInProd()) { flash(t('lic_no_server'), 'var(--red)'); return; }
-                const reg = await navigator.serviceWorker.ready;
+                const sub = await getPushSub(enable);
                 if (enable) {
-                    const perm = await Notification.requestPermission();
-                    if (perm !== 'granted') { flash(t('push_denied'), 'var(--orange)'); return; }
-                    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: _b64uToU8(VAPID_PUBLIC_KEY) });
+                    if (!sub) { flash(t('push_denied'), 'var(--orange)'); return; }
                     const resp = await fetch(getApiBase() + '/api/push/subscribe', {
                         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: pushSubBody(sub)
                     });
-                    // 409 = cupo del servidor completo: soltar la suscripción local y decirlo claro.
-                    if (resp.status === 409) { await sub.unsubscribe().catch(() => {}); flash('🔔 ' + t('push_full'), 'var(--orange)'); return; }
+                    // 409 = cupo del servidor completo: decirlo claro.
+                    if (resp.status === 409) { flash('🔔 ' + t('push_full'), 'var(--orange)'); return; }
                     if (!resp.ok) throw new Error('server');
                     localStorage.setItem('bm-push-on', '1');
                     localStorage.setItem('bm-push-synced', String(Date.now()));
@@ -12606,16 +12653,13 @@
                     if ((state.sessions || []).some(s => s.date === todayStr()) || (state.cardioSessions || []).some(s => s.date === todayStr())) pushTrainedToday();
                     flash('🔔 ' + t('push_enabled'));
                 } else {
-                    const sub = await reg.pushManager.getSubscription();
-                    if (sub) {
-                        try {
-                            await fetch(getApiBase() + '/api/push/unsubscribe', {
-                                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ endpoint: sub.endpoint })
-                            });
-                        } catch { /* el unsubscribe local alcanza; el cron limpia el resto */ }
-                        await sub.unsubscribe();
-                    }
+                    // Solo el recordatorio (A-33): la suscripción queda, porque también la usan el descanso y el coach. Si el
+                    // servidor no contesta seguiría llegando: queda prendido y se dice.
+                    const resp = sub && await fetch(getApiBase() + '/api/push/unsubscribe', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ endpoint: sub.endpoint })
+                    }).catch(() => ({}));
+                    if (resp && !resp.ok) { flash('⚠️ ' + t('push_off_fail'), 'var(--red)'); return; }
                     localStorage.removeItem('bm-push-on');
                     flash(t('push_disabled'));
                 }
@@ -12624,9 +12668,127 @@
             }
         }
 
+        // CONFIGURACIÓN: una pantalla dentro de Perfil (state.settings). Las opciones son las de siempre, con las mismas claves
+        // y funciones. Cada control vuelve a mirar lo que hay (paint) al tocarlo, al volver a la app y si cambian los avisos.
+        function paintSettings() { document.querySelectorAll('#view-profile .cfg-opt, #view-profile .cfg-pk button').forEach(b => b.paint()); }
+        function openSettings() { switchTab('profile', true); document.querySelector('.cfg-back').focus({ preventScroll: true }); checkPush(); }
+        function closeSettings() { switchTab('profile'); document.querySelector('.cfg-go').focus({ preventScroll: true }); }
+        function renderSettings(v) {
+            const card = (title, ...ch) => v.appendChild(h('div', { className: 'card fade-in' }, h('h2', { className: 'cfg-h' }, title), ...ch));
+            const live = (b, paint) => { b.paint = paint; paint(); return b; };
+            const sw = (title, sub, isOn, flip) => {
+                let busy = false;   // esperando el permiso o al servidor: otro toque no cuenta
+                const b = h('button', { className: 'cfg-opt', role: 'switch', onclick: async () => {
+                    if (busy) return;
+                    busy = true; b.paint();
+                    try { await flip(); } finally { busy = false; paintSettings(); }
+                } }, h('span', {}, h('b', {}, title), h('small', {}, sub)), h('u'));
+                return live(b, () => { b.setAttribute('aria-checked', isOn()); b.setAttribute('aria-busy', busy); });
+            };
+            const pick = (opts, cur, set) => h('div', { className: 'cfg-pk' }, ...opts.map(([k, label]) => {
+                const b = h('button', { onclick: () => { set(k); paintSettings(); } }, label);
+                return live(b, () => b.setAttribute('aria-pressed', cur() === k));
+            }));
+            const name = (s) => h('p', { className: 'cfg-pl' }, s), hint = (s) => h('p', { className: 'cfg-hint' }, s);
+
+            v.appendChild(h('div', { className: 'fade-in' },
+                h('button', { className: 'cfg-back', onclick: closeSettings }, h('span', { 'aria-hidden': 'true' }, '‹'), t('nav_profile')),
+                h('h1', { className: 'cfg-title' }, t('prof_settings'))));
+
+            // bm-rest-sound también es el pitido del plan de correr (rpCue)
+            card(t('cfg_train'),
+                sw(t('cfg_sound'), t('cfg_sound_sub'), restSoundOn, toggleRestSound),
+                sw(t('cfg_push'), t('cfg_push_sub'), restPushOn, toggleRestPush),
+                sw(t('cfg_voice'), t('cfg_voice_sub'), rpVoiceOn, toggleRunVoice));
+
+            // Recordatorio diario push (GRATIS para todos — es retención pura). En iPhone solo se puede con la app instalada
+            // (16.4 o más): si no está, va cómo instalarla en vez del interruptor.
+            if (pushSupported()) card(t('push_title'), sw(t('cfg_remind'), t('push_sub'), reminderOn, () => togglePushReminder(!reminderOn())));
+            else if (pushNeedsInstall()) card(t('push_title'), hint(t('push_sub')), h('p', { className: 'cfg-hint', style: { color: 'var(--orange)' } }, ico('phone'), ' ' + t('push_ios_hint')));
+
+            // Unidad de las cargas: kg o lb (convierte lo anotado)
+            card(t('cfg_look'),
+                name(t('prof_lang')), pick([['es', 'Español'], ['en', 'English'], ['pt', 'Português']], () => state.lang, (k) => { state.lang = k; saveLang(); try { sessionStorage.setItem('bm-cfg', document.body.scrollTop); } catch { } location.reload(); }),
+                name(t('prof_theme')), pick([['dark', t('theme_dark')], ['light', t('theme_light')], ['auto', t('theme_auto')]], themePref, setThemePref),
+                name(t('prof_unit')), hint(t('unit_hint')), pick([['kg', 'kg'], ['lbs', 'lb']], () => state.unit, setTrainingUnit));
+
+            watchSettings(card(t('prof_devices')));
+
+            card(t('cfg_care'), hint(t('cfg_care_sub')),
+                h('button', { className: 'btn btn-danger btn-full', style: { marginTop: '12px' }, onclick: askReset }, ico('trash'), ' ' + t('prof_reset')));
+        }
+        function watchSettings(wc) {
+            const sup = watchSupportInfo();
+            if (!sup.supported) {
+                // ── State: browser doesn't support Web Bluetooth (iOS Safari etc) ──
+                wc.appendChild(h('p', {
+                    style: { fontSize: '13px', fontWeight: '700', color: 'var(--text2)', marginTop: '6px', marginBottom: '6px' }
+                }, ico('watch'), ' ' + noEmoji(t('prof_watch'))));
+                wc.appendChild(h('p', {
+                    style: { fontSize: '12px', color: 'var(--text3)', lineHeight: '1.5' }
+                }, sup.ios ? t('watch_ios_hint') : t('watch_no_support')));
+            } else if (state.watch.connected) {
+                // ── State: connected ──
+                wc.appendChild(h('p', { className: 'label', style: { color: 'var(--accent)', marginTop: '12px' } }, t('watch_device_label')));
+                const headRow = h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginTop: '4px', marginBottom: '10px' } });
+                headRow.appendChild(h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 } },
+                    h('span', { style: { fontSize: '18px' } }, '❤️'),
+                    h('span', { style: { fontSize: '15px', fontWeight: '800', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, state.watch.deviceName || 'HRM')
+                ));
+                if (state.watch.batteryPct != null) {
+                    headRow.appendChild(h('span', {
+                        style: {
+                            fontSize: '11px', fontWeight: '700',
+                            padding: '3px 8px', borderRadius: '999px',
+                            background: state.watch.batteryPct < 20 ? 'rgba(255,107,107,.12)' : 'rgba(0,212,170,.12)',
+                            color: state.watch.batteryPct < 20 ? 'var(--red)' : 'var(--accent)',
+                            whiteSpace: 'nowrap'
+                        }
+                    }, ico('battery'), ' ' + state.watch.batteryPct + '%'));
+                }
+                wc.appendChild(headRow);
+
+                // Last reading + zone
+                const readingRow = h('p', { style: { fontSize: '12px', color: 'var(--text2)', marginBottom: '12px' } });
+                if (state.watch.lastHr != null) {
+                    const z = computeHrZone(state.watch.lastHr);
+                    readingRow.textContent = t('watch_last_reading') + ': ' + state.watch.lastHr + ' BPM · Z' + z + ' · ' + t('hr_zone_' + z);
+                } else {
+                    readingRow.textContent = t('watch_no_reading');
+                }
+                wc.appendChild(readingRow);
+
+                // Actions row
+                const actions = h('div', { style: { display: 'flex', gap: '8px' } });
+                actions.appendChild(h('button', {
+                    className: 'btn btn-secondary btn-sm', style: { flex: 1, fontSize: '12px' },
+                    onclick: disconnectWatch
+                }, t('watch_disconnect')));
+                actions.appendChild(h('button', {
+                    className: 'btn btn-secondary btn-sm', style: { flex: 1, fontSize: '12px' },
+                    onclick: editMaxHr
+                }, t('watch_edit_max_hr') + ' (' + hrMaxValue() + ')'));
+                wc.appendChild(actions);
+            } else {
+                // ── State: not connected (default) ──
+                wc.appendChild(h('button', {
+                    className: 'btn btn-secondary btn-full', style: { marginTop: '12px' },
+                    disabled: state.watch.connecting,
+                    onclick: connectWatch
+                }, ico('watch'), ' ' + (state.watch.connecting ? t('watch_connecting') : noEmoji(t('prof_watch')))));
+                wc.appendChild(h('p', { style: { fontSize: '10px', color: 'var(--text3)', marginTop: '8px' } }, t('prof_watch_sub')));
+                if (state.watch.deviceName) {
+                    wc.appendChild(h('p', {
+                        style: { fontSize: '11px', color: 'var(--text3)', marginTop: '6px', fontStyle: 'italic' }
+                    }, t('watch_last_paired') + state.watch.deviceName));
+                }
+            }
+        }
+
         function renderProfile() {
             const v = $('view-profile'); v.innerHTML = '';
             const u = state.user; if (!u) return;
+            if (state.settings) { renderSettings(v); return; }
 
             // Header
             const ph = h('div', { className: 'profile-header fade-in' });
@@ -12636,6 +12798,8 @@
             ph.appendChild(h('p', { className: 'profile-level' }, t(levelKey) + ' · ' +
                 { muscle: t('goal_muscle'), fat_loss: t('goal_fat'), strength: t('goal_str'), recomp: t('goal_recomp'), endurance: t('goal_endurance') }[u.goal]));
             v.appendChild(ph);
+
+            v.appendChild(h('button', { className: 'cfg-go fade-in', onclick: openSettings }, ico('sliders'), h('span', {}, t('prof_settings')), h('i', { 'aria-hidden': 'true' }, '›')));
 
             // TDEE & Nutrition (free: macros + strategy advice · premium: + meal distribution)
             if (u.wantsNutrition) {
@@ -12755,46 +12919,6 @@
                 v.appendChild(uc);
             }
 
-            // Language Settings
-            const lc = h('div', { className: 'card fade-in' });
-            lc.appendChild(h('p', { className: 'label' }, 'IDIOMA / LANGUAGE / IDIOMA'));
-            const langGrid = h('div', { style: { display: 'flex', gap: '8px', marginTop: '8px' } });
-            [{ k: 'es', label: '🇪🇸 Español' }, { k: 'en', label: '🇺🇸 English' }, { k: 'pt', label: '🇧🇷 Português' }].forEach(({ k, label }) => {
-                langGrid.appendChild(h('button', {
-                    className: 'btn btn-sm' + (state.lang === k ? ' btn-primary' : ' btn-secondary'), style: { flex: 1, fontSize: '11px', padding: '8px 4px' },
-                    onclick: () => { state.lang = k; saveLang(); location.reload(); }
-                }, label));
-            });
-            lc.appendChild(langGrid);
-            v.appendChild(lc);
-
-            // Tema: oscuro (el de siempre), claro o el del sistema
-            const thc = h('div', { className: 'card fade-in' });
-            thc.appendChild(h('p', { className: 'label' }, t('prof_theme').toUpperCase()));
-            const thGrid = h('div', { style: { display: 'flex', gap: '8px', marginTop: '8px' } });
-            const curTheme = themePref();
-            [['dark', 'moon', t('theme_dark')], ['light', 'sun', t('theme_light')], ['auto', 'contrast', t('theme_auto')]].forEach(([k, ic, label]) => {
-                thGrid.appendChild(h('button', {
-                    className: 'btn btn-sm' + (curTheme === k ? ' btn-primary' : ' btn-secondary'),
-                    style: { flex: 1, fontSize: '12px', padding: '9px 4px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' },
-                    onclick: () => { setThemePref(k); renderProfile(); }
-                }, ico(ic), label));
-            });
-            thc.appendChild(thGrid);
-            v.appendChild(thc);
-
-            // Unidad de las cargas: kg o lb (convierte lo anotado)
-            const uc = h('div', { className: 'card fade-in' });
-            uc.appendChild(h('p', { className: 'label' }, t('prof_unit').toUpperCase()));
-            uc.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text2)', margin: '4px 0 8px', lineHeight: 1.4 } }, t('unit_hint')));
-            const ug = h('div', { style: { display: 'flex', gap: '8px' } });
-            [['kg', 'kg'], ['lbs', 'lb']].forEach(([k, label]) => ug.appendChild(h('button', {
-                className: 'btn btn-sm' + (state.unit === k ? ' btn-primary' : ' btn-secondary'), style: { flex: 1, minHeight: '36px' },
-                onclick: () => { setTrainingUnit(k); renderProfile(); }
-            }, label)));
-            uc.appendChild(ug);
-            v.appendChild(uc);
-
             // Exercise Library card (replaces old "scanner" placeholder — Library is free for everyone)
             const libCard = h('div', { className: 'card fade-in' });
             libCard.appendChild(h('p', { className: 'label' }, t('lib_open_btn').replace('📚 ', '').toUpperCase()));
@@ -12804,77 +12928,6 @@
                 onclick: () => openLibrary()
             }, ico('book'), ' ' + noEmoji(t('lib_open_btn'))));
             v.appendChild(libCard);
-
-            // Smartwatch
-            const wc = h('div', { className: 'card fade-in' });
-            const sup = watchSupportInfo();
-            if (!sup.supported) {
-                // ── State: browser doesn't support Web Bluetooth (iOS Safari etc) ──
-                wc.appendChild(h('p', { className: 'label', style: { color: 'var(--text3)' } }, t('prof_devices')));
-                wc.appendChild(h('p', {
-                    style: { fontSize: '13px', fontWeight: '700', color: 'var(--text2)', marginTop: '6px', marginBottom: '6px' }
-                }, ico('watch'), ' ' + noEmoji(t('prof_watch'))));
-                wc.appendChild(h('p', {
-                    style: { fontSize: '12px', color: 'var(--text3)', lineHeight: '1.5' }
-                }, sup.ios ? t('watch_ios_hint') : t('watch_no_support')));
-            } else if (state.watch.connected) {
-                // ── State: connected ──
-                wc.appendChild(h('p', { className: 'label', style: { color: 'var(--accent)' } }, t('watch_device_label')));
-                const headRow = h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginTop: '4px', marginBottom: '10px' } });
-                headRow.appendChild(h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 } },
-                    h('span', { style: { fontSize: '18px' } }, '❤️'),
-                    h('span', { style: { fontSize: '15px', fontWeight: '800', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, state.watch.deviceName || 'HRM')
-                ));
-                if (state.watch.batteryPct != null) {
-                    headRow.appendChild(h('span', {
-                        style: {
-                            fontSize: '11px', fontWeight: '700',
-                            padding: '3px 8px', borderRadius: '999px',
-                            background: state.watch.batteryPct < 20 ? 'rgba(255,107,107,.12)' : 'rgba(0,212,170,.12)',
-                            color: state.watch.batteryPct < 20 ? 'var(--red)' : 'var(--accent)',
-                            whiteSpace: 'nowrap'
-                        }
-                    }, ico('battery'), ' ' + state.watch.batteryPct + '%'));
-                }
-                wc.appendChild(headRow);
-
-                // Last reading + zone
-                const readingRow = h('p', { style: { fontSize: '12px', color: 'var(--text2)', marginBottom: '12px' } });
-                if (state.watch.lastHr != null) {
-                    const z = computeHrZone(state.watch.lastHr);
-                    readingRow.textContent = t('watch_last_reading') + ': ' + state.watch.lastHr + ' BPM · Z' + z + ' · ' + t('hr_zone_' + z);
-                } else {
-                    readingRow.textContent = t('watch_no_reading');
-                }
-                wc.appendChild(readingRow);
-
-                // Actions row
-                const actions = h('div', { style: { display: 'flex', gap: '8px' } });
-                actions.appendChild(h('button', {
-                    className: 'btn btn-secondary btn-sm', style: { flex: 1, fontSize: '12px' },
-                    onclick: disconnectWatch
-                }, t('watch_disconnect')));
-                actions.appendChild(h('button', {
-                    className: 'btn btn-secondary btn-sm', style: { flex: 1, fontSize: '12px' },
-                    onclick: editMaxHr
-                }, t('watch_edit_max_hr') + ' (' + hrMaxValue() + ')'));
-                wc.appendChild(actions);
-            } else {
-                // ── State: not connected (default) ──
-                wc.appendChild(h('p', { className: 'label' }, t('prof_devices')));
-                wc.appendChild(h('button', {
-                    className: 'btn btn-primary btn-full',
-                    disabled: state.watch.connecting,
-                    onclick: connectWatch
-                }, ico('watch'), ' ' + (state.watch.connecting ? t('watch_connecting') : noEmoji(t('prof_watch')))));
-                wc.appendChild(h('p', { style: { fontSize: '10px', color: 'var(--text3)', marginTop: '8px' } }, t('prof_watch_sub')));
-                if (state.watch.deviceName) {
-                    wc.appendChild(h('p', {
-                        style: { fontSize: '11px', color: 'var(--text3)', marginTop: '6px', fontStyle: 'italic' }
-                    }, t('watch_last_paired') + state.watch.deviceName));
-                }
-            }
-            v.appendChild(wc);
 
             // Premium / activación de código
             {
@@ -12955,30 +13008,6 @@
                 v.appendChild(lc);
             }
 
-            // Recordatorio diario push (GRATIS para todos — es retención pura).
-            // En iOS solo existe PushManager con la PWA instalada (16.4+): si no
-            // está, mostramos el hint de instalación en vez del toggle.
-            {
-                const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
-                const pushOK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-                if (pushOK || isIOS) {
-                    const pc = h('div', { className: 'card fade-in' });
-                    pc.appendChild(h('p', { className: 'label' }, ico('bell'), t('push_title')));
-                    pc.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text2)', lineHeight: 1.5, marginBottom: '10px' } }, t('push_sub')));
-                    if (pushOK) {
-                        const on = localStorage.getItem('bm-push-on') === '1';
-                        const pbtn = h('button', {
-                            className: 'btn btn-full btn-sm ' + (on ? 'btn-secondary' : 'btn-primary'),
-                            onclick: async (e) => { e.target.disabled = true; await togglePushReminder(!on); renderProfile(); }
-                        }, ico(on ? 'bellOff' : 'bell'), ' ' + (on ? t('push_off_btn') : t('push_on_btn')));
-                        pc.appendChild(pbtn);
-                    } else {
-                        pc.appendChild(h('p', { style: { fontSize: '11px', color: 'var(--orange)', lineHeight: 1.5 } }, ico('phone'), ' ' + t('push_ios_hint')));
-                    }
-                    v.appendChild(pc);
-                }
-            }
-
             // Dev mode toggle — debug builds only; in production the tier is
             // never user-switchable from the UI.
             if (DEBUG_APP) {
@@ -13023,7 +13052,7 @@
                 }, ico('download'), ' ' + t('prof_export')));
             }
             ac.appendChild(h('button', {
-                className: 'btn btn-secondary btn-full', style: { marginBottom: '8px' },
+                className: 'btn btn-secondary btn-full',
                 onclick: () => {
                     const inp = h('input', { type: 'file', accept: '.json,application/json', style: { display: 'none' } });
                     inp.addEventListener('change', () => { if (inp.files && inp.files[0]) importBackupFile(inp.files[0]); inp.remove(); });
@@ -13031,9 +13060,6 @@
                     inp.click();
                 }
             }, ico('upload'), ' ' + t('prof_import')));
-            ac.appendChild(h('button', {
-                className: 'btn btn-danger btn-full', onclick: askReset
-            }, ico('trash'), ' ' + t('prof_reset')));
             v.appendChild(ac);
             v.appendChild(legalLinks({ textAlign: 'center', margin: '16px 0 8px' }));
         }
@@ -14946,6 +14972,7 @@
             if (!resp.ok) {
                 let j = null; try { j = await resp.json(); } catch { }
                 const e = new Error(j && j.closed ? t('hg_closed_err') : t('api_log_fail'));
+                e.status = resp.status;
                 if (j && j.closed) e.closed = true;   // acceso terminado: no tiene sentido reintentar
                 throw e;
             }
@@ -17801,8 +17828,35 @@
             if (cr.mode === 'off') return t('cr_off');
             return t(cr.mode === 'custom' ? 'cr_custom' : 'cr_auto').replace('{when}', chkWhen(cr));
         }
+        // bm-coach-ep: con qué dirección de avisos se anotó cada link. Si la de este teléfono es otra, esos avisos no llegan.
         function coachPushKey(token) { return 'bm-coach-push-' + token; }
-        function coachPushOn(token) { try { return localStorage.getItem(coachPushKey(token)) === '1'; } catch { return false; } }
+        function coachEps() { return parsed(read('bm-coach-ep')); }   // null: falta relinkCoachPush()
+        function epTail(sub) { return sub.endpoint.slice(-24); }
+        function coachPushOn(token) {
+            const eps = coachEps();
+            return read(coachPushKey(token)) === '1' && pushAlive() && (!eps || !_pushSubCache || eps[token] === epTail(_pushSubCache));
+        }
+        function noteCoachPush(token, sub) {
+            const eps = coachEps();
+            try {
+                if (sub) localStorage.setItem(coachPushKey(token), '1'); else localStorage.removeItem(coachPushKey(token));
+                if (eps) localStorage.setItem('bm-coach-ep', JSON.stringify(Object.assign(eps, { [token]: sub ? epTail(sub) : undefined })));
+            } catch { }
+        }
+        // Una sola vez por teléfono (A-33): antes, apagar el recordatorio cancelaba la suscripción, y al prenderlo de nuevo el
+        // coach se quedaba con la dirección vieja aunque acá figurara prendido. Se anota otra vez solo lo que figura prendido, y
+        // solo si el teléfono puede recibir avisos.
+        async function relinkCoachPush() {
+            if (coachEps() || noBackendInProd() || !(state.user || state.alumnoToken) || (pushSupported() && _pushSubCache === undefined)) return;
+            const eps = {}, sub = pushAlive() && _pushSubCache;
+            for (const k of Object.keys(localStorage)) {
+                if (!sub || !k.startsWith('bm-coach-push-') || read(k) !== '1') continue;   // se mira recién acá: lo pudo apagar mientras se anotaba otro
+                const token = k.slice(14);
+                try { await apiPostShare(token, 'push', { subscription: sub, lang: state.lang, tz: pushTz() }); eps[token] = epTail(sub); }
+                catch (e) { if (!e.closed && !(e.status >= 400 && e.status < 429)) return; }   // sin conexión: la próxima vez que se abra
+            }
+            try { localStorage.setItem('bm-coach-ep', JSON.stringify(eps)); } catch { }
+        }
         // Activa o apaga en este teléfono los avisos de un coach (link o app). Devuelve la respuesta o false.
         async function setCoachPush(token, on) {
             if (on) {
@@ -17811,7 +17865,7 @@
                 if (!sub) { flash(t('push_denied'), 'var(--orange)'); return false; }
                 try {
                     const res = await apiPostShare(token, 'push', { subscription: sub, lang: state.lang, tz: pushTz() });
-                    try { localStorage.setItem(coachPushKey(token), '1'); } catch { }
+                    noteCoachPush(token, sub);
                     if (res && res.chk_remind) state.alumnoChkRemind = res.chk_remind;
                     flash(t('pn_on'));
                     return res || true;
@@ -17819,21 +17873,21 @@
             }
             const sub = await getPushSub(false).catch(() => null);
             try { await apiPostShare(token, 'push', { off: true, endpoint: sub ? sub.endpoint : '' }); } catch { }
-            try { localStorage.removeItem(coachPushKey(token)); } catch { }
+            noteCoachPush(token, null);
             flash(t('pn_off'));
             return true;
         }
         // Link del alumno: tarjeta para activar los avisos de su coach
-        function renderAlumnoPushCard(v) {
+        function alumnoPushCard() {
             const tk = state.alumnoToken, on = coachPushOn(tk);
-            const c = h('div', { className: 'alumno-routine-card', style: { padding: '16px', marginBottom: 0 } });
+            const c = h('div', { id: 'al-push-card', className: 'alumno-routine-card', style: { padding: '16px', marginBottom: 0 } });
             c.appendChild(h('p', { className: 'label' }, '🔔 ' + t('pn_title')));
             const when = chkWhen(state.alumnoChkRemind);
             c.appendChild(h('p', { style: { fontSize: '13px', color: on ? 'var(--accent)' : 'var(--text2)', fontWeight: on ? 700 : 400, lineHeight: 1.5, marginBottom: '10px' } },
                 on ? (when ? t('pn_on_body').replace('{when}', when) : t('pn_on_simple')) : t('pn_body')));
             if (!on && pushNeedsInstall()) c.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--orange)', lineHeight: 1.5, marginBottom: '10px' } }, t('pn_ios_install')));
             c.appendChild(h('button', { className: 'btn ' + (on ? 'btn-secondary' : 'btn-primary') + ' btn-full', onclick: async () => { await setCoachPush(tk, !on); renderAlumnoView(); } }, t(on ? 'pn_turn_off' : 'pn_turn_on')));
-            v.appendChild(c);
+            return c;
         }
         // Coach: día y hora del recordatorio del control (o automático, o apagado)
         function openChkRemindSheet(routine) {
@@ -18517,7 +18571,7 @@
             if (!state.alumnoGuest) renderAlumnoTargetsPhotos(v);
             renderAlumnoVideosCard(v);
             if (!state.alumnoGuest) {
-                renderAlumnoPushCard(v);
+                v.appendChild(alumnoPushCard());
                 renderAlumnoAppCta(v);
             }
             if (state.alumnoIntake) renderAlumnoIntakeCard(v);
@@ -19037,6 +19091,7 @@
             }
             if (state.alumnoToken) return false;
             if (state.tab === 'routines' && state.coachActiveRoutineId) { state.coachActiveRoutineId = null; renderRoutines(); return true; }
+            if (state.settings) { closeSettings(); return true; }
             if (state.tab !== 'home') { switchTab('home'); return true; }
             return false;
         }
@@ -19206,6 +19261,8 @@
                 if (transferPassInUrl() && runningInstalled()) { try { history.replaceState(history.state, '', location.pathname); } catch { } }
                 const kept = Promise.race([openKept().catch(() => { }), new Promise(r => setTimeout(r, 1500))]);
                 $('onboarding').style.display = 'none'; $('app').style.display = 'block'; initApp();
+                // Recargó para cambiar de idioma: sigue en Configuración, en el mismo lugar
+                try { const y = sessionStorage.getItem('bm-cfg'); if (y !== null) { sessionStorage.removeItem('bm-cfg'); switchTab('profile', true); document.body.scrollTop = +y; } } catch { }
                 try { resumeRestTimer(); } catch { }
                 // If a free-training session was left unsaved, remind the user on return.
                 setTimeout(() => kept.then(() => { try { showTrainDraftPrompt(); } catch { } }), 600);

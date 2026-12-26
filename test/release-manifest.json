@@ -1,9 +1,9 @@
 {
-  "version": "2-68",
+  "version": "2-69",
   "files": {
     "app/health.js": "1facee04c5d54442",
-    "app/i18n-en.js": "0507d7a2a209a633",
-    "app/i18n-pt.js": "f36a8eeb96b1b943",
+    "app/i18n-en.js": "aebd544395232fd2",
+    "app/i18n-pt.js": "6a0e06ffb9dbe8d4",
     "app/qr.js": "f7d81f897b105675",
     "core/calc.js": "3bb250a336dc6077",
     "core/i18n-data.js": "788e8b89af314c9d",
