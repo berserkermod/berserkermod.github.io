@@ -25,9 +25,9 @@
   "pt": "Política de privacidade"
  },
  {
-  "es": "Última actualización: 25 de diciembre de 2026",
-  "en": "Last updated: December 25, 2026",
-  "pt": "Última atualização: 25 de dezembro de 2026"
+  "es": "Última actualización: 26 de diciembre de 2026",
+  "en": "Last updated: December 26, 2026",
+  "pt": "Última atualização: 26 de dezembro de 2026"
  },
  {
   "es": "<strong>Resumen rápido:</strong> BERSERKERMOD guarda tus entrenamientos, comidas y stats en tu propio teléfono (localStorage del navegador). No hay cuentas ni contraseñas. A nuestro servidor solo llega lo necesario para las funciones que usás (licencias, compras, recordatorios, IA) y un conteo anónimo de visitas a la web, sin cookies ni identificadores. Si entrenás con un coach, lo que compartís con él también se guarda en el servidor para que los dos lo vean (sección 5). No usamos Google Analytics, Facebook Pixel ni trackers publicitarios. Vendemos cero datos. Tu información es tuya.",
@@ -175,6 +175,11 @@
   "pt": "<strong>Fotos de progresso e medidas</strong>: ficam guardadas só no seu celular (no armazenamento do navegador). Não são enviadas a nenhum servidor. As fotos não entram no backup; as medidas sim. Se você tocar em “Compartilhar a comparação”, a imagem é montada no seu celular e você mesmo a envia com o app que escolher: ela não passa pelo nosso servidor."
  },
  {
+  "es": "<strong>Foto de perfil</strong> (opcional): si agregás una, la app la recorta y la achica en tu teléfono, y la guarda solo ahí, sin la ubicación ni los datos de la cámara. No se sube a ningún servidor, no va en tus copias de seguridad y tu coach no la ve. La podés cambiar o quitar cuando quieras desde Perfil, y se borra al resetear la app.",
+  "en": "<strong>Profile photo</strong> (optional): if you add one, the app crops and shrinks it on your phone and stores it only there, without the location or camera details. It isn’t uploaded to any server, it isn’t included in your backups, and your coach doesn’t see it. You can change or remove it whenever you want in Profile, and it is deleted when you reset the app.",
+  "pt": "<strong>Foto de perfil</strong> (opcional): se você adicionar uma, o app recorta e reduz a foto no seu celular e a guarda só nele, sem a localização nem os dados da câmera. Ela não é enviada a nenhum servidor, não entra nos seus backups e seu coach não a vê. Você pode trocá-la ou removê-la quando quiser em Perfil, e ela é apagada quando você zera o app."
+ },
+ {
   "es": "<strong>Copia de seguridad en Google Drive</strong> (opcional): si tocás \"Guardar copia en Drive\", Google te pide permiso y la app guarda tu backup en una carpeta privada de tu propio Drive que solo ve esta app (<code>appDataFolder</code>). La app no puede ver ni tocar ningún otro archivo de tu Drive y no conoce tu email. La copia va directo de tu teléfono a Google: no pasa por nuestro servidor. Guardamos dos archivos: la copia actual y la anterior.",
   "en": "<strong>Backup in Google Drive</strong> (optional): if you tap “Back up to Drive”, Google asks for your permission and the app saves your backup in a private folder of your own Drive that only this app can see (<code>appDataFolder</code>). The app can’t see or touch any other file in your Drive and doesn’t know your email. The copy goes straight from your phone to Google: it doesn’t go through our server. We keep two files: the current copy and the previous one.",
   "pt": "<strong>Backup no Google Drive</strong> (opcional): se você tocar em “Salvar backup no Drive”, o Google pede sua permissão e o app guarda seu backup em uma pasta privada do seu próprio Drive que só este app vê (<code>appDataFolder</code>). O app não pode ver nem mexer em nenhum outro arquivo do seu Drive e não conhece seu e-mail. A cópia vai direto do seu celular para o Google: não passa pelo nosso servidor. Guardamos dois arquivos: a cópia atual e a anterior."
@@ -230,9 +235,9 @@
   "pt": "<strong>Sem GPS nem geolocalização</strong>: o app não pede sua localização."
  },
  {
-  "es": "<strong>Sin acceso a fotos, contactos o calendario</strong>.",
-  "en": "<strong>No access to photos, contacts or calendar</strong>.",
-  "pt": "<strong>Sem acesso a fotos, contatos ou calendário</strong>."
+  "es": "<strong>Sin acceso a tu galería, tus contactos ni tu calendario</strong>: la app solo recibe las fotos que vos elegís o sacás.",
+  "en": "<strong>No access to your gallery, contacts or calendar</strong>: the app only gets the photos you choose or take.",
+  "pt": "<strong>Sem acesso à sua galeria, aos seus contatos nem ao seu calendário</strong>: o app só recebe as fotos que você escolhe ou tira."
  },
  {
   "es": "<strong>Sin Google Analytics ni Facebook Pixel</strong>. Sin cookies propias ni de terceros para medir visitas.",
