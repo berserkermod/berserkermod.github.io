@@ -109,7 +109,8 @@ await Promise.all([
         const kg = await t.eval(`state.sessions[0].exercises[0].sets[0].kg`); await pick('lb');
         const lb = await t.eval(`state.sessions[0].exercises[0].sets[0]`); await pick('kg'); const back = await t.eval(`state.sessions[0].exercises[0].sets[0].kg`);
         ok('unidad: convierte lo anotado y, al volver, queda como estaba', lb.kg > kg * 2 && back === kg && await saved(t, 'bm-unit') === 'kg' && (await picked(t))[2] === 'kg', [kg, lb, back]);
-        await t.eval('document.body.scrollTop=300'); await pick('English'); const there = await t.until(`document.readyState==='complete'&&state.lang==='en'&&state.settings&&Math.abs(document.body.scrollTop-300)<2`);
+        // La página vieja ya dice "en" antes de recargarse: se marca, y se espera a la que no tiene la marca
+        await t.eval('document.body.scrollTop=300;window.vieja=1'); await pick('English'); const there = await t.until(`!window.vieja&&typeof handleBack==='function'&&document.readyState==='complete'&&state.lang==='en'&&state.settings&&Math.abs(document.body.scrollTop-300)<2`);
         ok('idioma: queda en el mismo lugar de Configuración, ya en inglés', there && (await picked(t))[0] === 'English' && await t.eval(`document.querySelector('.cfg-title').textContent`) === 'Settings' && await saved(t, 'bm-lang') === 'en');
         ok('y desde ahí "atrás" lleva a Perfil', await t.eval(`handleBack()&&state.tab==='profile'&&!state.settings`)); await open(t); await t.go(); ok('la próxima vez abre en Inicio, como siempre', await t.eval('state.tab') === 'home');
         ok('sin errores en la página', t.errors.length === 0, t.errors);
