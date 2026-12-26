@@ -47,6 +47,48 @@ function chromePath() {
         '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser',
         '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find((f) => f && fs.existsSync(f)) || '';
 }
+// Cada Chrome usa una carpeta propia en la temporal. Se borra al cerrarlo, y también si la prueba falla, tira un error, sale antes o se
+// corta con Ctrl+C. Lleva en el nombre el número de este proceso: si lo matan de golpe, la próxima corrida ve que ya no existe y la borra.
+const folders = new Map();   // carpeta → su Chrome
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code !== 'ESRCH'; } };
+function wipe(dir, ms = 8000) {   // Windows tarda en soltar los archivos: se insiste
+    for (const end = Date.now() + ms; ; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100)) {
+        try { fs.rmSync(dir, { recursive: true, force: true }); folders.delete(dir); return; } catch { if (Date.now() > end) return; }
+    }
+}
+function newFolder() {
+    for (const e of fs.readdirSync(os.tmpdir(), { withFileTypes: true })) { const m = /^bm-test-(\d+)-\w{6}$/.exec(e.name); if (m && e.isDirectory() && !alive(Number(m[1]))) wipe(path.join(os.tmpdir(), e.name), 0); }
+    return fs.mkdtempSync(path.join(os.tmpdir(), `bm-test-${process.pid}-`));
+}
+// Fuera de Windows se mata el grupo entero: los procesos hijos de Chrome viven un instante más que él, y volvían a crear la carpeta ya borrada
+const posix = process.platform !== 'win32';
+process.on('exit', () => { for (const [dir, proc] of folders) { try { if (posix) process.kill(-proc.pid, 'SIGKILL'); else proc.kill('SIGKILL'); } catch { /* ya cerró */ } wipe(dir); } });
+for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) process.on(s, () => process.exit(1));
+
+// Las únicas variables que recibe Chrome: ninguna es de quien corre las pruebas. Las vacías son las que Node, en Windows, completa solo si
+// faltan. USERPROFILE también la agrega Node, y se deja: sin ella Chrome no abre. CHROME_HEADLESS: que no mande informes de falla.
+const chromeEnv = (dir) => ({
+    CHROME_HEADLESS: '1', ...(process.platform === 'win32'
+        ? { SystemRoot: process.env.SystemRoot, TEMP: dir, TMP: dir, PATH: '', USERNAME: '', USERDOMAIN: '', LOGONSERVER: '', HOMEDRIVE: '', HOMEPATH: '' }
+        : { PATH: process.env.PATH, HOME: dir, LANG: 'C.UTF-8' })
+});
+// Abre un Chrome sin ventana. args: las banderas de cada uso. dir: para volver a abrir la misma carpeta. Lo usan también guiones de afuera.
+export async function launch({ args = [], dir = newFolder() } = {}) {
+    // Que no guarde informes de falla. En Linux y Mac alcanza con la bandera. En Windows no le hace caso: ahí, apenas abre, la carpeta de los
+    // informes pasa a ser un archivo vacío y no tiene dónde escribirlos. Quien atiende las caídas sigue andando, así que lo demás no cambia.
+    const reports = path.join(dir, 'Crashpad', 'reports'), clear = () => fs.rmSync(reports, { recursive: true, force: true });
+    clear();
+    const proc = spawn(chromePath(), ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check',
+        '--disable-extensions', '--mute-audio', '--disable-crashpad-for-testing', ...args, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'], env: chromeEnv(dir), detached: posix });
+    folders.set(dir, proc);
+    const url = await new Promise((res, rej) => {
+        let out = '';
+        proc.stderr.on('data', (d) => { out += d; const m = out.match(/DevTools listening on (ws:\S+)/); if (m) res(m[1]); });
+        setTimeout(() => rej(new Error('Chrome no arrancó: ' + out.slice(-300))), 60000).unref();   // en frío, con el disco ocupado, pasa los 20 s
+    });
+    if (process.platform === 'win32') { clear(); fs.mkdirSync(path.dirname(reports), { recursive: true }); fs.writeFileSync(reports, ''); }
+    return { proc, url, dir };
+}
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 
 class Conn {
@@ -89,20 +131,11 @@ export function makeDrive() {
 
 // null si no hay Chrome en esta computadora (en CI es un error: ahí tiene que estar)
 export async function browser({ lang = 'es-AR' } = {}) {
-    const bin = chromePath();
-    if (!bin) { if (process.env.CI) throw new Error('No hay Chrome en CI'); return null; }
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'bm-test-'));
-    const args = ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check',
-        '--disable-extensions', '--mute-audio', '--disable-web-security', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
+    if (!chromePath()) { if (process.env.CI) throw new Error('No hay Chrome en CI'); return null; }
+    const { proc, url, dir } = await launch({ args: ['--disable-web-security', '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
         '--disable-background-networking', '--disable-component-update', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1',
-        '--lang=' + lang, '--accept-lang=' + lang, ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'];
-    const proc = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'] });
-    const wsUrl = await new Promise((res, rej) => {
-        let out = '';
-        proc.stderr.on('data', (d) => { out += d; const m = out.match(/DevTools listening on (ws:\S+)/); if (m) res(m[1]); });
-        setTimeout(() => rej(new Error('Chrome no arrancó: ' + out.slice(-300))), 60000).unref();   // en frío, con el disco ocupado, pasa los 20 s
-    });
-    const ws = new WebSocket(wsUrl);
+        '--lang=' + lang, '--accept-lang=' + lang, ...(process.env.CI ? ['--no-sandbox'] : [])] });
+    const ws = new WebSocket(url);
     await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
     const c = new Conn(ws);
 
@@ -187,11 +220,10 @@ export async function browser({ lang = 'es-AR' } = {}) {
         // Chrome puede cortar la conexión antes de contestar: no se espera para siempre
         await Promise.race([c.send('Browser.close').catch(() => { }), sleep(3000)]); await sleep(300);
         try { ws.close(); } catch { /* ya cerró */ }
-        if (proc.exitCode === null) { try { proc.kill(); } catch { /* ya cerró */ } await Promise.race([new Promise((r) => proc.once('exit', r)), sleep(3000)]); }
-        // Windows tarda en soltar la carpeta del perfil: se insiste unos segundos para no dejarla tirada
-        for (let i = 0; i < 25; i++) { try { fs.rmSync(profile, { recursive: true, force: true }); break; } catch { await sleep(200); } }
+        if (proc.exitCode === null && proc.signalCode === null) { try { proc.kill(); } catch { /* ya cerró */ } await Promise.race([new Promise((r) => proc.once('exit', r)), sleep(3000)]); }
+        wipe(dir);
     };
-    return { phone, close };
+    return { phone, close, dir, proc };
 }
 
 // ── Datos inventados ──
