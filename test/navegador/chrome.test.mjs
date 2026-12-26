@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { browser, sleep, suite } from './banco.mjs';
+import { browser, PATIENCE, sleep, suite } from './banco.mjs';
 
 // Se vuelve a correr sola, con lo justo para andar y una variable inventada: aunque algún día el arreglo se rompa, a los informes que esta
 // prueba provoca no puede llegar nada de quien la corre. Y con su propia carpeta temporal, para no cruzarse con otras que corran a la vez.
@@ -28,6 +28,14 @@ const crashPage = async (x) => { const t = await (await x.phone()).tab(); t.cdp(
 const crashAll = async (x) => { const t = await (await x.phone()).tab(); t.cdp('Browser.crash').catch(() => { }); const down = await ended(x.proc); await sleep(1000); return down; };
 
 await Promise.all([
+    // Lo demás de acá usa una página vacía, y esa abre siempre: con una bandera que no dejaba cargar ninguna otra, daba todo bien
+    group('La app carga de verdad', async (ok) => {
+        const x = await browser(), t = await (await x.phone()).tab();
+        const why = await Promise.race([t.go().then(() => '', (e) => e.message), sleep(2 * PATIENCE + 9000).then(() => 'Chrome no contesta')]);
+        ok('abre, y se ve la bienvenida', !why && await t.eval(`document.getElementById('onboarding').innerText.trim().length > 40`), why);
+        ok('sin errores en la página', t.errors.length === 0, t.errors); await x.close();
+    }),
+
     group('Se cae una página y después Chrome entero: no queda ningún informe', async (ok) => {
         ok('la página se cae', (await crashPage(b)).down);
         ok('Chrome sigue andando y abre otra', await (await (await b.phone()).tab()).eval('1 + 1') === 2);

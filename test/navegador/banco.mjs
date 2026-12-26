@@ -67,26 +67,28 @@ for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP', 'SIGBREAK']) process.on(s, () =>
 
 // Las únicas variables que recibe Chrome: ninguna es de quien corre las pruebas. Las vacías son las que Node, en Windows, completa solo si
 // faltan. USERPROFILE también la agrega Node, y se deja: sin ella Chrome no abre. CHROME_HEADLESS: que no mande informes de falla.
+// BREAKPAD_DUMP_LOCATION: dónde los guarda fuera de Windows. Va en su carpeta, para que launch no lo deje escribirlos.
 const chromeEnv = (dir) => ({
     CHROME_HEADLESS: '1', ...(process.platform === 'win32'
         ? { SystemRoot: process.env.SystemRoot, TEMP: dir, TMP: dir, PATH: '', USERNAME: '', USERDOMAIN: '', LOGONSERVER: '', HOMEDRIVE: '', HOMEPATH: '' }
-        : { PATH: process.env.PATH, HOME: dir, LANG: 'C.UTF-8' })
+        : { PATH: process.env.PATH, HOME: dir, LANG: 'C.UTF-8', BREAKPAD_DUMP_LOCATION: path.join(dir, 'Crashpad') })
 });
 // Abre un Chrome sin ventana. args: las banderas de cada uso. dir: para volver a abrir la misma carpeta. Lo usan también guiones de afuera.
 export async function launch({ args = [], dir = newFolder() } = {}) {
-    // Que no guarde informes de falla. En Linux y Mac alcanza con la bandera. En Windows no le hace caso: ahí, apenas abre, la carpeta de los
-    // informes pasa a ser un archivo vacío y no tiene dónde escribirlos. Quien atiende las caídas sigue andando, así que lo demás no cambia.
-    const reports = path.join(dir, 'Crashpad', 'reports'), clear = () => fs.rmSync(reports, { recursive: true, force: true });
+    // Que no guarde informes de falla: apenas abre, las carpetas donde los escribe pasan a ser archivos vacíos y no tiene dónde. Quien atiende
+    // las caídas sigue andando, así que lo demás no cambia. La bandera va solo en Windows: en Linux, con ella, Chrome no carga ninguna página.
+    const home = path.join(dir, 'Crashpad'), spots = (posix ? ['new', 'pending', 'completed'] : ['reports']).map((n) => path.join(home, n));
+    const clear = () => spots.forEach((f) => fs.rmSync(f, { recursive: true, force: true }));
     clear();
     const proc = spawn(chromePath(), ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check',
-        '--disable-extensions', '--mute-audio', '--disable-crashpad-for-testing', ...args, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'], env: chromeEnv(dir), detached: posix });
+        '--disable-extensions', '--mute-audio', ...(posix ? [] : ['--disable-crashpad-for-testing']), ...args, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'], env: chromeEnv(dir), detached: posix });
     folders.set(dir, proc);
     const url = await new Promise((res, rej) => {
         let out = '';
         proc.stderr.on('data', (d) => { out += d; const m = out.match(/DevTools listening on (ws:\S+)/); if (m) res(m[1]); });
         setTimeout(() => rej(new Error('Chrome no arrancó: ' + out.slice(-300))), 60000).unref();   // en frío, con el disco ocupado, pasa los 20 s
     });
-    if (process.platform === 'win32') { clear(); fs.mkdirSync(path.dirname(reports), { recursive: true }); fs.writeFileSync(reports, ''); }
+    clear(); fs.mkdirSync(home, { recursive: true }); spots.forEach((f) => fs.writeFileSync(f, ''));
     return { proc, url, dir };
 }
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
