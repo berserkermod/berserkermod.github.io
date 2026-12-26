@@ -116,6 +116,8 @@ await Promise.all([
         ok('la edición se guardó', (await lines(t, 'stats', 1)).includes('× 12, '), (await lines(t, 'stats', 1)).slice(0, 400)); await both('al guardarla');
         await t.tap('Mensual', '#view-stats .period-pill'); await both('al cambiar de período');
         await t.eval(`switchTab('home')`); await t.eval(`switchTab('stats')`); await both('al cambiar de menú');
+        ok('y siguen las que mostró "Ver más"', (await days()).length === 21, await days());
+        await press(t, 'stats', 1); await press(t, 'stats', 1); ok('al cerrar el historial y abrirlo de nuevo, empieza otra vez: las 10 más nuevas, con la última abierta', await days() === '10000000000' && (await lines(t, 'stats', 1)).endsWith('Ver más (30 anteriores)'), await days());
         await press(t, 'stats', 0); await t.eval(`switchTab('cardio')`); await press(t, 'cardio', 1); await t.eval(`switchTab('stats')`); await t.eval(`switchTab('cardio')`);
         ok('cada una por su lado', !await open(t, 'stats', 0) && await open(t, 'stats', 1) && !await open(t, 'cardio', 0) && await open(t, 'cardio', 1));
         ok('no se anota nada nuevo en el teléfono', await keys() === k0, [k0, await keys()]);
@@ -134,7 +136,10 @@ await Promise.all([
         await t.eval(`document.querySelectorAll('#view-cardio .cardio-hist-row')[299].click()`); await t.until(`!!document.querySelector('.fv-card')`);
         await t.eval(`[...document.querySelectorAll('.rpe-btn')][8].click()`); await t.tap('Guardar', '.fv-card button');
         ok('y la más vieja se puede corregir', await t.eval(`state.cardioSessions.length===300&&state.cardioSessions[299].rpe===9`) && await open(t, 'cardio', 1));
+        await t.eval(`switchTab('stats');switchTab('cardio')`); ok('al cambiar de menú siguen todas', await rows() === 300, await rows());
         await t.tap('Ver menos', '#view-cardio button'); ok('"Ver menos" vuelve a 10', await rows() === 10, await rows());
+        await t.tap('Ver todas (300)', '#view-cardio button'); const every = await rows(); await press(t, 'cardio', 1); await press(t, 'cardio', 1);
+        ok('y cerrar el historial también: se abre de nuevo con las últimas 10', every === 300 && await rows() === 10 && (await lines(t, 'cardio', 1)).endsWith('Ver todas (300)'), [every, await rows()]);
     }),
 
     group('Animación corta, y ninguna con "reducir movimiento"', async (ok) => {
