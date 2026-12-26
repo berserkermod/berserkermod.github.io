@@ -233,6 +233,30 @@ await Promise.all([
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),
 
+    group('A-43: el entreno de Libre vuelve tarde: la pregunta sale solo si no se tocó nada', async (ok) => {
+        const { t } = await ready(b, { env: makeEnv() }); await visible(t); const none = await t.eval(SNAP), ALL = 'Sentadilla:100 Press de banca:60';
+        await t.eval(free(100, 5)); await t.eval(free(60, 8, 'Press de banca')); await onDisk(t, 'bm-train-draft');
+        const asked = () => t.eval(`document.body.innerText.split(t('draft_title')).length-1`), wait = (ms) => t.eval(`await new Promise(r=>setTimeout(r,${ms}))`);
+        await crash(t, none); await t.until(`${LIST}==='${ALL}'`); await wait(1800); ok('si vuelve a tiempo, sale una sola vez, como siempre', await asked() === 1 && await t.eval(LIST) === ALL, [await asked(), await t.eval(LIST)]);
+
+        const { identifier } = await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: HOLD });
+        // before y after: qué se hace antes y después del momento en que la app pregunta (un segundo y medio, contado adentro de la página)
+        const late = async (before, after, list = ALL) => { await crash(t, none); if (before) await before(); await wait(1700); const early = await asked(); if (after) await after(); await t.eval('__open()'); await t.until(`${LIST}==='${list}'`, 15000); await wait(300); return [early, await asked(), await t.eval(LIST)]; };
+        const touch = (type, y) => t.cdp('Input.dispatchTouchEvent', { type, touchPoints: y ? [{ x: 180, y }] : [] }), swipe = async () => { await touch('touchStart', 500); await touch('touchMove', 440); await touch('touchMove', 380); await touch('touchEnd'); };
+        const key = async () => { for (const type of ['rawKeyDown', 'keyUp']) await t.cdp('Input.dispatchKeyEvent', { type, key: 'Shift', code: 'ShiftLeft', windowsVirtualKeyCode: 16 }); };
+        let r = await late(); ok('nadie tocó nada: sale al volver, una sola vez', r.join() === [0, 1, ALL].join(), r);
+        ok('con la cuenta completa', await t.eval(`document.body.innerText.includes(t('draft_msg').replace('{ex}',2).replace('{sets}',2))`), await t.text('body'));
+        await t.eval(press('draft_continue')); ok('"Seguir entrenando" lleva a Libre, con todo', await t.eval(`state.tab==='train'&&document.querySelectorAll('#view-train .set-card').length`) === 2 && await asked() === 0);
+        r = await late(swipe); ok('si ya toqué la pantalla antes, no sale', r.join() === [0, 0, ALL].join(), r);
+        r = await late(null, swipe); ok('si la toqué mientras tanto, tampoco', r.join() === [0, 0, ALL].join(), r);
+        await t.eval(`switchTab('train')`); ok('y el entreno está en Libre, entero', await t.eval(`document.querySelectorAll('#view-train .set-card').length`) === 2);
+        r = await late(null, key); ok('con el teclado, igual', r.join() === [0, 0, ALL].join(), r);
+        const MORE = ALL + ' Remo con Barra:50'; r = await late(null, () => t.eval(free(50, 5, 'Remo con Barra')), MORE); ok('si ya anoté algo, no sale, y queda todo junto', r.join() === [0, 0, MORE].join(), r);
+        await onDisk(t, 'bm-train-draft'); await t.cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+        await crash(t, none); await t.until(`${LIST}==='${MORE}'`); await wait(1800); ok('al volver a abrir la app, sale como siempre', await asked() === 1, [await asked(), await t.eval(LIST)]);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
     group('Cierre brusco: un entreno cerrado no reaparece', async (ok) => {
         const { t } = await ready(b, { env: makeEnv() }); await visible(t); const none = await t.eval(SNAP);
         const idle = async () => { await t.go(); await sleep(300); return await t.eval(LIVE) === '' && await gone(t); };
@@ -308,6 +332,8 @@ await Promise.all([
         const { identifier } = await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: HOLD }); await crash(t, some);
         const asked = await t.until(`document.body.innerText.includes(t('draft_title'))`); await t.eval('__open()'); await t.until(`state.sessions.length===${n0 + 1}`);
         ok('si la pregunta llegó a salir, se cierra', asked && await t.until(`!document.body.innerText.includes(t('draft_title'))`) && await one(), [asked, await t.eval(LIST)]);
+        await crash(t, none); await t.eval(`await new Promise(r=>setTimeout(r,1700))`); await t.eval('__open()'); await t.until(`state.sessions.length===${n0 + 1}`); await sleep(300);
+        ok('y si el terminado llega tarde, no pregunta (A-43)', !(await t.text('body')).includes('Sesión sin guardar') && await one(), await t.eval(LIST));
         await t.cdp('Page.removeScriptToEvaluateOnNewDocument', { identifier });
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),

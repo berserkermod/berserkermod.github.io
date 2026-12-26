@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-73', pt: 'app/i18n-pt.js?v=2-73', health: 'app/health.js?v=2-73', qr: 'app/qr.js?v=2-73' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-74', pt: 'app/i18n-pt.js?v=2-74', health: 'app/health.js?v=2-74', qr: 'app/qr.js?v=2-74' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-73" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-73" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-74" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-74" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2666,8 +2666,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-73"></script>
-    <script src="core/i18n-data.js?v=2-73"></script>
+    <script src="core/calc.js?v=2-74"></script>
+    <script src="core/i18n-data.js?v=2-74"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -4421,6 +4421,7 @@
             Object.keys(LIVE).forEach(k => { if (LIVE[k].kept) was[k] = parsed(_seen[k]); });
             const all = await keptTx('readonly', (st) => st.getAll());   // de una sola vez: lo que se anote mientras tanto espera
             if (await openSwap(all.find(r => r.id === 'swap')) || !all.length || onHold() || otherLife()) return;
+            const late = _askLate && !state.sessionSets.length;
             pullUnit();
             openDone(all.filter(r => r.done && r.kind), was);
             all.sort((a, b) => b.savedAt - a.savedAt).forEach(r => {
@@ -4439,7 +4440,7 @@
                 saveDraft(k, true); _stale = true;
                 if (mine && !kin) keep(r.id, null);
             });
-            if (_stale && _draftAsk && _draftAsk()) showTrainDraftPrompt();   // ya había salido: con la cuenta de ahora
+            if (late || (_stale && _draftAsk && _draftAsk())) showTrainDraftPrompt();   // recién ahora se sabe que quedó uno, o ya había salido: con la cuenta de ahora
             if (_stale && document.visibilityState === 'visible') redraw();
         }
         // ── Terminado, y Chrome se cerró antes de pasarlo al disco ──
@@ -4541,6 +4542,9 @@
         // to do: save it, keep training, or discard. The draft is already restored
         // into state by load(), so "keep training" just drops them back into it.
         let _draftAsk = null;   // cierra la pregunta. true si estaba a la vista
+        // Ya pasó el momento de preguntar, y desde que se abrió la app nadie tocó nada. Si el entreno vuelve recién ahora, la pregunta
+        // sale igual (A-43). Si ya se tocó la pantalla o se anotó algo, no: tiene un botón para descartar, y se podría tocar sin querer
+        let _askLate = false;
         function showTrainDraftPrompt() {
             const exCount = state.sessionSets.length;
             if (!exCount) return;
@@ -19667,7 +19671,9 @@
                 try { resumeRestTimer(); } catch { }
                 setTimeout(meTip, 1200);
                 // If a free-training session was left unsaved, remind the user on return.
-                setTimeout(() => kept.then(() => { try { showTrainDraftPrompt(); } catch { } }), 600);
+                let quiet = true;
+                ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(e => document.addEventListener(e, () => { quiet = _askLate = false; }, { capture: true, passive: true, once: true }));
+                setTimeout(() => kept.then(() => { try { _askLate = quiet; showTrainDraftPrompt(); } catch { } }), 600);
                 // One-shot flash queued before a reload (e.g. backup restored).
                 try {
                     const fo = localStorage.getItem('bm-flash-once');
