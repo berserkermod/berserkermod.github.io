@@ -41,7 +41,7 @@ const ALLOW = [
 ];
 const UI_CALL = /\bh\(|flash\(|textContent\s*=|innerHTML\s*=|confirm\(|alert\(|fillText\(|doc\.text\(|placeholder\s*=|new Error\(/;
 const STR = /'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g;
-const SPANISH = /[áéíóúñ¿¡]|\b(de|del|la|las|los|el|tu|tus|para|con|sin|por|que|hoy|días?|entrenamiento|rutina|ejercicios?|guardar|agregar|cargando|nuevo|nueva|volver|cerrar|crear|elegir|alumno|siguiente|anterior|listo|error|ajuste|semana|peso|meta|objetivo|comida|descanso|minutos|segundos|nombre|edad|altura|nivel|todos|ahora|antes|editar|borrar|eliminar|compartir|copiar|abrir|cancelar|aceptar|seguir|empezar|terminar|cargar|subir|bajar|ver)\b/i;
+const SPANISH = /[áéíóúñ¿¡]|\b(de|del|la|las|los|el|tu|tus|para|con|sin|por|que|hoy|días?|entrenamiento|rutina|ejercicios?|guardar|agregar|cargando|nuevo|nueva|volver|cerrar|crear|elegir|alumno|siguiente|anterior|listo|error|ajuste|semana|peso|meta|objetivo|comida|descanso|minutos|segundos|nombre|edad|altura|nivel|todos|ahora|antes|editar|borrar|eliminar|compartir|copiar|abrir|cancelar|aceptar|seguir|empezar|terminar|cargar|subir|bajar|ver|(?:actualiz|descarg|guard|borr|elimin|envi)ad[ao]s?)\b/i;
 
 const found = [];
 let inScript = false;

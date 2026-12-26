@@ -90,6 +90,10 @@ await Promise.all([
         await t.tap('Descargar QR'); await t.until(`!!__a`); q = await read(`await createImageBitmap(__a.blob)`);
         ok('"Descargar QR" baja una imagen PNG de 600 × 600, con su margen', q.text === url(1) && q.side.join() === '600,600' && q.margin >= 20 && await t.eval(`__a.blob.type`) === 'image/png', [q.text, q.side, q.margin]);
         ok('con el nombre de siempre', await t.eval(`__a.name`) === 'qr_Rutina_de_Ana_Alumno_Dos.png', await t.eval(`__a.name`));
+        // A-42: los dos avisos de esta ventana, en el idioma elegido
+        const heard = {}; await t.eval(`(()=>{const real=flash;window.__said=[];flash=(m,c)=>{__said.push(m);return real(m,c)}})()`);
+        for (const lang of ['en', 'pt', 'es']) { await t.eval(`await loadLang('${lang}');state.lang='${lang}';__said=[];await downloadShareQR();applyShareBaseUrl()`); heard[lang] = (await t.eval('__said')).join(' · '); }
+        ok('A-42: "QR descargado" y "URL base actualizada" salen en el idioma elegido', heard.es === '⬇ QR descargado · ✓ URL base actualizada' && heard.en === '⬇ QR downloaded · ✓ Base URL updated' && heard.pt === '⬇ QR baixado · ✓ URL base atualizada', heard);
         // Un link largo (con otra dirección base), y sin señal
         p.net.on = false; const far = 'https://' + 'gimnasio-con-un-nombre-largo.'.repeat(8) + 'com';
         await t.eval(`document.getElementById('share-base-input').value='${far}';applyShareBaseUrl()`); await t.until(`${IMG}.getAttribute('data-url').startsWith('${far}')&&${SHOWN}`); q = await read(IMG);

@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-72', pt: 'app/i18n-pt.js?v=2-72', health: 'app/health.js?v=2-72', qr: 'app/qr.js?v=2-72' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-73', pt: 'app/i18n-pt.js?v=2-73', health: 'app/health.js?v=2-73', qr: 'app/qr.js?v=2-73' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-72" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-72" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-73" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-73" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2666,8 +2666,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-72"></script>
-    <script src="core/i18n-data.js?v=2-72"></script>
+    <script src="core/calc.js?v=2-73"></script>
+    <script src="core/i18n-data.js?v=2-73"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -3102,6 +3102,8 @@
                 sl_copy_link: "Copiar link",
                 sl_dl_qr: "⬇ Descargar QR",
                 sl_bad_url: "La URL debe empezar con http:// o https://",
+                sl_base_ok: "✓ URL base actualizada",
+                sl_qr_ok: "⬇ QR descargado",
                 sl_copy_fail: "No se pudo copiar. Seleccioná el link y copialo manualmente.",
                 sl_share_text: "💪 Tu rutina personalizada: ",
                 sl_share_title: "Rutina BERSERKERMOD",
@@ -16174,7 +16176,7 @@
             const newUrl = shareLinkUrl(_currentShareToken);
             refreshShareLinkUI(newUrl);
             $('share-base-input-row').classList.remove('open');
-            flash('✓ URL base actualizada');
+            flash(t('sl_base_ok'));
         }
 
         function closeShareLinkModal() { $('share-link-modal').classList.remove('show'); }
@@ -16285,7 +16287,7 @@
                 a.click();
                 document.body.removeChild(a);
                 setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
-                flash('⬇ QR descargado');
+                flash(t('sl_qr_ok'));
             } catch (e) {
                 console.error('[Coach] QR download error:', e);
                 flash(t('sl_qr_fail'), 'var(--orange)');
@@ -18189,7 +18191,12 @@
                 } catch (e) { flash('⚠️ ' + e.message, 'var(--red)'); return false; }
             }
             const sub = await getPushSub(false).catch(() => null);
-            try { await apiPostShare(token, 'push', { off: true, endpoint: sub ? sub.endpoint : '' }); } catch { }
+            try { await apiPostShare(token, 'push', { off: true, endpoint: sub ? sub.endpoint : '' }); }
+            catch (e) {
+                // Igual que el recordatorio (A-41): si el servidor no contesta seguirían llegando, así que quedan prendidos y se
+                // dice. Si esa rutina ya no existe (404) o este teléfono no recibe avisos, no puede llegar nada: se apagan.
+                if (sub && e.status !== 404) { flash('⚠️ ' + t('push_off_fail'), 'var(--red)'); return false; }
+            }
             noteCoachPush(token, null);
             flash(t('pn_off'));
             return true;

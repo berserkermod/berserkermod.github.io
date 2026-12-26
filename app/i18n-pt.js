@@ -362,6 +362,8 @@
     sl_copy_link: "Copiar link",
     sl_dl_qr: "⬇ Baixar QR",
     sl_bad_url: "A URL deve começar com http:// ou https://",
+    sl_base_ok: "✓ URL base atualizada",
+    sl_qr_ok: "⬇ QR baixado",
     sl_copy_fail: "Não foi possível copiar. Selecione o link e copie manualmente.",
     sl_share_text: "💪 Sua rotina personalizada: ",
     sl_share_title: "Rotina BERSERKERMOD",

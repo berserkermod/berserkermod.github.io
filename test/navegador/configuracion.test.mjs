@@ -217,6 +217,30 @@ await Promise.all([
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),
 
+    group('A-41: apagar los avisos del coach cuando el servidor no contesta', async (ok) => {
+        const env = makeEnv(), { shares: [s] } = await makeCoach(b, env, 'Ana', ['Uno'], PLAN), net = { on: true }; let down = 0;
+        const { t, sent } = await phone(env, { link: s.token, net, say: () => (down ? { status: down, body: { error: 'x' } } : null) });
+        const card = () => t.text('#al-push-card'), tap = async (until) => { await t.eval(`document.querySelector('#al-push-card button').click()`); return t.until(until, 15000); };
+        const says = (txt) => `document.body.innerText.includes(${JSON.stringify(txt)})`, inCard = (txt) => `document.getElementById('al-push-card').innerText.includes(${JSON.stringify(txt)})`;
+        const WORDS = { es: ['Desactivar avisos', 'Activar avisos', 'No se pudo desactivar. Probá de nuevo con internet.', 'Avisos desactivados'], en: ['Turn off notifications', 'Turn on notifications', "Couldn't disable. Try again with internet.", 'Notifications off'], pt: ['Desativar avisos', 'Ativar avisos', 'Não foi possível desativar. Tente de novo com internet.', 'Avisos desativados'] };
+        for (const [lang, [off, on, fail, done]] of Object.entries(WORDS)) {
+            await t.eval(`localStorage.setItem('bm-lang','${lang}')`); await t.go(APP + '?r=' + s.token); await t.until(`!!document.getElementById('al-push-card')`);
+            await tap(inCard(off)); net.api = false; const told = await tap(says(fail)); await sleep(150);
+            const still = told && (await card()).includes(off) && await t.eval(`coachPushOn('${s.token}')`) && !await t.eval(says(done)) && ofCoach(env, s.id).join() === addr(1);
+            ok(lang + ': sin internet siguen prendidos, y lo dice', still, [told, await card(), ofCoach(env, s.id)]); if (!still) return;
+            net.api = true; const out = await tap(says(done)); await t.until(inCard(on), 15000);
+            ok(lang + ': con internet se apagan, también en el servidor', out && !(await card()).includes(off) && !await t.eval(`coachPushOn('${s.token}')`) && ofCoach(env, s.id).length === 0, [out, await card(), ofCoach(env, s.id)]);
+        }
+        const FAIL = WORDS.pt[2], [OFF, ON] = WORDS.pt;
+        await tap(inCard(OFF)); await t.go(APP + '?r=' + s.token); await t.until(inCard(OFF)); down = 503; await tap(says(FAIL)); await sleep(150);
+        ok('si el servidor contesta con un error, tampoco', (await card()).includes(OFF) && ofCoach(env, s.id).join() === addr(1) && sent.at(-1)[1].off === true, [await card(), ofCoach(env, s.id)]);
+        await t.go(APP + '?r=' + s.token); await t.until(inCard(OFF)); ok('y al volver a abrir el link siguen prendidos', (await card()).includes(OFF), await card());
+        down = 404; await tap(inCard(ON)); ok('si esa rutina ya no existe, se apagan', !await t.eval(`coachPushOn('${s.token}')`) && !await t.eval(says(FAIL)), await card());
+        down = 0; await t.eval(`await setCoachPush('${s.token}',true)`); await t.eval(`__put('sub','')`); net.api = false; await t.eval(`renderAlumnoView()`);
+        ok('si este teléfono ya no recibe avisos, se apagan aunque no haya internet', await t.eval(`await setCoachPush('${s.token}',false)`) === true && await saved(t, 'bm-coach-push-' + s.token) === null);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
     group('Donde no se puede: iPhone sin instalar y navegador sin avisos', async (ok) => {
         const NONE = `delete window.PushManager;Object.defineProperty(window,'PushManager',{configurable:true,value:undefined});delete window.PushManager;`;
         for (const [who, ua, says] of [['iPhone sin instalar', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1', 'Agregar a inicio'], ['navegador sin avisos', undefined, 'no permite notificaciones']]) {
