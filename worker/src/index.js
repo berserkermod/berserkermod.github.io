@@ -30,11 +30,15 @@
 //                     GET/PUT             /api/coach/config             (preguntas propias del coach)
 //   Licencias:        POST                /api/license/activate
 //                     POST                /api/license/activate-link (link de un solo uso: #activar=<llave>)
+//                     POST                /api/license/renew, /api/license/renew-link (lo mismo, con la licencia que ya tiene
+//                                         el teléfono: suma los días que quedan y no usa un código que dure menos)
 //                     POST                /api/admin/activation-link (ADMIN_SECRET: crea ese link)
 //                     POST                /api/license/verify
 //                     POST                /api/license/trial
 //                     GET                 /api/license/retrieve
 //                     POST                /api/admin/codes      (ADMIN_SECRET)
+//   Google Play:      POST                /api/play/verify          (compra recién hecha o "Restaurar compra")
+//                     POST                /api/play/restore         (la app la busca sola al abrir; nunca ocupa el lugar de otro teléfono)
 //   Checkout:         GET                 /api/products
 //                     POST                /api/checkout
 //   Mercado Pago:     POST                /api/webhook/mercadopago
@@ -51,9 +55,10 @@
 //   routine:{coachId}:{routineId}  → routine
 //   token:{token}                  → { coachId, routineId }   (índice inverso)
 //   edit:{routineId}:{editId}      → edit
-//   code:{CODE}                    → { product, used, deviceId, payment_id, created_at }
+//   code:{CODE}                    → { product, used, deviceId, payment_id, created_at, expires_at, carried }
+//   next:{CODE}                    → CODE          (el código que lo renovó antes de que venciera)
 //   payment:{paymentId}            → CODE          (retrieval tras redirect MP)
-//   trial:{product}:{deviceId}     → { issued_at }  (anti-reinstall de trials)
+//   trial:{product}:{deviceId}     → { issued_at, exp }  (anti-reinstall de trials)
 //   error:{ts}:{rand}              → error (TTL 30d)
 //
 // Datos del Coach (routine:, coachcfg:, sessions:, checkins:, edits:, evals:, videos:,
@@ -121,7 +126,7 @@ const PAYMENT_TICKET_TTL = 7 * 24 * 3600;
 const BUY_NONCE_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const PAYMENT_TICKET_GRACE = 15 * 60;
 // Rutas caras o abusables: 5 req/min por IP (RL_STRICT). El resto: 60/min (RL_OPEN).
-const STRICT_ROUTES = ['/api/transfer', '/api/transfer/claim', '/api/errors', '/api/checkout', '/api/license/trial', '/api/license/activate-link', '/api/testers/claim', '/api/oracle', '/api/parse-routine', '/api/food-vision', '/api/push/subscribe', '/api/push/trained', '/api/health/deep'];
+const STRICT_ROUTES = ['/api/transfer', '/api/transfer/claim', '/api/errors', '/api/checkout', '/api/license/trial', '/api/license/activate-link', '/api/license/renew-link', '/api/testers/claim', '/api/oracle', '/api/parse-routine', '/api/food-vision', '/api/push/subscribe', '/api/push/trained', '/api/health/deep'];
 
 // ── Utilidades ───────────────────────────────────────────────────────
 const enc = new TextEncoder();
@@ -179,7 +184,10 @@ async function signLicense(secret, payload) {
     const sig = await hmac(secret, head);
     return head + '.' + b64urlFromBytes(sig);
 }
-async function verifyLicense(secret, token) {
+// La licencia de un código. fixed: vale hasta una fecha fija (sus días no se suman al renovar), y la app no lo ofrece
+const codeLicense = (secret, rec, code, deviceId, exp) => signLicense(secret, Object.assign({ product: rec.product || 'premium', tier: 'premium', deviceId, code, iat: Date.now(), exp }, exp && !rec.duration_days ? { fixed: true } : {}));
+// late: también sirve una vencida (para saber si ese código se renovó en otro aparato)
+async function verifyLicense(secret, token, late) {
     if (typeof token !== 'string' || token.indexOf('.') < 0) return null;
     const [head, sigPart] = token.split('.');
     if (!head || !sigPart) return null;
@@ -189,7 +197,7 @@ async function verifyLicense(secret, token) {
     let given;
     try { given = b64urlToBytes(sigPart); } catch { return null; }
     if (!timingSafeEqual(expected, given)) return null;
-    if (payload.exp && Date.now() > payload.exp) return null;
+    if (payload.exp && Date.now() > payload.exp && !late) return null;
     return payload;
 }
 
@@ -377,9 +385,13 @@ async function aiQuotaTake(env, payload, kind) {
 const COACH_DEVICES = 2;
 function codeHasDevice(rec, deviceId) {
     if (!rec || !deviceId) return false;
-    if (rec.deviceId === deviceId) return true;
+    if (rec.deviceId === deviceId || rec.also === deviceId) return true;   // also: ver planOf
     return rec.product === 'coach' && Array.isArray(rec.devices) && rec.devices.some((d) => d && d.id === deviceId);
 }
+// Cambios de teléfono que admite un código. Los regalos de tester (vitalicios) toleran menos: así no circulan entre 10 personas.
+const movesMax = (rec) => (rec.source === 'tester-auto' ? 3 : 10);
+// ¿Le queda lugar a un código de Coach para otro aparato?
+const coachRoom = (rec) => rec.product === 'coach' && (Array.isArray(rec.devices) ? rec.devices.length : rec.deviceId ? 1 : 0) < COACH_DEVICES;
 // Suma un dispositivo a un código de Coach. Si ya tiene 2, sale el más viejo (eso sí cuenta como
 // cambio de teléfono). Devuelve true si fue un cambio.
 function coachAddDevice(rec, deviceId, at) {
@@ -390,11 +402,106 @@ function coachAddDevice(rec, deviceId, at) {
     return moved;
 }
 
+// ── Renovar antes de que venza (A-18) ──
+// Los días que quedaban de un código pasan al que lo renueva. El nuevo guarda de cuál salieron, cuántos y cuándo
+// (carried: { from, ms, at }) y su expires_at ya los incluye; next:{anterior} dice cuál lo renovó. El registro del anterior
+// no se toca. Hasta cuándo vale cada uno se calcula al leerlo: si un código se anula, salen sus días de los que lo renovaron
+// y quedan los de los demás. Con ms = 0 no hubo suma (otro plan, fecha fija): solo dice cuál había antes en ese teléfono.
+const CHAIN_MAX = 24;
+const dateMs = (v) => { const t = v ? Date.parse(v) : NaN; return Number.isFinite(t) ? t : null; };
+function carriedOf(rec) {
+    const c = rec && rec.carried;
+    return c && typeof c.from === 'string' && c.ms >= 0 && c.at > 0 ? c : null;
+}
+// Lecturas de una cadena: cada clave se lee una sola vez por pedido.
+function codeBook(env) {
+    const seen = new Map();
+    const get = (key, read) => { if (!seen.has(key)) seen.set(key, read()); return seen.get(key); };
+    return { rec: (c) => get('code:' + c, () => kvGet(env, `code:${c}`)), next: (c) => get('next:' + c, () => env.BMOD_KV.get(`next:${c}`)) };
+}
+// Hasta cuándo vale un código: la fecha en ms, null si es de por vida, undefined si todavía no figura activado.
+async function codeEnd(book, rec, depth = 0) {
+    const end = dateMs(rec.expires_at);
+    if (end === null) return rec.duration_days ? undefined : null;
+    const c = carriedOf(rec);
+    return c && c.ms ? end - c.ms + Math.max(0, (await carriedEnd(book, c, depth)) - c.at) : end;
+}
+// Hasta cuándo llegan los días sumados. Se descuentan solo si el código del que salieron existe y está anulado; si no
+// aparece o no se puede leer, no se descuenta nada.
+async function carriedEnd(book, c, depth) {
+    const full = c.at + c.ms;
+    let prev = null;
+    try { prev = depth < CHAIN_MAX ? await book.rec(c.from) : null; } catch { /* no se pudo leer */ }
+    if (!prev) return full;
+    const before = carriedOf(prev);
+    if (prev.revoked) return before && before.ms ? Math.min(full, await carriedEnd(book, before, depth + 1)) : 0;
+    // Al anterior también le pueden faltar los de otro anulado. Si ya le faltaban al renovar, no venían en estos días
+    const end = await codeEnd(book, prev, depth + 1);
+    return end && end < dateMs(prev.expires_at) ? Math.min(full, end) : full;
+}
+// Desde un código hacia adelante: el último que sigue en pie.
+async function lastOf(book, code, rec, now) {
+    let out = null;
+    for (let i = 0; rec && i < CHAIN_MAX; i++) {
+        const end = rec.revoked ? 0 : await codeEnd(book, rec);
+        if (end == null || end > now) out = { code, rec, end };
+        const to = await book.next(code), heir = to ? await book.rec(to) : null, c = carriedOf(heir);
+        if (!c || c.from !== code) break;
+        code = to; rec = heir;
+    }
+    return out;
+}
+// El código que vale hoy: el último de la cadena que sigue en pie o, si no queda ninguno hacia adelante, el anterior.
+// Al volver para atrás: back = true, by = el que lo había reemplazado y pack = alguno de los anulados era de un coach.
+async function liveFrom(book, code, rec, now) {
+    let by = null, pack = false;
+    for (let i = 0; rec && i < CHAIN_MAX; i++) {
+        const out = await lastOf(book, code, rec, now), c = carriedOf(rec);
+        if (out) return Object.assign(out, { back: !!by, by: out.code === code ? by : null, pack });
+        if (!c) return null;
+        by = rec; pack = pack || !!rec.coach_pack;
+        code = c.from; rec = await book.rec(code);
+    }
+    return null;
+}
+// Con qué código vale hoy la licencia de un teléfono: { code, rec, end } (y give, si a ese código hay que anotarle este
+// teléfono) o { why }. Los códigos que reparte un coach los conoce otra persona: por eso nunca le sacan a nadie el suyo.
+// until: hasta cuándo dice la licencia. Si el código no cambió, manda esa fecha aunque la anotada acá sea menor.
+async function planOf(env, code, deviceId, until, book = codeBook(env)) {
+    const rec = await book.rec(code), now = Date.now();
+    const has = (r) => !r.deviceId || !deviceId || codeHasDevice(r, deviceId);
+    if (!rec || !has(rec)) return { why: !rec || rec.revoked ? 'revoked' : 'device_mismatch' };
+    const live = await liveFrom(book, code, rec, now);
+    if (!live && !rec.revoked && !carriedOf(rec) && until > now) return { code, rec, end: until };
+    if (!live) return { why: rec.revoked ? 'revoked' : 'expired' };
+    const L = live.rec, coach = L.product === 'coach';
+    if (has(L)) return live;
+    const give = (change) => Object.assign(live, { give: async () => { change(); await kvPut(env, `code:${live.code}`, L); } });
+    if (live.by) {
+        // Vuelve el anterior, salvo que lo hayan activado en otro teléfono mientras tanto o que el otro aparato ya lo tenga
+        if ((dateMs(L.activated_at) || 0) > live.by.carried.at || (!coach && codeHasDevice(rec, L.deviceId))) return { why: 'revoked' };
+        return give(() => {
+            if (coach) L.devices = Array.isArray(rec.devices) ? rec.devices.slice() : [{ id: deviceId, at: nowISO() }];
+            if (live.pack) L.also = deviceId; else L.deviceId = deviceId;
+        });
+    }
+    if (!live.back && coach && coachRoom(L)) return give(() => coachAddDevice(L, deviceId, nowISO()));
+    // Lo renovaron y el nuevo está en otro teléfono: los días están allá. Un código de coach (o de Coach en dos aparatos)
+    // sigue valiendo por su lado hasta su fecha.
+    if (!live.back && (coach || rec.coach_pack || L.coach_pack)) {
+        const end = rec.revoked ? 0 : await codeEnd(book, rec);
+        if (end == null || end > now) return { code, rec, end };
+    }
+    return { why: rec.revoked ? 'revoked' : 'device_mismatch' };
+}
+
 async function licenseStillValid(env, payload) {
     if (payload.code) {
-        const rec = await kvGet(env, `code:${payload.code}`);
-        if (!rec || rec.revoked) return false;
-        if (rec.deviceId && payload.deviceId && !codeHasDevice(rec, payload.deviceId)) return false;
+        const book = codeBook(env), rec = await book.rec(payload.code);
+        if (!rec) return false;
+        const end = rec.revoked ? 0 : await codeEnd(book, rec);
+        const fine = (end == null || end > Date.now()) && (!rec.deviceId || !payload.deviceId || codeHasDevice(rec, payload.deviceId));
+        if (!fine && !(await planOf(env, payload.code, payload.deviceId, payload.exp, book)).rec) return false;
     }
     if (payload.product === 'premium_play' && typeof payload.pt === 'string' && payload.pt) {
         const rec = await kvGet(env, `play:${await playHash(payload.pt)}`);
@@ -2065,34 +2172,116 @@ async function adminActivationLink(req, env) {
     if (!r || !r.ok) return err('Server error (actlink)', 500);
     return json({ ok: true, token, link: (env.APP_ORIGIN || '') + (env.APP_PATH || '/BERSERKERMOD.html') + '#activar=' + token, expires_at: new Date(exp).toISOString(), product: rec.product || 'premium' });
 }
-async function activateViaLink(req, env) {
+// Las rutas nuevas (renew) contestan siempre con renew: true: así la app sabe que este servidor compara y suma días.
+const marked = (renew, obj, status = 200) => json(renew ? Object.assign({ renew: true }, obj) : obj, status);
+async function activateViaLink(req, env, renew) {
     const body = (await readBody(req)) || {};
     const token = String(body.token || '').trim().toLowerCase();
     const deviceId = String(body.deviceId || '').trim();
-    if (!LINK_TOKEN_RE.test(token) || !deviceId) return err('Missing token or deviceId', 400);
+    if (!LINK_TOKEN_RE.test(token) || !deviceId) return marked(renew, { error: 'Missing token or deviceId' }, 400);
     const claim = await callNotifier(env, 'actlink:' + token, { op: 'link-claim', deviceId });
-    if (!claim || !claim.ok || !claim.code) return err(LINK_USED_MSG, 410);
+    // Sin respuesta del objeto no se sabe si ya se usó: se puede reintentar
+    if (renew && claim && !claim.ok && !claim.reason) return marked(renew, { error: 'Servicio ocupado. Probá de nuevo en un rato.' }, 503);
+    if (!claim || !claim.ok || !claim.code) return marked(renew, { error: LINK_USED_MSG }, 410);
     const headers = new Headers(req.headers);
     headers.delete('content-length');
     headers.set('content-type', 'application/json');
     const payload = Object.assign({}, body, { code: claim.code });
     delete payload.token;
-    const resp = await activateLicense(new Request(req.url, { method: 'POST', headers, body: JSON.stringify(payload) }), env);
+    const resp = await activateLicense(new Request(req.url, { method: 'POST', headers, body: JSON.stringify(payload) }), env, renew);
     await callNotifier(env, 'actlink:' + token, { op: resp.status === 200 ? 'link-done' : 'link-release', deviceId });
     return resp;
 }
-async function activateLicense(req, env) {
+// Qué plan tiene hoy el teléfono según la licencia que manda, tal como vale en el servidor (una anulada no cuenta):
+// { kind, end, code, rec } o null. end = null: de por vida.
+async function currentPlan(env, license, deviceId, book) {
+    const p = license ? await verifyLicense(env.LICENSE_SECRET, license) : null;
+    if (!p || p.deviceId !== deviceId) return null;
+    const kind = p.product === 'coach' ? 'coach' : 'premium';
+    if (p.code) {
+        const st = await planOf(env, p.code, deviceId, p.exp, book);
+        if (!st.rec) return null;
+        return { kind: st.rec.product === 'coach' ? 'coach' : 'premium', end: st.end === undefined ? p.exp || null : st.end, code: st.code, rec: st.rec };
+    }
+    if (p.product === 'premium_play' && await playLicenseCheck(env, p)) return null;
+    return { kind, end: p.exp || null };
+}
+// Un plan nunca se cambia por uno peor: Coach por Premium, ni uno del mismo plan que termine antes.
+function keepsPlan(cur, kind, end) {
+    if (cur.kind !== kind) return cur.kind === 'coach' ? 'coach' : null;
+    return end !== null && (cur.end === null || end < cur.end) ? 'longer' : null;
+}
+const KEPT_MSG = {
+    longer: 'Tu plan actual dura más que este código, así que no lo usamos. Guardalo para después.',
+    coach: 'Ya tenés el plan Coach, que incluye Premium. No usamos este código: guardalo para después.'
+};
+const DAYS_BUSY_MSG = 'No pudimos sumar los días que te quedan, así que no activamos el código. Probá de nuevo en un rato.';
+const CARRY_RETRY_MS = 120000;   // KV tarda hasta un minuto en mostrar lo recién guardado
+// Los días de un código pasan una sola vez y a uno solo: lo decide el objeto de ese código. Si ya habían pasado a otro que
+// este teléfono también tiene, se sigue desde ese. { from, end }, null (ya no son de este teléfono) o 'busy' (reintentar).
+async function takeDays(env, book, cur, code, deviceId) {
+    let from = cur.code, end = cur.end, was = null;
+    if (!env.NOTIFIER) return { from, end };
+    for (let i = 0; i < 6; i++) {
+        const r = await callNotifier(env, 'act:' + from, { op: 'act-carry', to: code, was });
+        if (!r || !r.ok || !r.to) return 'busy';
+        if (r.to === code) return { from, end };
+        const heir = await kvGet(env, `code:${r.to}`), c = carriedOf(heir);
+        if (c && c.from === from && !heir.revoked && codeHasDevice(heir, deviceId)) {
+            from = r.to; end = await codeEnd(book, heir); was = null;
+            if (!(end > Date.now())) return null;
+        } else if (c && c.from === from && !heir.revoked && !heir.coach_pack) return null;
+        else if ((c && c.from === from) || Date.now() - r.at > CARRY_RETRY_MS) was = r.to;   // se anuló o quedó a medias
+        else return 'busy';
+    }
+    return 'busy';
+}
+// renew: además recibe la licencia que ya tiene el teléfono (license). Con eso decide, antes de gastar el código, si conviene
+// usarlo y si se suman los días que quedaban. auto: lo pide la app sola, así que no le saca el código a otro teléfono.
+async function activateLicense(req, env, renew) {
     const secret = env.LICENSE_SECRET;
     if (!secret) return err('Server not configured (LICENSE_SECRET)', 500);
     const body = await readBody(req);
-    const code = body && String(body.code || '').trim().toUpperCase();
+    let code = body && String(body.code || '').trim().toUpperCase();
     const deviceId = body && String(body.deviceId || '').trim();
-    if (!code || !deviceId) return err('Missing code or deviceId', 400);
+    const no = (error, status, more) => marked(renew, Object.assign({ error }, more), status);
+    if (!code || !deviceId) return no('Missing code or deviceId', 400);
 
-    const rec = await kvGet(env, `code:${code}`);
-    if (!rec) return err('Código inválido', 404);
-    if (rec.revoked) return err('Código revocado', 403);
-    if (rec.expires_at && new Date(rec.expires_at).getTime() < Date.now()) return err('Código vencido', 403);
+    const book = codeBook(env), now = Date.now();
+    let rec = await book.rec(code);
+    if (!rec) return no('Código inválido', 404);
+    // Un código que ya se renovó activa el que lo renovó; uno anulado, el anterior si sigue vigente. Los que reparte un coach
+    // valen por su lado, y si el otro ya no admite más cambios de teléfono, vale este. A una app sin actualizar, uno anulado o
+    // vencido se le rechaza como siempre: esa no compara con el plan que tiene.
+    const gone = rec.revoked || ((await codeEnd(book, rec)) ?? Infinity) < now;
+    const alt = rec.used && (renew || !gone) ? await liveFrom(book, code, rec, now) : null;
+    if (alt && alt.code !== code) {
+        const pack = rec.coach_pack || alt.rec.coach_pack || alt.pack, movable = coachRoom(alt.rec) || (alt.rec.rebinds || 0) < movesMax(alt.rec);
+        const samePlan = (alt.rec.product === 'coach') === (rec.product === 'coach');
+        if (samePlan && (codeHasDevice(alt.rec, deviceId) || (!pack && movable))) { code = alt.code; rec = alt.rec; }
+    }
+    if (rec.revoked) return no('Código revocado', 403);
+    const ends = await codeEnd(book, rec);
+    if (ends != null && ends < now) return no('Código vencido', 403);
+
+    const inUse = () => no('Código en uso', 409, { in_use: true });
+    const auto = renew && !!body.auto && !coachRoom(rec);
+    if (auto && rec.used && rec.deviceId && !codeHasDevice(rec, deviceId)) return inUse();
+
+    // Se suman los días de un código por duración a otro por duración del mismo plan. Ni una prueba, ni Google Play (se
+    // renueva sola), ni un código con fecha fija.
+    const cur = renew ? await currentPlan(env, body.license, deviceId, book) : null;
+    const other = !!cur && cur.code !== code, kind = rec.product === 'coach' ? 'coach' : 'premium';
+    const timed = !rec.used && !!rec.duration_days && !rec.expires_at;
+    let carry = null;
+    if (other && timed && cur.kind === kind && cur.end && cur.rec && cur.rec.duration_days) {
+        carry = await takeDays(env, book, cur, code, deviceId);
+        if (carry === 'busy') return no(DAYS_BUSY_MSG, 503);
+    }
+    if (other && !carry) {
+        const kept = keepsPlan(cur, kind, timed ? now + rec.duration_days * 86400000 : ends == null ? null : ends);
+        if (kept) return no(KEPT_MSG[kept], 409, { kept });
+    }
 
     // K-2: la primera activación (y el panel de un código de Coach) la decide el objeto del
     // código ('act:{código}'), que atiende de a un pedido por vez. Con dos teléfonos a la vez
@@ -2101,14 +2290,29 @@ async function activateLicense(req, env) {
     const panelWant = validPanelId(body && body.coach_id);
     let claim = null;
     if (env.NOTIFIER && (!rec.used || (rec.product === 'coach' && !rec.panel_id && panelWant))) {
-        claim = await callNotifier(env, 'act:' + code, { op: 'act-claim', deviceId, panel: rec.product === 'coach' ? panelWant : null });
-        if (!claim || !claim.ok) { console.error('[licencias] sin objeto del código: se activa como antes', claim && claim.error); claim = null; }
+        claim = await callNotifier(env, 'act:' + code, { op: 'act-claim', deviceId, panel: rec.product === 'coach' ? panelWant : null, first: !rec.used, carry });
+        if (!claim || !claim.ok) {
+            if (carry) return no(DAYS_BUSY_MSG, 503);
+            console.error('[licencias] sin objeto del código: se activa como antes', claim && claim.error); claim = null;
+        }
     }
+    // El reloj de un código por duración arranca en la primera activación —no en la compra— y queda fijado en el código:
+    // re-activar o cambiar de teléfono no lo extiende. Los días que quedaban del anterior van sumados.
+    const start = (at, c) => {
+        if (!timed) return;
+        const ms = c && c.end > at ? c.end - at : 0;
+        rec.expires_at = new Date(at + rec.duration_days * 86400000 + ms).toISOString();
+        if (ms) rec.carried = { from: c.from, ms, at };
+    };
     if (!rec.used && claim && claim.deviceId !== deviceId) {
         // Otro teléfono lo activó hace un momento: para este es un cambio de teléfono (el Coach
         // puede tener los dos: el celular y la compu).
+        if (auto) return inUse();
         rec.used = true;
-        if (rec.duration_days && !rec.expires_at) rec.expires_at = new Date(claim.at + rec.duration_days * 86400000).toISOString();
+        start(claim.at, claim.carry);
+        // Sus días no pasaron a este código: se compara de nuevo con lo que dura de verdad
+        const kept = other && carriedOf(rec)?.from !== cur.code && keepsPlan(cur, kind, dateMs(rec.expires_at));
+        if (kept) return no(KEPT_MSG[kept], 409, { kept });
         if (rec.product === 'coach') {
             rec.devices = [{ id: claim.deviceId, at: new Date(claim.at).toISOString() }];
             coachAddDevice(rec, deviceId, nowISO());
@@ -2116,16 +2320,12 @@ async function activateLicense(req, env) {
         rec.deviceId = deviceId; rec.activated_at = nowISO();
         await kvPut(env, `code:${code}`, rec);
     } else if (!rec.used) {
-        // primera activación. Si el código es por duración (premium 1/3/6/12
-        // meses), el reloj arranca ACÁ — no en la compra — y queda fijado en el
-        // código: re-activar o cambiar de teléfono no lo extiende.
         const at = claim ? claim.at : Date.now();
+        start(at, claim ? claim.carry : carry);
+        if (other && cur.code && !rec.carried) rec.carried = { from: cur.code, ms: 0, at };
         rec.used = true; rec.deviceId = deviceId; rec.activated_at = new Date(at).toISOString();
         if (rec.product === 'coach') rec.devices = [{ id: deviceId, at: rec.activated_at }];
         track(env, req, 'activate', rec.product || 'premium', { s: surfaceOf(body) });
-        if (rec.duration_days && !rec.expires_at) {
-            rec.expires_at = new Date(at + rec.duration_days * 86400000).toISOString();
-        }
         await kvPut(env, `code:${code}`, rec);
     } else if (rec.deviceId && rec.product === 'coach' && !codeHasDevice(rec, deviceId)) {
         // Coach: el segundo dispositivo (celular y compu) se suma sin contar como cambio; con un
@@ -2133,7 +2333,7 @@ async function activateLicense(req, env) {
         const moved = coachAddDevice(rec, deviceId, nowISO());
         if (moved) {
             rec.rebinds = (rec.rebinds || 0) + 1;
-            if (rec.rebinds > 10) return err('Este código se usó en demasiados dispositivos', 409);
+            if (rec.rebinds > movesMax(rec)) return no('Este código se usó en demasiados dispositivos', 409);
         }
         rec.deviceId = deviceId; rec.activated_at = nowISO();
         await kvPut(env, `code:${code}`, rec);
@@ -2142,13 +2342,17 @@ async function activateLicense(req, env) {
         // nuevo device (last-device-wins). Tope de movimientos para frenar que
         // un mismo código circule entre muchas personas.
         rec.rebinds = (rec.rebinds || 0) + 1;
-        // Los regalos de tester (vitalicios) toleran menos cambios de teléfono:
-        // así un código no circula entre 10 personas.
-        if (rec.rebinds > (rec.source === 'tester-auto' ? 3 : 10)) return err('Este código se usó en demasiados dispositivos', 409);
-        rec.deviceId = deviceId; rec.activated_at = nowISO();
+        if (rec.rebinds > movesMax(rec)) return no('Este código se usó en demasiados dispositivos', 409);
+        rec.deviceId = deviceId; rec.activated_at = nowISO(); delete rec.also;
         await kvPut(env, `code:${code}`, rec);
     }
     // mismo device → idempotente, no toca nada
+
+    // El anterior queda como atajo del nuevo
+    const sum = carriedOf(rec), fresh = !!sum && sum.ms > 0 && Date.now() - sum.at < 600000;
+    if (fresh) {
+        try { await env.BMOD_KV.put(`next:${sum.from}`, code); } catch (e) { console.error('[licencias] no se pudo anotar la renovación', String((e && e.message) || e).slice(0, 160)); }
+    }
 
     // Activado desde el link de un alumno: si es un código de coach, queda atado a él
     const share = body && typeof body.share === 'string' ? body.share.trim().toLowerCase() : '';
@@ -2163,12 +2367,12 @@ async function activateLicense(req, env) {
 
     const product = rec.product || 'premium';
     const tier = 'premium'; // ambos productos desbloquean premium hoy; product distingue para futuro
-    const iat = Date.now();
-    const exp = rec.expires_at ? new Date(rec.expires_at).getTime() : null; // null = lifetime (one-time)
-    const token = await signLicense(secret, { product, tier, deviceId, code, iat, exp });
+    const exp = (await codeEnd(book, rec)) || null; // null = lifetime (one-time)
+    const token = await codeLicense(secret, rec, code, deviceId, exp);
     const out = { ok: true, token, product, tier, expiresAt: exp ? new Date(exp).toISOString() : null };
     if (rec.product === 'coach' && rec.panel_id) out.coach_id = rec.panel_id;
-    return json(out);
+    if (fresh && renew) out.added = Math.ceil(sum.ms / 86400000);
+    return marked(renew, out);
 }
 
 // Identificador del panel del coach (el que genera la app: un UUID)
@@ -2231,20 +2435,28 @@ async function claimSharePremium(req, env, shareToken) {
     return json({ ok: true, bound: await bindCoachCode(env, payload.code, rec, shareToken) });
 }
 
+// Una licencia sigue valiendo si su código sigue en pie y en este teléfono. Si se renovó en otro aparato, o se anuló y el
+// anterior sigue vigente, contesta que vale y manda la licencia que corresponde (token) para que la app la guarde.
 async function verifyLicenseHandler(req, env) {
     const secret = env.LICENSE_SECRET;
     if (!secret) return err('Server not configured (LICENSE_SECRET)', 500);
     const body = await readBody(req);
-    const payload = await verifyLicense(secret, body && body.token);
+    const payload = await verifyLicense(secret, body && body.token, true);
     if (!payload) return json({ valid: false }, 200);
-    // chequear revocación: el código sigue existiendo y atado al mismo device
+    const over = !!payload.exp && Date.now() > payload.exp;
     if (payload.code) {
-        const rec = await kvGet(env, `code:${payload.code}`);
-        if (!rec || rec.revoked) return json({ valid: false, reason: 'revoked' }, 200);
-        if (rec.deviceId && payload.deviceId && !codeHasDevice(rec, payload.deviceId)) {
-            return json({ valid: false, reason: 'device_mismatch' }, 200);
+        const st = await planOf(env, payload.code, payload.deviceId, payload.exp);
+        if (!st.rec) return json({ valid: false, reason: st.why }, 200);
+        // La fecha de la licencia se corrige si cambió la cadena o si ahora dura más
+        const moved = st.code !== payload.code, exp = st.end || null;
+        const fix = st.end !== undefined && (moved || (exp && payload.exp && exp !== payload.exp && (st.rec.carried || exp > payload.exp)));
+        if (over && !fix) return json({ valid: false, reason: 'expired' }, 200);
+        if (fix) {
+            if (st.give) await st.give();
+            const product = st.rec.product || 'premium', token = await codeLicense(secret, st.rec, st.code, payload.deviceId, exp);
+            return json({ valid: true, product, tier: 'premium', expiresAt: exp ? new Date(exp).toISOString() : null, token });
         }
-    }
+    } else if (over) return json({ valid: false, reason: 'expired' }, 200);
     // Compra de Google Play: el teléfono sigue entre los de esa compra y, una vez por semana,
     // Google confirma que sigue activa (reembolso o suspensión → no válida). Auditoría P-6/P-7.
     if (payload.product === 'premium_play' && typeof payload.pt === 'string' && payload.pt) {
@@ -2262,29 +2474,36 @@ async function startTrial(req, env) {
     const product = body && ['coach', 'premium'].includes(body.product) ? body.product : 'premium';
     if (!deviceId) return err('Missing deviceId', 400);
     const key = `trial:${product}:${deviceId}`;
-    if (await kvGet(env, key)) return err('Ya usaste la prueba gratuita en este dispositivo', 409);
+    const days = TRIAL_DAYS[product] || 3;
+    const give = async (exp, more) => {   // days: los que quedan
+        const token = await signLicense(secret, { product, tier: 'premium', deviceId, code: null, iat: Date.now(), exp, trial: true });
+        return json(Object.assign({ ok: true, token, product, tier: 'premium', trial: true, days: Math.ceil((exp - Date.now()) / 86400000), expiresAt: new Date(exp).toISOString() }, more));
+    };
+    // Si la prueba de este teléfono sigue en sus días, es la misma y vence el mismo día (no cuenta como otra)
+    const had = await kvGet(env, key);
+    if (had) {
+        const until = Number(had.exp) || (dateMs(had.issued_at) || 0) + days * 86400000;
+        return until > Date.now() ? give(until, { again: true }) : err('Ya usaste la prueba gratuita en este dispositivo', 409);
+    }
     // tope por red (ver TRIAL_IP_MAX); la IP se guarda hasheada
     const ipKey = `trial-ip:${product}:${await ipHash(clientIp(req))}`;
     const ipRec = (await kvGet(env, ipKey)) || { n: 0 };
     const tooMany = () => err('Demasiadas pruebas gratuitas desde esta red. Si es un error, escribinos.', 429);
-    const days = TRIAL_DAYS[product] || 3;
-    const iat = Date.now();
-    const exp = iat + days * 86400000;
+    const exp = Date.now() + days * 86400000;
     if (doData(env)) {
         // El tope por red vive en el objeto de contadores. El contador viejo de KV (vence solo
         // a los 30 días) es el punto de partida la primera vez que aparece esa red.
         const hit = await callNotifier(env, 'counters', { op: 'ctr-hit', key: 'tip:' + ipKey.slice(9), field: 'n', max: TRIAL_IP_MAX, ttl: TRIAL_IP_TTL, seed: ipRec.n });
         if (hit && hit.ok) { if (!hit.allowed) return tooMany(); }
         else console.error('[contadores] sin respuesta: la prueba sale sin contar la red', hit && hit.error);
-        await kvPut(env, key, { issued_at: nowISO() });
+        await kvPut(env, key, { issued_at: nowISO(), exp });
     } else {
         if (ipRec.n >= TRIAL_IP_MAX) return tooMany();
-        await kvPut(env, key, { issued_at: nowISO() });
+        await kvPut(env, key, { issued_at: nowISO(), exp });
         await kvPut(env, ipKey, { n: ipRec.n + 1 }, { expirationTtl: TRIAL_IP_TTL });
     }
     track(env, req, 'trial', product, { s: surfaceOf(body) });
-    const token = await signLicense(secret, { product, tier: 'premium', deviceId, code: null, iat, exp, trial: true });
-    return json({ ok: true, token, product, tier: 'premium', trial: true, days, expiresAt: new Date(exp).toISOString() });
+    return give(exp);
 }
 
 // Devuelve el código de un pago aprobado. Al PRIMER retiro el ticket pasa a
@@ -3932,10 +4151,24 @@ async function notifierOp(storage, env, b, now) {
             const deviceId = String(b.deviceId || '').slice(0, 80);
             if (!deviceId) return { ok: false, error: 'invalid' };
             const panel = validPanelId(b.panel);
+            const carry = b.carry && b.carry.from && b.carry.end > 0 ? { from: String(b.carry.from).slice(0, 20), end: Number(b.carry.end) } : null;
             let cur = await storage.get('act');
-            if (!cur) { cur = { deviceId, panel: panel || null, at: now }; await storage.put('act', cur); }
-            else if (!cur.panel && panel) { cur = Object.assign({}, cur, { panel }); await storage.put('act', cur); }
-            return { ok: true, deviceId: cur.deviceId, panel: cur.panel, at: cur.at };
+            // Sigue sin usar un rato después de apartado: ese intento no llegó a guardarse, así que el reloj arranca ahora
+            if (cur && b.first && now - cur.at > 600000) cur = { panel: cur.panel };
+            const next = Object.assign({}, cur, cur && cur.at ? {} : { deviceId, at: now });
+            next.panel = next.panel || panel || null;
+            if (carry && next.deviceId === deviceId) next.carry = carry;
+            if (!cur || JSON.stringify(next) !== JSON.stringify(cur)) await storage.put('act', next);
+            return { ok: true, deviceId: next.deviceId, panel: next.panel, at: next.at, carry: next.carry || null };
+        }
+        // A qué código pasaron los días que quedaban de este ('act:{código}'): uno solo. was: se pasan de nuevo porque el
+        // código que los había recibido se anuló o no llegó a activarse.
+        case 'act-carry': {
+            const to = String(b.to || '').slice(0, 20);
+            if (!to) return { ok: false, error: 'invalid' };
+            let cur = await storage.get('carry');
+            if (!cur || (b.was && cur.to === b.was)) { cur = { to, at: now }; await storage.put('carry', cur); }
+            return { ok: true, to: cur.to, at: cur.at };
         }
         // ── Link de activación de un solo uso (objeto 'actlink:{llave}') ──
         case 'link-set': {
@@ -4362,6 +4595,9 @@ async function adminTesters(req, env) {
 //   P-8  Si el acknowledge falla, el objeto 'playack:{huella}' lo reintenta solo durante
 //        los 3 días que da Google (15 min, 30, 1 h… hasta cada 6 h).
 //   P-9  Se usa purchases.subscriptionsv2 (la API vieja de suscripciones está en retiro).
+// A-16 (26-dic-2026): /api/play/restore es la misma verificación, pedida por la app sola al abrir: usa el lugar de este
+// teléfono o uno libre, y nunca saca a otro. Las dos contestan state: ok · pending (pago sin confirmar) · hold
+// (suspendida o pausada: puede volver) · ended · missing · full · limit · error (no se sabe). Un 402 no es definitivo.
 // ─────────────────────────────────────────────
 const PLAY_SKUS = ['premium_1m', 'premium_3m', 'premium_6m', 'premium_12m'];
 const PLAY_DEVICES_MAX = 2;
@@ -4416,7 +4652,8 @@ async function playFetchSub(env, purchaseToken) {
     catch { return { status: 'error', code: 'fetch' }; }
     if (r.status === 404 || r.status === 400 || r.status === 410) return { status: 'gone' };
     if (!r.ok) return { status: 'error', code: r.status };
-    return { status: 'ok', sub: await r.json() };
+    const sub = await r.json().catch(() => null);
+    return sub ? { status: 'ok', sub } : { status: 'error', code: 'json' };
 }
 // Qué dice Google de esa suscripción: si da acceso, hasta cuándo y de qué plan.
 function playEntitlement(sub, now) {
@@ -4428,7 +4665,10 @@ function playEntitlement(sub, now) {
         ok: !!li && PLAY_OK_STATES.includes(state) && expMs > now,
         expMs, sku: li ? li.productId : null, state,
         pending: state === 'SUBSCRIPTION_STATE_PENDING',
-        ackPending: (sub && sub.acknowledgementState) === 'ACKNOWLEDGEMENT_STATE_PENDING'
+        ackPending: (sub && sub.acknowledgementState) === 'ACKNOWLEDGEMENT_STATE_PENDING',
+        // Sin acceso, ¿terminó o puede volver? Si Google contesta algo que no conocemos, no se da por terminada.
+        over: items.length > 0 && (!li || ['SUBSCRIPTION_STATE_EXPIRED', 'SUBSCRIPTION_STATE_CANCELED', 'SUBSCRIPTION_STATE_PENDING_PURCHASE_CANCELED'].includes(state)),
+        hold: ['SUBSCRIPTION_STATE_ON_HOLD', 'SUBSCRIPTION_STATE_PAUSED'].includes(state)
     };
 }
 async function playAck(env, purchaseToken, sku) {
@@ -4443,9 +4683,11 @@ async function playAck(env, purchaseToken, sku) {
     } catch { return false; }
 }
 
-async function playVerify(req, env) {
-    if (!env.LICENSE_SECRET) return err('Server not configured (LICENSE_SECRET)', 500);
-    if (!env.PLAY_SA_JSON || !env.PLAY_PACKAGE) return err('Play Billing no configurado', 503);
+// auto: lo pide la app sola (/api/play/restore)
+async function playVerify(req, env, auto) {
+    const no = (error, status, state) => json({ error, state }, status);
+    if (!env.LICENSE_SECRET) return no('Server not configured (LICENSE_SECRET)', 500, 'error');
+    if (!env.PLAY_SA_JSON || !env.PLAY_PACKAGE) return no('Play Billing no configurado', 503, 'error');
     const body = await readBody(req);
     const sku = body && String(body.sku || '').trim();
     const purchaseToken = body && String(body.purchaseToken || '').trim();
@@ -4455,12 +4697,13 @@ async function playVerify(req, env) {
     if (purchaseToken.length > 1024 || deviceId.length > 80) return err('Datos inválidos', 400);
 
     const got = await playFetchSub(env, purchaseToken);
-    if (got.status === 'gone') return err('Compra no encontrada', 404);
-    if (got.status !== 'ok') return got.code === 'oauth' ? err('No se pudo autenticar con Google Play', 502) : err('Error consultando Google Play', 502);
+    if (got.status === 'gone') return no('Compra no encontrada', 404, 'missing');
+    if (got.status !== 'ok') return no(got.code === 'oauth' ? 'No se pudo autenticar con Google Play' : 'Error consultando Google Play', 502, 'error');
     const now = Date.now();
     const ent = playEntitlement(got.sub, now);
-    if (ent.pending) return err('Pago pendiente', 403);
-    if (!ent.ok) return err('Suscripción vencida', 403);
+    if (ent.pending) return no('Pago pendiente', 402, 'pending');
+    if (!ent.ok && ent.over) return no('Suscripción vencida', 403, 'ended');
+    if (!ent.ok) return ent.hold ? no('Suscripción suspendida', 402, 'hold') : no('Error consultando Google Play', 502, 'error');
 
     // P-6: la compra queda atada a este teléfono (hasta 2 a la vez)
     const ph = await playHash(purchaseToken);
@@ -4471,7 +4714,8 @@ async function playVerify(req, env) {
     if (!devices.some((d) => d.id === deviceId)) {
         let moves = (rec && rec.moves) || 0;
         if (devices.length >= PLAY_DEVICES_MAX) {
-            if (moves >= PLAY_MOVES_MAX) return err('Esta compra ya se usó en demasiados teléfonos. Escribinos y lo resolvemos.', 409);
+            if (auto) return no('Compra en uso en otros teléfonos', 409, 'full');
+            if (moves >= PLAY_MOVES_MAX) return no('Esta compra ya se usó en demasiados teléfonos. Escribinos y lo resolvemos.', 409, 'limit');
             devices.sort((a, b) => (a.at < b.at ? -1 : 1)).shift();   // sale el que hace más que no se usa
             moves++;
         }
@@ -4499,7 +4743,7 @@ async function playVerify(req, env) {
     const token = await signLicense(env.LICENSE_SECRET, {
         product: 'premium_play', tier: 'premium', deviceId, play_sku: ent.sku, pt: purchaseToken, iat: now, exp: ent.expMs
     });
-    return json({ ok: true, token, product: 'premium_play', tier: 'premium', expiresAt: new Date(ent.expMs).toISOString() });
+    return json({ ok: true, state: 'ok', token, product: 'premium_play', tier: 'premium', expiresAt: new Date(ent.expMs).toISOString() });
 }
 
 // P-6 y P-7: lo que /api/license/verify chequea de una licencia de Play. Devuelve el motivo
@@ -4513,7 +4757,8 @@ async function playLicenseCheck(env, payload) {
     if (!env.PLAY_SA_JSON || !env.PLAY_PACKAGE || Date.now() - last < PLAY_RECHECK_MS) return null;
     const got = await playFetchSub(env, payload.pt);
     if (got.status === 'error') return null;
-    const ent = got.status === 'ok' ? playEntitlement(got.sub, Date.now()) : { ok: false, state: 'NOT_FOUND' };
+    const ent = got.status === 'ok' ? playEntitlement(got.sub, Date.now()) : { ok: false, over: true, state: 'NOT_FOUND' };
+    if (!ent.ok && !ent.over && !ent.hold && !ent.pending) return null;
     const next = Object.assign({ first_at: nowISO(), devices: payload.deviceId ? [{ id: payload.deviceId, at: nowISO() }] : [], moves: 0, sku: payload.play_sku || null }, rec || {}, { checked_at: nowISO() });
     if (!ent.ok) next.ended = ent.state || 'inactive';
     try { await kvPut(env, `play:${ph}`, next); } catch (e) { console.error('[play] no se pudo guardar la revisión', String((e && e.message) || e).slice(0, 160)); }
@@ -4936,6 +5181,8 @@ export default {
             // Licencias
             if (p === '/api/license/activate' && m === 'POST') return await activateLicense(req, env);
             if (p === '/api/license/activate-link' && m === 'POST') return await activateViaLink(req, env);
+            if (p === '/api/license/renew' && m === 'POST') return await activateLicense(req, env, true);
+            if (p === '/api/license/renew-link' && m === 'POST') return await activateViaLink(req, env, true);
             if (p === '/api/license/verify' && m === 'POST') return await verifyLicenseHandler(req, env);
             if (p === '/api/license/trial' && m === 'POST') return await startTrial(req, env);
             if (p === '/api/license/retrieve' && m === 'GET') return await retrieveCode(env, url);
@@ -4967,6 +5214,7 @@ export default {
             if (p === '/api/push/unsubscribe' && m === 'POST') return await pushUnsubscribe(req, env);
             if (p === '/api/push/trained' && m === 'POST') return await pushTrained(req, env);
             if (p === '/api/play/verify' && m === 'POST') return await playVerify(req, env);
+            if (p === '/api/play/restore' && m === 'POST') return await playVerify(req, env, true);
 
             // Observabilidad
             if (p === '/api/errors' && m === 'POST') return await ingestErrors(req, env);

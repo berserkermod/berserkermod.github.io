@@ -117,7 +117,7 @@ preview_id = "1d10c247919b42ec841a12f9d59941e8"
 [ai]
 binding = "AI"
 
-# Cron del recordatorio push: corre cada hora y avisa a quienes en SU zona
+# Cron del recordatorio push: corre cada minuto y avisa a quienes en SU zona
 # horaria son las 18 (la app manda la zona del telefono al suscribirse) y no
 # entrenaron ese dia. Corre CADA MINUTO porque el plan Free permite 50
 # subrequests por invocacion: cada corrida manda hasta 40 y marca a quien ya

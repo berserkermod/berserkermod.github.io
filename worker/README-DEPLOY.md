@@ -14,8 +14,9 @@ Backend único de producción (`berserkermod-api`, cuenta de BerserkerMOD). Mane
 - **Vigía**: registros del Worker, `/api/health/deep` y la tarea de GitHub
   `.github/workflows/vigia.yml` (mail si algo falla).
 
-Tests: `npm test` (desde esta carpeta) corre las tres tandas del Worker: datos en KV,
-datos en Durable Objects y la tanda específica del Coach.
+Tests: `npm test` (desde esta carpeta) corre las cuatro tandas del Worker: datos en KV,
+datos en Durable Objects, la específica del Coach y la de licencias (renovaciones,
+devoluciones, Google Play y el paso de una versión del Worker a la otra).
 
 ---
 
@@ -32,7 +33,7 @@ npm run deploy     # lo mismo y publica (pide escribir SI)
 `publicar.mjs` hace, en orden, y frena ante cualquier problema:
 
 1. Que el código esté guardado en git (sin cambios sueltos en `worker/`).
-2. Las tres tandas de tests.
+2. Las cuatro tandas de tests.
 3. Que wrangler esté en la cuenta de BerserkerMOD (`0a8cc9f61d77cd06dd7fb75d825e3aa1`).
 4. Copia de seguridad cifrada de KV y prueba de restauración (carpeta `copias-kv`,
    al lado de `deploy`, **fuera del repo**).
@@ -53,6 +54,9 @@ npx wrangler@4.164.0 rollback <id-de-la-versión-anterior>   # el script lo impr
 ```
 
 - Con `KV_MIRROR = "on"` KV tiene todo al día: el Worker anterior funciona.
+- La app publicada se deja como está: con el Worker anterior no borra ni cambia nada. Renovar
+  antes de que venza, pasar de Premium a Coach y encontrar sola una compra de Google Play
+  esperan a que vuelva el nuevo.
 - Si después se vuelve a publicar el Worker nuevo, **subir `DATA_EPOCH`** (2, 3…): cada
   objeto descarta lo suyo y vuelve a traer todo de KV.
 - No se puede volver atrás cruzando un cambio de clases de Durable Objects (por eso no
@@ -100,7 +104,9 @@ npx wrangler@4.164.0 kv key put "code:BMOD-XXXX-XXXX" '{…,"revoked":true}' --b
 ```
 
 Las devoluciones y contracargos de Mercado Pago anulan el código solos (webhook), y
-los reembolsos de Google Play se detectan en la revisión semanal.
+los reembolsos de Google Play se detectan en la revisión semanal. Al anular un código
+salen solo sus días: si lo habían renovado, el nuevo se queda con los suyos; si el que se
+anula es el nuevo, vuelve a valer el anterior mientras no haya vencido.
 
 ## Mercado Pago
 
@@ -121,9 +127,20 @@ HTML.
 - **Licencias**: token firmado con HMAC-SHA256. El cliente lee el contenido (para usar
   la app sin internet) pero no puede falsificarlo. Revalida online cada 7 días; sin
   internet mantiene el acceso.
-- **Cambio de teléfono**: un código pasa al último teléfono, con tope de 10 cambios.
-  Una compra de Google Play sirve en 2 teléfonos a la vez, con tope de 10 cambios.
-- **Pruebas gratis**: atadas al teléfono y con tope por red.
+- **Cambio de teléfono**: un código de Premium pasa al último teléfono, con tope de 10
+  cambios (3 los de tester). Uno de Coach sirve en 2 aparatos a la vez, el celular y la
+  compu: sumar el segundo no cuenta como cambio. Una compra de Google Play sirve en 2
+  teléfonos a la vez, con tope de 10 cambios.
+- **Renovar antes de que venza**: los días que quedan se suman al código nuevo, si los dos
+  son del mismo plan y por duración. No suman la prueba gratis, Google Play (se renueva
+  sola) ni los códigos con fecha fija. El código nuevo guarda en `carried` de cuál vinieron
+  y cuántos; `next:{anterior}` dice cuál lo renovó, así el código viejo activa el nuevo.
+- **Un plan no se cambia por uno peor**: `POST /api/license/renew` (y `renew-link`) recibe
+  también la licencia del teléfono y compara antes de usar el código. Si dura menos, o es
+  Premium y ya hay Coach, contesta 409 y el código queda sin usar. `activate` y
+  `activate-link` siguen para las versiones de la app que no la mandan.
+- **Pruebas gratis**: 7 días de Premium o 10 de Coach, una por teléfono y con tope por red.
+  Pedida de nuevo mientras dura, es la misma, con el mismo vencimiento.
 - **Datos de salud**: `/api/health-data` está apagado (`ENABLE_HEALTH_SYNC=false`) a
   propósito: se quedan en el teléfono.
 - **Sin secretos en el repo**: `.dev.vars` y las claves locales están en `.gitignore`.

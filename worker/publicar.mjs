@@ -8,7 +8,7 @@
 //
 // Pasos:
 //   1. El código a publicar está guardado en git (sin cambios sueltos en worker/).
-//   2. Corre las tres tandas de tests del Worker.
+//   2. Corre las cuatro tandas de tests del Worker.
 //   3. Verifica que wrangler está en la cuenta de BerserkerMOD (si no, frena).
 //   4. Copia de seguridad cifrada de KV y prueba de restauración (carpeta copias-kv,
 //      fuera del repo).
@@ -114,7 +114,7 @@ async function main() {
     okLine('commit ' + commit + ' (' + branch + ')');
 
     step(2, 'Tests del Worker');
-    for (const t of ['node test/worker.test.mjs', 'node test/worker.test.mjs --do', 'node test/coach-data.test.mjs']) {
+    for (const t of ['node test/worker.test.mjs', 'node test/worker.test.mjs --do', 'node test/coach-data.test.mjs', 'node test/licenses.test.mjs']) {
         let out;
         try { out = run(t); } catch (e) { out = String(e.stdout || '') + String(e.stderr || ''); }
         const m = out.match(/=== (\d+) passed, (\d+) failed ===/);
@@ -178,6 +178,12 @@ async function main() {
         ['aviso de pago ajeno a la app', await getJSON(API + '/api/webhook/mercadopago', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"type":"payment","data":{"id":"x"}}' }), (r) => r.status === 200 && r.body && r.body.ignored],
         ['Google Play (sku inválido)', await getJSON(API + '/api/play/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"sku":"x","purchaseToken":"t","deviceId":"d"}' }), (r) => r.status === 400]
     ];
+    // Rutas nuevas, con pedidos vacíos: en un ensayo contestaría la versión de antes, que no las tiene
+    const empty = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' };
+    if (!ENSAYO) checks.push(
+        ['renovar un código (pedido vacío)', await getJSON(API + '/api/license/renew', empty), (r) => r.status === 400 && r.body && r.body.renew === true],
+        ['restaurar una compra (pedido vacío)', await getJSON(API + '/api/play/restore', empty), (r) => r.status === 400]
+    );
     let bad = 0;
     for (const [name, r, test] of checks) { if (test(r)) okLine(name + ' → ' + r.status); else { bad++; warn(name + ' → ' + r.status + ' ' + JSON.stringify(r.body).slice(0, 160)); } }
     console.log('    … escuchando los registros 75 s (incluye una corrida del recordatorio)');

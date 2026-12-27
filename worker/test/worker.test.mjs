@@ -751,7 +751,7 @@ let code, licToken;
     const t1 = await call('POST', '/api/license/trial', { deviceId: 'devTrial', product: 'coach' });
     ok('primer trial coach 200 (10 días)', t1.status === 200 && t1.body.trial === true && t1.body.days === 10, t1.body);
     const t2 = await call('POST', '/api/license/trial', { deviceId: 'devTrial', product: 'coach' });
-    ok('segundo trial mismo device → 409', t2.status === 409, t2.body);
+    ok('A-17: pedirla de nuevo en el mismo teléfono, en sus días → la misma prueba, con el mismo vencimiento', t2.status === 200 && t2.body.again === true && t2.body.expiresAt === t1.body.expiresAt, t2.body);
     const t3 = await call('POST', '/api/license/trial', { deviceId: 'devTrial', product: 'premium' });
     ok('trial de otro producto sí (7 días)', t3.status === 200 && t3.body.days === 7, t3.body);
 }
@@ -1465,7 +1465,7 @@ const oracleBody = (token) => ({ token, lang: 'es', goal: 'muscle', findings: [{
     const g3 = await verify('tokVencido', 'devPlay');
     ok('suscripción vencida → 403', g3.status === 403, g3.status);
     const g4 = await verify('tokPendiente', 'devPlay');
-    ok('pago pendiente → 403 "Pago pendiente"', g4.status === 403 && g4.body.error === 'Pago pendiente', g4.body);
+    ok('pago pendiente → 402 "Pago pendiente" (no es definitivo: la app guarda el comprobante)', g4.status === 402 && g4.body.error === 'Pago pendiente' && g4.body.state === 'pending', g4.body);
     const g5 = await verify('tokNoExiste', 'devPlay');
     ok('compra inexistente → 404', g5.status === 404, g5.status);
     const g6 = await verify('tokCancelada', 'devPlay');
@@ -1473,7 +1473,7 @@ const oracleBody = (token) => ({ token, lang: 'es', goal: 'muscle', findings: [{
     const g7 = await verify('tokGracia', 'devPlay');
     ok('en período de gracia (pago demorado) → sigue con Premium', g7.status === 200, g7.body);
     const g8 = await verify('tokSuspendida', 'devPlay');
-    ok('suspendida (on hold) → 403', g8.status === 403, g8.status);
+    ok('suspendida (on hold) → 402 (puede volver con el mismo comprobante)', g8.status === 402 && g8.body.state === 'hold', g8.body);
     const g9 = await verify('tokOtroProducto', 'devPlay');
     ok('compra de un producto que no es Premium → 403', g9.status === 403, g9.status);
 

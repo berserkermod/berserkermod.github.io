@@ -8,7 +8,7 @@
     "dev": "npx --yes wrangler@4.164.0 dev",
     "deploy": "node publicar.mjs",
     "ensayo": "node publicar.mjs --ensayo",
-    "test": "node test/worker.test.mjs && node test/worker.test.mjs --do && node test/coach-data.test.mjs"
+    "test": "node test/worker.test.mjs && node test/worker.test.mjs --do && node test/coach-data.test.mjs && node test/licenses.test.mjs"
   },
   "devDependencies": {
     "wrangler": "4.164.0"
