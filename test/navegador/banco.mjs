@@ -14,8 +14,8 @@ import worker, { Notifier } from '../../worker/src/index.js';
 import { makeDONamespace, makeKV } from '../../worker/test/do-fake.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SITE = 'https://berserkermod.github.io';
-export const APP = SITE + '/BERSERKERMOD.html';
+const SITE = 'https://berserkermod.github.io', LOCAL = 'http://localhost';   // LOCAL: donde Chrome deja llegar hasta el final al pago de verdad
+export const APP = SITE + '/BERSERKERMOD.html', APP_LOCAL = LOCAL + '/BERSERKERMOD.html';
 export const API = 'https://berserkermod-api.berserkermod.workers.dev';
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // Cuánto se espera a que algo pase antes de darlo por fallado. Largo a propósito: si pasa, no demora nada, y con la PC muy
@@ -164,6 +164,8 @@ export async function browser({ lang = 'es-AR' } = {}) {
             await s('Emulation.setLocaleOverride', { locale }).catch(() => { });   // dos pestañas del mismo teléfono comparten el ajuste
             await s('Emulation.setUserAgentOverride', { userAgent: ua || 'Mozilla/5.0 (Linux; Android 13; 2201117TL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', acceptLanguage: lang });
             c.on('Runtime.exceptionThrown', (p) => t.errors.push(((p.exceptionDetails.exception || {}).description || p.exceptionDetails.text || '').split('\n').slice(0, 2).join(' | ')), sessionId);
+            // Un sitio que la app usa y no está en su lista (Content-Security-Policy): Chrome lo corta, y acá cuenta como un error de la página
+            await s('Audits.enable'); c.on('Audits.issueAdded', ({ issue }) => { const d = issue.details.contentSecurityPolicyIssueDetails; if (d) t.errors.push('fuera de la lista de sitios: ' + d.violatedDirective + ' ' + (d.blockedURL || '')); }, sessionId);
             c.on('Page.javascriptDialogOpening', () => { s('Page.handleJavaScriptDialog', { accept: true }).catch(() => { }); }, sessionId);
             c.on('Fetch.requestPaused', async (p) => {
                 const u = new URL(p.request.url);
@@ -171,7 +173,7 @@ export async function browser({ lang = 'es-AR' } = {}) {
                 const reply = (code, headers, buf) => s('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: code, responseHeaders: Object.entries(headers).map(([name, value]) => ({ name, value: String(value) })), body: buf.toString('base64') }).catch(() => { });
                 if (/^(data|blob):$/.test(u.protocol)) return s('Fetch.continueRequest', { requestId: p.requestId }).catch(() => { });
                 if (!net.on || (net.api === false && u.origin === API)) return fail();
-                if (u.origin === SITE) {
+                if (u.origin === SITE || u.origin === LOCAL) {
                     const f = path.join(ROOT, decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname));
                     if (!fs.existsSync(f)) return reply(404, { 'content-type': 'text/plain' }, Buffer.from('404'));
                     return reply(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }, edit && f.endsWith('.html') ? Buffer.from(edit(u.pathname, fs.readFileSync(f, 'utf8'))) : fs.readFileSync(f));
@@ -209,6 +211,13 @@ export async function browser({ lang = 'es-AR' } = {}) {
                 // Con la PC cargada puede tardar: si no llega, se dice. Seguir con la app a medio cargar daba fallas al azar
                 if (!await t.until(`typeof state !== 'undefined' && document.readyState === 'complete'`, 60000)) throw new Error('la página no terminó de cargar: ' + url);
                 await sleep(250);
+            };
+            // Un dedo de verdad sobre el elemento que da la expresión: es lo que Chrome pide para abrir un pago. Espera a que esté quieto y sin nada encima
+            t.touch = async (el) => {
+                await t.eval(`(${el}).scrollIntoView({block:'center'})`); const where = `(()=>{const e=${el},r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return[x,y,e.contains(document.elementFromPoint(x,y))]})()`;
+                let [x, y, on] = [0, 0, false]; for (const end = Date.now() + 10000; Date.now() < end; await sleep(100)) { const was = [x, y].join(); [x, y, on] = await t.eval(where); if (on && [x, y].join() === was) break; }
+                if (!on) throw new Error('hay algo encima de ' + el);
+                await s('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await s('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
             };
             t.shot = async (file) => fs.writeFileSync(file, Buffer.from((await s('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
             t.close = () => c.send('Target.closeTarget', { targetId });

@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-79', pt: 'app/i18n-pt.js?v=2-79', health: 'app/health.js?v=2-79', qr: 'app/qr.js?v=2-79' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-80', pt: 'app/i18n-pt.js?v=2-80', health: 'app/health.js?v=2-80', qr: 'app/qr.js?v=2-80' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -59,7 +59,7 @@
          planned when JS moves to module files); unpkg is allowed only for the
          two SRI-pinned lazy libs (jsPDF, ZXing). img-src stays broad (https:)
          because exercise GIFs are user/third-party URLs. -->
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://world.openfoodfacts.org https://berserkermod-api.berserkermod.workers.dev https://www.googleapis.com https://accounts.google.com/gsi/; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self' blob:; worker-src 'self' blob:" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://world.openfoodfacts.org https://berserkermod-api.berserkermod.workers.dev https://www.googleapis.com https://accounts.google.com/gsi/ https://play.google.com/billing; frame-src https://www.youtube.com https://www.youtube-nocookie.com https://accounts.google.com/gsi/; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self' blob:; worker-src 'self' blob:" />
     <!-- La app no se indexa: en los buscadores aparece la landing (y los links de alumno, nunca) -->
     <meta name="robots" content="noindex, follow" />
     <meta name="description"
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-79" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-79" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-80" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-80" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2671,8 +2671,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-79"></script>
-    <script src="core/i18n-data.js?v=2-79"></script>
+    <script src="core/calc.js?v=2-80"></script>
+    <script src="core/i18n-data.js?v=2-80"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -4997,7 +4997,7 @@
         })();
         function isTWA() {
             try { if (localStorage.getItem('bm-twa') === '1') return true; } catch { /* noop */ }
-            return !!_playDGS;
+            return _playOn;
         }
         // Para las métricas anónimas del server: si el pedido viene de la app de Play o de la web.
         function appSurface() { return isTWA() ? 'app' : 'web'; }
@@ -5063,23 +5063,36 @@
             { sku: 'premium_6m', months: 6 },
             { sku: 'premium_12m', months: 12 }
         ];
-        let _playDGS = null;   // servicio Digital Goods (≠ null ⇒ estamos en la TWA)
+        let _playOn = false;   // Google Play contesta: estamos en la TWA
         let _playSells = false;   // contestó los planes: se puede comprar
-        let _playPrices = {};  // sku → precio localizado que informa Play
+        let _playPrices = {};  // sku → { value, currency }, como lo informa Play
+        // Todo lo que se le pregunta a Google Play: siempre por una conexión nueva. Si falla o no contestó en ms, se pregunta una vez
+        // más por otra, y vale la primera que conteste. Si en el doble no contestó ninguna, falla: no se sabe, que no es "no hay"
+        function playAsk(ask, ms) {
+            const talk = async () => ask(await window.getDigitalGoodsService(PLAY_BILLING_METHOD));
+            const late = (n) => new Promise((ok, no) => setTimeout(() => no(new Error('slow')), n));
+            const one = talk(), two = Promise.race([one, late(ms)]).catch(talk);
+            return Promise.race([Promise.any([one, two]), late(2 * ms)]);
+        }
         async function initPlayBilling() {
             if (!('getDigitalGoodsService' in window)) return;
-            try { _playDGS = (await window.getDigitalGoodsService(PLAY_BILLING_METHOD)) || null; } catch { _playDGS = null; }
-            if (!_playDGS) return;
+            try { if (!await playAsk(s => !!s, 4000)) return; } catch { return; }
+            _playOn = true;
             playRecover();   // aunque no carguen los precios
             try {
-                (await _playDGS.getDetails(PLAY_PLANS.map(p => p.sku))).forEach(d => {
-                    if (d.price) _playPrices[d.itemId] = (d.price.value || '') + ' ' + (d.price.currency || '');
-                });
+                (await playAsk(s => s.getDetails(PLAY_PLANS.map(p => p.sku)), 8000)).forEach(d => { _playPrices[d.itemId] = d.price; });
                 _playSells = true;
             } catch { return; }
             if (state.tab === 'profile') showPlan();
         }
-        function playAvailable() { return !!_playDGS && _playSells; }
+        function playAvailable() { return _playOn && _playSells; }
+        // El precio que informa Google Play ('7500.000000', 'ARS'), escrito como los de Mercado Pago. Con centavos solo si los
+        // tiene, y vacío si no se entiende
+        function playPrice(sku) {
+            const p = _playPrices[sku] || {}, n = Number(p.value);
+            if (!(n > 0 && n < Infinity) || !/^[A-Z]{3}$/.test(p.currency)) return '';
+            return Number.isInteger(n) ? fmtMoney(n, p.currency) : n.toLocaleString(appLocale(), { style: 'currency', currency: p.currency });
+        }
         // El comprobante de la compra de este teléfono. wait: todavía sin confirmar con el servidor (at: desde cuándo) · out: pasó
         // a otros teléfonos, así que acá espera "Restaurar compra"
         function playSub() { const s = parsed(read('bm-play-sub')); return s && s.purchaseToken ? s : null; }
@@ -5088,7 +5101,7 @@
         const _playOver = new Set();   // las que el servidor dio por terminadas
         async function playList(ms) {
             try {
-                const l = await Promise.race([_playDGS.listPurchases(), new Promise((ok, no) => setTimeout(() => no(new Error('slow')), ms))]);
+                const l = await playAsk(s => s.listPurchases(), ms);
                 return l.filter(x => x && x.purchaseToken && !_playOver.has(x.purchaseToken) && PLAY_PLANS.some(p => p.sku === x.itemId)).map(x => ({ sku: x.itemId, purchaseToken: x.purchaseToken }));
             } catch { return null; }
         }
@@ -5115,7 +5128,7 @@
         let _playLine = null, _playAt = 0, _playBuying = false;
         function playRecover(hand) {
             const lic = licenseInfo(), need = !lic || lic.trial || (lic.exp && lic.exp - Date.now() <= 48 * 3600000);
-            if (!_playDGS || noBackendInProd() || (!hand && (!need || _playLine || _playBuying || Date.now() - _playAt < 15000))) return Promise.resolve('');
+            if (!_playOn || noBackendInProd() || (!hand && (!need || _playLine || _playBuying || Date.now() - _playAt < 15000))) return Promise.resolve('');
             const run = () => playSearch(hand).catch(() => { playSay(''); return 'error'; }).finally(() => { _playAt = Date.now(); if (_playLine === mine) _playLine = null; });
             const mine = _playLine = _playLine ? _playLine.then(run) : run();
             return mine;
@@ -5159,9 +5172,11 @@
             try { await playPay(sku); } finally { _playBuying = false; if (btn) btn.disabled = false; }
         }
         async function playPay(sku) {
-            // Si la cuenta ya tiene una compra, se activa esa en vez de cobrar otra
-            const had = await playList(1500);
-            if (had && had.length && await playRecover(true) !== 'none') return;
+            // Si la cuenta ya tiene una compra, o se pagó una que falta confirmar, se activa esa en vez de cobrar otra. Si Google Play
+            // no contesta no se sabe, y no se abre el pago. Los dos intentos entran en los 5 s que Chrome da, desde el toque, para abrirlo
+            const had = await playList(1900), paid = (playSub() || {}).wait;
+            if ((paid || (had && had.length)) && await playRecover(true) !== 'none') return;
+            if (!had) { playSay('play_down'); return; }
             let resp = null, off = false;
             try {
                 resp = await new PaymentRequest(
@@ -5171,9 +5186,9 @@
             } catch (e) { off = !!e && e.name === 'AbortError'; }
             const purchaseToken = resp && resp.details && resp.details.purchaseToken;
             if (!purchaseToken) {
-                // Cerró la hoja de pago o se cortó: si la compra igual quedó hecha, Google Play la tiene
-                const l = await playList(1500);
-                if (l && l.length) await playRecover(true);
+                // Cerró la hoja de pago o se cortó: si la compra igual quedó hecha, Google Play la tiene. Si no contesta, se busca otra vez
+                const l = await playList(4000);
+                if (!l || l.length) await playRecover(true);
                 else if (!off) flash('⚠️ ' + t('play_err'), 'var(--red)');
                 return;
             }
@@ -5774,13 +5789,14 @@
                     PLAY_PLANS.forEach(pl => {
                         const b = h('button', { className: 'btn btn-secondary btn-sm buy-play-btn', onclick: (e) => playBuy(pl.sku, e.currentTarget) },
                             h('span', { className: 'buy-play-name' }, planLabel(pl.months)));
-                        if (_playPrices[pl.sku]) b.appendChild(h('span', { className: 'buy-play-price' }, _playPrices[pl.sku]));
+                        const price = playPrice(pl.sku);
+                        if (price) b.appendChild(h('span', { className: 'buy-play-price' }, price));
                         grid.appendChild(b);
                     });
                     store.appendChild(grid);
                     store.appendChild(h('p', { className: 'buy-note' }, t('play_note')));
                 }
-                if (product === 'premium' && _playDGS) store.appendChild(playRestoreBox());
+                if (product === 'premium' && _playOn) store.appendChild(playRestoreBox());
             } else if (!noBackendInProd()) {
                 store.appendChild(h('p', { className: 'buy-note' }, '…'));
                 loadBuyPlans().then(() => renderMpPlans(store, product)).catch(() => {
@@ -13456,7 +13472,7 @@
                             onclick: () => { try { window.open(playManageUrl(), '_blank', 'noopener'); } catch { } }
                         }, t('play_manage')));
                     }
-                    if (lic.trial && _playDGS) lc.appendChild(playRestoreBox());
+                    if (lic.trial && _playOn) lc.appendChild(playRestoreBox());
                     // El código, siempre a mano; ya abierto en la prueba y en los últimos días
                     lc.appendChild(codeBox(lic.trial || (!play && !!lic.exp && days <= 7), renderProfile));
                     if (lic.exp && !lic.trial && !play && !lic.fixed) lc.appendChild(h('p', { className: 'buy-note' }, t('lic_sums')));
@@ -13468,7 +13484,7 @@
                         const grid = h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '8px' } });
                         PLAY_PLANS.forEach(p => {
                             const label = p.months === 1 ? t('play_month') : t('play_months').replace('{n}', p.months);
-                            const price = _playPrices[p.sku] || '';
+                            const price = playPrice(p.sku);
                             const b = h('button', {
                                 className: 'btn btn-secondary btn-sm',
                                 style: { display: 'flex', flexDirection: 'column', gap: '2px', padding: '10px 6px' },
@@ -13480,7 +13496,7 @@
                         lc.appendChild(grid);
                         lc.appendChild(h('p', { style: { fontSize: '10px', color: 'var(--text3)', lineHeight: 1.4, marginBottom: '10px' } }, t('play_note')));
                     }
-                    if (_playDGS) {
+                    if (_playOn) {
                         lc.appendChild(playRestoreBox());
                         lc.appendChild(h('p', { style: { fontSize: '11px', color: 'var(--text3)', textAlign: 'center', marginBottom: '8px' } }, t('play_or_code')));
                     }
