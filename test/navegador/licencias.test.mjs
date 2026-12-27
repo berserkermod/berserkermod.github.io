@@ -25,7 +25,7 @@ const KEYS = `JSON.stringify(['bm-license',LIC_KEPT,'bm-play-sub','bm-mp-buy'].m
 // Lo del usuario, que ningún movimiento de licencias toca. nutri-plan lo arma la app sola al abrir Perfil con Premium
 const MINE = `JSON.stringify([Object.keys(localStorage).sort().filter(k=>k.startsWith('bm-')&&!/^bm-(license|tier|mp-|play-sub|tester-code|restore-license|device-id|coach-(id|bound|gone)|sync|errors|nutri-plan|schema-version|twa|health-)/.test(k)).map(k=>[k,localStorage.getItem(k).replace(/"savedAt":\\d+/,'')]),await ProgressPhotos.all().then(async l=>Promise.all(l.map(async p=>p.id+':'+await p.blob.text())))])`;
 const FILL = `await ProgressPhotos.put({id:1,date:'2026-12-01',blob:new Blob(['una foto'])});localStorage.setItem('bm-measures','[{"date":"2026-12-01","waist":80}]');localStorage.setItem('bm-rest-sound','0');switchTab('routines');[...document.querySelectorAll('#view-routines .rt-set-row')].slice(0,2).forEach(x=>{const [k,p]=x.querySelectorAll('input');for(const [i,v] of [[k,'80'],[p,'8']]){i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))}})`;
-const phone = async (opts, n = 3) => { const env = opts.env || makeEnv(), { p, t } = await ready(b, { ...opts, env }, n); await visible(t); return { env, p, t }; };
+const phone = async (opts, n = 3) => { const env = opts.env || makeEnv(), { p, t } = await ready(b, { ...opts, env }, n, opts.lang); await visible(t); return { env, p, t }; };
 const sheet = (t, sel = '.fv-modal') => t.text(sel);
 const shut = (t) => t.eval(`document.querySelectorAll('.fv-modal,.rup-overlay').forEach(x=>x.remove())`);
 const BACK = `document.dispatchEvent(new Event('visibilitychange'))`;   // volver a la app
@@ -429,6 +429,20 @@ await Promise.all([
         // Reloj del teléfono adelantado: la prueba no se borra
         await t.eval(`putLicense(null,[],0);await startTrialClient('premium')`); const tk = await t.eval(`read('bm-license')`); await t.eval(`{const D=Date.now;Date.now=()=>D()+9*864e5;applyLicense();Date.now=D;applyLicense()}`); ok('con el reloj adelantado un rato, la prueba sigue', await t.eval(`read('bm-license')`) === tk && (await now(t)).on, await now(t));
         ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Cuántos días quedan, con uno y con varios, en los tres idiomas', async (ok) => {
+        const SAYS = { es: ['quedan 2 días.', 'queda 1 día.', 'Prueba gratuita: te quedan 2 días.', 'Prueba gratuita: te queda 1 día.'], en: ['2 days left.', '1 day left.', 'Free trial: 2 days left.', 'Free trial: 1 day left.'], pt: ['faltam 2 dias.', 'falta 1 dia.', 'Teste grátis: faltam 2 dias.', 'Teste grátis: falta 1 dia.'] };
+        for (const [lang, [many, one, tMany, tOne]] of Object.entries(SAYS)) {
+            const { env, t } = await phone({ lang }), A = await code(env);
+            // La tarjeta de Perfil, como se ve cuando falta eso para que venza
+            const card = (days) => t.eval(`(()=>{const D=Date.now,x=licenseInfo().exp-${days}*864e5;Date.now=()=>x;try{switchTab('home');switchTab('profile');return document.getElementById('lic-card').textContent}finally{Date.now=D}})()`);
+            await t.eval(`await activateCode('${A}')`); const c = [await card(1.5), await card(1), await card(0.2)];
+            ok(`${lang}: plan con dos días y con uno`, c[0].includes(' · ' + many) && c[1].includes(' · ' + one) && c[2].includes(' · ' + one) && !/\{\w+\}/.test(c.join()), c);
+            await t.eval(`putLicense(null,[],0);await startTrialClient('premium')`); const p = [await card(1.5), await card(0.2)], said = await t.eval(`[2,1].map(n=>{sayTrial({again:true,days:n});return document.getElementById('flash').textContent})`);
+            ok(`${lang}: lo mismo con la prueba gratis, en la tarjeta y en el aviso`, p[0].includes(tMany) && p[1].includes(tOne) && said[0].includes(tMany) && said[1].includes(tOne), [p, said]);
+            ok('sin errores en la página', t.errors.length === 0, t.errors);
+        }
     }),
 
     group('Al abrir salen varios pedidos: van de a uno, y cada uno ve lo que dejó el anterior', async (ok) => {
