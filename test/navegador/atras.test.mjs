@@ -2,7 +2,7 @@
 // salir: recién abierta, después de recargarla y después de que Android la sacó de la memoria (A-44).
 // Esto último se imita: la app se carga en una entrada del historial que ya tiene su marca, y lo que hay detrás es otra carga de la
 // página. Con Chrome cerrado y abierto otra vez con sus pestañas queda igual: se midió aparte.
-import { APP, browser, ready, suite } from './banco.mjs';
+import { APP, browser, PATIENCE, ready, sleep, suite } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -30,14 +30,20 @@ const PLACES = {
     'con una ventana abierta': async (t) => { await touch(t); await t.eval(`bmConfirm('prueba')`); }
 };
 
+// Espera a que la página atienda el "atrás" número n. Devuelve cuánto más retrocedió la app sola (0: nada). Va en una sola consulta: si
+// retrocedió, para la segunda ya puede haber otra página, a medio cargar
+async function attended(t, n) {
+    const ask = `location.protocol==='about:'?'0':${READY}&&(!window.__mine?'0':window.__pops>=${n}&&String(__went[${n - 1}]||0))`;
+    for (const until = Date.now() + PATIENCE; Date.now() < until; await sleep(40)) { const r = await Promise.race([t.eval(ask).catch(() => ''), sleep(2000)]); if (r) return Number(r); }
+    throw new Error('no terminó el "atrás"');
+}
 // Un "atrás". false: no hay a dónde volver, y Android cierra la app. Espera a que la página lo atienda, y si la app siguió retrocediendo sola, a que termine
 async function back(t) {
     const { currentIndex, entries } = await t.cdp('Page.getNavigationHistory'); let i = currentIndex - 1;
     if (i < 0) return false;
     await t.eval('window.__mine=1;window.__pops=0;window.__went=[]'); await t.cdp('Page.navigateToHistoryEntry', { entryId: entries[i].id });
     for (let n = 1; ; n++) {
-        if (!await t.until(`location.protocol==='about:'||${READY}&&(!window.__mine||window.__pops>=${n})`)) throw new Error('no terminó el "atrás"');
-        const more = await t.eval(`(window.__went||[])[${n - 1}]||0`); if (!more || i + more < 0) return true;
+        const more = await attended(t, n); if (!more || i + more < 0) return true;
         i += more;
     }
 }

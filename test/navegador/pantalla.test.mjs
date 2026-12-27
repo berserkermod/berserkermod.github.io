@@ -51,7 +51,7 @@ await Promise.all([
     }),
 
     group('Instalada, y la pantalla no crece (plan B)', async (ok) => {
-        const p = await iphone({ grows: false }); await sleep(WAIT); let m = await p.now();
+        const p = await iphone({ grows: false }); await p.t.until(`document.documentElement.classList.contains('short-screen')`); let m = await p.now();
         ok('se saca el 100vh: nada queda fuera de la pantalla', m.off && m.html === 793 && m.body === 793 && m.at === 0, m);
         ok('la barra no suma el margen de abajo: esa zona ya quedó afuera', m.short && m.gap === 12, m);
         ok('el último botón de Perfil se puede tocar', await p.last() >= 0, await p.last());

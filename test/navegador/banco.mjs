@@ -142,7 +142,7 @@ export async function browser({ lang = 'es-AR' } = {}) {
     const c = new Conn(ws);
 
     // Un teléfono = un almacenamiento propio. phone.tab() abre la app (dos veces = dos pestañas).
-    // net.on = false corta la red; net.api = false, solo el servidor. onApi(request, url) puede contestar en lugar del Worker.
+    // net.on = false corta la red; net.api = false, solo el servidor. onApi(request, url) puede contestar en lugar del Worker ('cut': se corta ese pedido).
     // locale: el idioma del teléfono (decide si los números usan coma o punto). Se fija siempre: si no,
     // en CI mandaría el de esa máquina.
     // drive: la cuenta de Google (makeDrive). Dos teléfonos con la misma comparten las copias.
@@ -182,6 +182,7 @@ export async function browser({ lang = 'es-AR' } = {}) {
                 if (u.origin !== API || !env) return fail();
                 ph.log.push(p.request.method + ' ' + u.pathname);
                 const own = onApi && await onApi(p.request, u);
+                if (own === 'cut') return fail();
                 if (own) return reply(own.status, { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, Buffer.from(JSON.stringify(own.body)));
                 try {
                     const init = { method: p.request.method, headers: { ...p.request.headers, 'CF-Connecting-IP': '10.0.0.9' } };

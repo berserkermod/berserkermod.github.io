@@ -1,6 +1,6 @@
 // Perfil → Configuración (las opciones que antes estaban sueltas) y los avisos del teléfono: el recordatorio, el fin del
 // descanso y los del coach usan una sola suscripción, y cada uno se prende y se apaga sin tocar a los otros (A-33).
-import { APP, browser, makeCoach, makeEnv, ready, seed, sleep, suite } from './banco.mjs';
+import { APP, browser, makeCoach, makeEnv, PATIENCE, ready, seed, sleep, suite } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -168,7 +168,9 @@ await Promise.all([
 
     group('A-33: a quien ya le pasó', async (ok) => {
         const env = makeEnv(), { shares: [a, c, x] } = await makeCoach(b, env, 'Ana', ['Uno', 'Dos', 'Tres'], PLAN);
-        const old = (keys, sub, perm = 'granted') => `Object.entries(${JSON.stringify(keys)}).forEach(([k,v])=>localStorage.setItem(k,v));__put('perm','${perm}');__put('sub','${sub}')`;
+        // Un teléfono con la versión de antes. La página que lo prepara no anota nada: lo hace a los 1,5 s de abrir, y con la PC cargada se adelantaba
+        const old = (keys, sub, perm = 'granted') => `relinkCoachPush=async()=>{};localStorage.removeItem('bm-coach-ep');Object.entries(${JSON.stringify(keys)}).forEach(([k,v])=>localStorage.setItem(k,v));__put('perm','${perm}');__put('sub','${sub}')`;
+        const noted = (t) => t.until(`!!localStorage.getItem('bm-coach-ep')`);   // ya revisó los avisos del coach
         const flag = (k) => 'bm-coach-push-' + k.token, linkApp = (k) => `await (async()=>{const s=await apiGetShareByToken('${k.token}');linkCoachRoutine(Object.assign({share_token:'${k.token}'},s.routine),true,s)})()`;
         const button = (t) => t.eval(`switchTab('routines');[...document.querySelectorAll('#view-routines button')].some(x=>x.textContent.includes('Activar avisos de tu coach'))`);
 
@@ -182,7 +184,7 @@ await Promise.all([
         await t.tap('Activar avisos de tu coach'); await t.until(`coachPushOn('${a.token}')`); ok('con el botón se activan', ofCoach(env, a.id).join() === addr(1) && !await button(t), ofCoach(env, a.id));
 
         // Lo volvió a prender: hay suscripción, pero el coach tiene la dirección de antes. c figura prendido; x lo apagó
-        await fetchPush(env, c, addr(77)); ({ t, sent } = await phone(env, { n: 1 })); await t.eval(linkApp(c)); await t.eval(linkApp(x)); await t.eval(old({ [flag(c)]: '1', 'bm-push-on': '1' }, '5')); await t.go(); await sleep(1900);
+        await fetchPush(env, c, addr(77)); ({ t, sent } = await phone(env, { n: 1 })); await t.eval(linkApp(c)); await t.eval(linkApp(x)); await t.eval(old({ [flag(c)]: '1', 'bm-push-on': '1' }, '5')); await t.go(); await noted(t);
         const did = sent.filter(([r]) => r === 'push');
         ok('se anota la dirección de ahora, solo con el coach que figuraba prendido', did.length === 1 && ofCoach(env, c.id)[0] === addr(5) && ofCoach(env, x.id).length === 0, [did.length, ofCoach(env, c.id), ofCoach(env, x.id)]);
         ok('y sigue figurando prendido; el que lo apagó, apagado', await t.eval(`coachPushOn('${c.token}')&&!coachPushOn('${x.token}')`));
@@ -191,20 +193,20 @@ await Promise.all([
         ok('si después los apaga, no se prenden solos', ofCoach(env, c.id).every((e) => e !== addr(5)) && !await t.eval(`coachPushOn('${c.token}')`), ofCoach(env, c.id));
 
         // Sin permiso, o sin internet al abrir
-        ({ t, sent } = await phone(env, { n: 1 })); await t.eval(old({ [flag(a)]: '1' }, '6', 'denied')); await t.go(); await sleep(1900);
+        ({ t, sent } = await phone(env, { n: 1 })); await t.eval(old({ [flag(a)]: '1' }, '6', 'denied')); await t.go(); await noted(t);
         ok('con las notificaciones bloqueadas no se anota nada', sent.length === 0 && !await t.eval(`coachPushOn('${a.token}')`), sent);
         const net = { on: true }; ({ t, sent } = await phone(env, { n: 1, net })); await t.eval(old({ [flag(x)]: '1' }, '8')); net.api = false; await t.go(); await sleep(1900);
-        const before = ofCoach(env, x.id).length; net.api = true; await t.go(); await sleep(1900);
+        const before = ofCoach(env, x.id).length; net.api = true; await t.go(); await noted(t);
         ok('si al abrir no hay servidor, se anota la próxima vez', before === 0 && ofCoach(env, x.id).join() === addr(8), [before, ofCoach(env, x.id)]);
 
         // Los apaga justo mientras se está anotando el otro: ese no se vuelve a prender
         const lock = []; let hold = null; ({ t, sent } = await phone(env, { n: 1, say: async (u) => { if (hold && /shares/.test(u.pathname)) { lock.push(u.pathname); await hold; } return null; } }));
-        await t.eval(old({ [flag(a)]: '1', [flag(c)]: '1' }, '9')); let free; hold = new Promise((r) => { free = r; }); await t.go(); for (let i = 0; i < 200 && !lock.length; i++) await sleep(50);
-        const first = lock[0].includes(a.token) ? a : c, other = first === a ? c : a; await t.eval(`localStorage.removeItem('${flag(other)}')`); hold = null; free(); await t.until(`!!localStorage.getItem('bm-coach-ep')`);
+        await t.eval(old({ [flag(a)]: '1', [flag(c)]: '1' }, '9')); let free; hold = new Promise((r) => { free = r; }); await t.go(); for (const until = Date.now() + PATIENCE; !lock.length && Date.now() < until;) await sleep(50);
+        const first = lock[0].includes(a.token) ? a : c, other = first === a ? c : a; await t.eval(`localStorage.removeItem('${flag(other)}')`); hold = null; free(); await noted(t);
         ok('si apaga uno mientras se anota el otro, queda apagado', lock.length === 1 && ofCoach(env, first.id).includes(addr(9)) && !ofCoach(env, other.id).includes(addr(9)), [lock.length, ofCoach(env, first.id), ofCoach(env, other.id)]);
 
         // Una copia de otro teléfono dice que estaban prendidos, pero acá nunca se activaron
-        ({ t, sent } = await phone(env, { n: 1 })); await t.eval(old({}, '8')); await t.go(); await sleep(1900);
+        ({ t, sent } = await phone(env, { n: 1 })); await t.eval(old({}, '8')); await t.go(); await noted(t);
         await t.eval(`localStorage.setItem('${flag(a)}','1')`); await t.go(); await sleep(1900);
         ok('un "prendido" que vino en una copia no cuenta', !await t.eval(`coachPushOn('${a.token}')`) && !ofCoach(env, a.id).includes(addr(8)));
         ok('la marca es de este teléfono: no va en la copia', await t.eval(`BACKUP_EXCLUDE.includes('bm-coach-ep')&&!!localStorage.getItem('bm-coach-ep')&&!('bm-coach-ep' in buildBackup().data)`));
