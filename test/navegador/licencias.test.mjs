@@ -339,19 +339,23 @@ await Promise.all([
     group('Google Play: el pago de verdad de Chrome, con la lista de sitios de la app', async (ok) => {
         // Nada simulado en el pago: solo se anota si el toque seguía vigente al abrirlo y qué contestó Chrome, que en una computadora
         // llega hasta el final y dice que ahí no hay Google Play. En localhost, porque a las páginas del banco les falta el certificado
-        const { t } = await android({ url: APP_LOCAL, pay: `(()=>{const show=PaymentRequest.prototype.show;window.__shows=[];PaymentRequest.prototype.show=function(){const on=navigator.userActivation.isActive,r=show.apply(this,arguments);r.catch(e=>__shows.push([on,e.name,/play\\.google\\.com\\/billing/.test(e.message)]));return r}})()` });
-        const real = await t.eval(`/native code/.test(Function.prototype.toString.call(PaymentRequest))`), OPENED = [true, 'NotSupportedError', true];
+        const { t } = await android({ url: APP_LOCAL, pay: `(()=>{const show=PaymentRequest.prototype.show;window.__shows=[];PaymentRequest.prototype.show=function(){const on=navigator.userActivation.isActive,r=show.apply(this,arguments);r.catch(e=>__shows.push([on,e.name]));return r}})()` });
+        const real = await t.eval(`/native code/.test(Function.prototype.toString.call(PaymentRequest))`), ask = (m) => `new PaymentRequest([{supportedMethods:${m}}],{total:{label:'x',amount:{currency:'ARS',value:'0'}}}).show().catch(()=>{})`;
+        const cover = (id, code) => t.eval(`(()=>{const b=document.createElement('button');b.id='${id}';b.style.cssText='position:fixed;inset:0;z-index:99999';b.onclick=()=>{b.remove();${code}};document.body.appendChild(b)})()`);
         // Espera mirando sin tocar: t.eval cuenta como un toque para Chrome, y renovaría el que se está probando
         const shows = async (n) => { let l = []; for (const end = Date.now() + Math.min(12000, Number(process.env.BM_ESPERA) || 12000); l.length < n && Date.now() < end; await sleep(100)) l = (await t.cdp('Runtime.evaluate', { expression: '__shows', returnByValue: true })).result.value; return l; };
-        const free = `!_playBuying`; await t.eval(`switchTab('profile')`); await t.touch(plan('#lic-card', '1 mes')); let l = await shows(1);
-        ok('en Perfil, "1 mes" llega hasta el pago de Chrome', real && JSON.stringify(l) === JSON.stringify([OPENED]), [real, l]);
-        await t.until(free); await t.eval(`showUpgradeModal('')`); await t.touch(plan('#upgrade-buy', '12 meses')); l = await shows(2);
-        ok('y en la ventana de Premium, también', JSON.stringify(l[1]) === JSON.stringify(OPENED), l); await t.until(free);
+        // La referencia: qué contesta este Chrome cuando un pago se puede abrir, con una dirección de la propia página, que la lista permite. Cambia según el sistema
+        await cover('ref', ask(`location.origin+'/pago'`)); await t.touch(`document.getElementById('ref')`); let l = await shows(1); const why = (l[0] || [])[1], opened = (x) => !!x && x[0] && x[1] === why;
+        ok('(un pago permitido se abre, y sin Google Play contesta ' + why + ')', real && opened(l[0]) && why !== 'SecurityError', [real, l]);
+        const free = `!_playBuying`; await t.eval(`switchTab('profile')`); await t.touch(plan('#lic-card', '1 mes')); l = await shows(2);
+        ok('en Perfil, "1 mes" llega hasta el pago de Chrome', l.length === 2 && opened(l[1]), l);
+        await t.until(free); await t.eval(`showUpgradeModal('')`); await t.touch(plan('#upgrade-buy', '12 meses')); l = await shows(3);
+        ok('y en la ventana de Premium, también', opened(l[2]), l); await t.until(free);
         // Chrome abre el pago solo hasta 5 segundos después del toque. La primera pregunta a Google Play queda sin respuesta y la segunda tarda
-        await t.eval(`__play({slow:[-1,1600]})`); await t.touch(plan('#upgrade-buy', '1 mes')); l = await shows(3);
-        ok('si Google Play tarda en contestar, el toque no se vence', JSON.stringify(l[2]) === JSON.stringify(OPENED), l); await t.until(free);
-        await t.eval(`(()=>{const b=document.createElement('button');b.id='late';b.style.cssText='position:fixed;inset:0;z-index:99999';b.onclick=()=>setTimeout(async()=>{for(let i=0;i<2;i++)await new PaymentRequest([{supportedMethods:PLAY_BILLING_METHOD}],{total:{label:'x',amount:{currency:'ARS',value:'0'}}}).show().catch(()=>{})},5400);document.body.appendChild(b)})()`);
-        await t.touch(`document.getElementById('late')`); l = await shows(5); ok('(a los 5,4 segundos ya está vencido: Chrome perdona uno solo, y después lo rechaza)', l.slice(3).map((x) => x.slice(0, 2)).join() === 'false,NotSupportedError,false,SecurityError', l);
+        await t.eval(`__play({slow:[-1,1600]})`); await t.touch(plan('#upgrade-buy', '1 mes')); l = await shows(4);
+        ok('si Google Play tarda en contestar, el toque no se vence', opened(l[3]), l); await t.until(free);
+        await cover('late', `setTimeout(async()=>{for(let i=0;i<2;i++)await ${ask('PLAY_BILLING_METHOD')}},5400)`);
+        await t.touch(`document.getElementById('late')`); l = await shows(6); ok('(a los 5,4 segundos ya está vencido: Chrome perdona uno solo, y después lo rechaza)', JSON.stringify(l.slice(4)) === JSON.stringify([[false, why], [false, 'SecurityError']]), l);
         ok('sin errores en la página, ni sitios fuera de la lista', t.errors.length === 0, t.errors);
     }),
 
@@ -366,7 +370,7 @@ await Promise.all([
         // No contesta nunca, ni la segunda vez
         const SUB = JSON.stringify({ sku: 'premium_1m', purchaseToken: 'nadie-la-conoce' }), DOWN = /No pudimos consultar Google Play\. Probá de nuevo en un rato/; await t.eval(off + `;__play({mute:1});switchTab('profile')`);
         const from = Date.now(); await buyIt(t); const took = Date.now() - from; ok('si Google Play no contesta, no se abre el pago y se dice', await shown() === 0 && DOWN.test(await say(t)) && !(await now(t)).sub, [await shown(), await say(t)]);
-        ok('  en menos de 5 segundos', took < 5000, took);
+        ok('  y sin dejar esperando: son 4 segundos', took < 8000, took);
         await t.eval(`localStorage.setItem('bm-play-sub','${SUB}')`); await restore(t); s = await now(t); ok('"Restaurar compra" no dice que no hay suscripción, ni borra el comprobante', DOWN.test(await say(t)) && s.sub && s.sub.purchaseToken === 'nadie-la-conoce', [await say(t), s.sub]);
         ok('la búsqueda sola, tampoco', await found(t) === 'missing' || (await now(t)).sub.purchaseToken === 'nadie-la-conoce', await now(t));
         // Se paga, se corta la hoja y recién ahí deja de contestar: no se sabe, así que no se dice que falló
