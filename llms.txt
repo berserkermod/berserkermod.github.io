@@ -25,7 +25,7 @@ Es una PWA (Progressive Web App): se abre desde el navegador y se instala en And
 
 ## Premium (opcional)
 
-Prueba gratis de 7 días y después se compra el período que quieras (de 1 a 12 meses). No es una suscripción: nada se renueva ni se debita solo. Suma registro de comidas con código de barras, buscador y fotos de la etiqueta o del plato con IA; plan de comidas de 7 días; ajuste semanal de calorías; detección de fatiga y semana de descarga; rutinas propias ilimitadas e importación de rutinas desde PDF con IA; fotos de progreso y medidas; planes de running completos (5 y 10 km); estadísticas mensuales, trimestrales y anuales; Oracle IA (análisis de tu progreso).
+Prueba gratis de 7 días y después se compra el período que quieras (de 1 a 12 meses). En la web es un pago único: nada se renueva ni se debita solo. En la app de Google Play es una suscripción que se cancela cuando quieras. Suma registro de comidas con código de barras, buscador y fotos de la etiqueta o del plato con IA; plan de comidas de 7 días; ajuste semanal de calorías; detección de fatiga y semana de descarga; rutinas propias ilimitadas e importación de rutinas desde PDF con IA; fotos de progreso y medidas; planes de running completos (5 y 10 km); estadísticas mensuales, trimestrales y anuales; Oracle IA (análisis de tu progreso).
 
 ## Modo Coach (para entrenadores)
 
@@ -65,4 +65,4 @@ Mail de clientes: berserkermod3@gmail.com (dudas, pagos y entrenadores que quier
 
 ## In English
 
-BERSERKERMOD is a free gym app (PWA) made in Argentina, in Spanish, English and Portuguese. It builds your routine from your level, schedule and goal, logs your sets with an automatic rest timer and tells you when to add weight. It includes nutrition, cardio and a Coach mode for personal trainers. No account, no ads, data stays on your phone. Premium has a 7-day free trial and is bought per period with no auto-renewal; Coach has a 10-day free trial.
+BERSERKERMOD is a free gym app (PWA) made in Argentina, in Spanish, English and Portuguese. It builds your routine from your level, schedule and goal, logs your sets with an automatic rest timer and tells you when to add weight. It includes nutrition, cardio and a Coach mode for personal trainers. No account, no ads, data stays on your phone. Premium has a 7-day free trial; on the web it is a one-time payment per period with no auto-renewal, and in the Google Play app it is a subscription you can cancel anytime; Coach has a 10-day free trial.

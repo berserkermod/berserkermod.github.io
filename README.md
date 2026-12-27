@@ -1,13 +1,12 @@
-﻿# BERSERKERMOD — production deploy
+﻿# BERSERKERMOD
 
-Deployed via GitHub Pages from this repo.
+El código de la app, la web y el Worker. Se edita acá: GitHub Pages publica la rama `main` tal cual, así que lo que se sube queda en producción.
 
-Files served:
-- `index.html` — landing page
-- `BERSERKERMOD.html` — full app
-- `privacy.html` — política de privacidad (requerida por Play Store)
-- `manifest.json` — PWA manifest
-- `sw.js` — Service Worker
-- `icon-*.png` — íconos PWA
+- `BERSERKERMOD.html`, `app/`, `core/`: la app
+- `sw.js`, `manifest.json`, `icon-*.png`: lo que hace que se instale y abra sin conexión
+- `index.html`: la web. `en/` y `pt/` se generan con `node tools/landing-langs.mjs`
+- `privacy.html`, `terms.html`: privacidad y términos. En inglés y portugués se generan con `node tools/legal-langs.mjs`
+- `worker/`: el servidor (Cloudflare Workers). Se publica aparte: `worker/README-DEPLOY.md`
+- `test/`, `worker/test/`: las pruebas
 
-Do not edit these files directly here — edit them in the parent project and regenerate this deploy folder.
+Si cambia un archivo de la app, hay que subir la versión en `sw.js` y en los `?v=` de `BERSERKERMOD.html`, y correr `node test/release.test.mjs --update`. Antes de subir: `npm test` y `npm run lint`.

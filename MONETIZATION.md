@@ -23,7 +23,7 @@ Dos productos, dos canales (cada uno donde mejor rinde).
 
 - **Producto**: features premium de la app (Oracle IA, plan nutricional, rutinas custom, importar PDF, stats avanzadas, etc.). NO incluye modo Coach.
 - **Canal (IMPLEMENTADO jul 2026)**: Mercado Pago Checkout Pro desde la landing, igual que el Coach. No es suscripción recurrente: son **compras únicas de un período** — el usuario compra 1, 3, 6 o 12 meses y el código vence.
-- **Mecánica**: el webhook genera un código con `duration_days` (31/92/183/366 — con changüí); **el reloj arranca cuando el usuario ACTIVA el código**, no al comprar. Re-activar o cambiar de teléfono no extiende. Vencido, la app degrada sola a Free (misma maquinaria que los trials). Renovación: comprar otro código — la app muestra el vencimiento en Perfil y, en los últimos 7 días, el input para renovar.
+- **Mecánica**: el webhook genera un código con `duration_days` (31/92/183/366 — con changüí); **el reloj arranca cuando el usuario ACTIVA el código**, no al comprar. Re-activar o cambiar de teléfono no extiende. Vencido, la app degrada sola a Free (misma maquinaria que los trials). Renovación: comprar otro código, cuando quiera. Si es del mismo plan, los días que quedaban se suman. La app muestra el vencimiento en Perfil.
 
 ### Escalera vigente (ARS, configurada en `worker/wrangler.toml`)
 
@@ -40,12 +40,12 @@ Base USD 4,99/mes al oficial ~1500 ARS/USD (jul 2026). Ajustar los `PREMIUM_PRIC
 > duración a exactamente **2× cada plan Premium** — la relación de precios es
 > consistente en toda la escalera y el vitalicio barato desapareció.
 
-### Google Play (futuro)
+### Google Play
 
-Cuando se retome Play, la misma escalera se arma como **una suscripción** con planes base (mensual/trimestral/semestral/anual) en Play Console — Google gestiona la recurrencia real. Los códigos por duración de MP siguen conviviendo (venta web) sin conflicto con la política anti-steering (la app no linkea al checkout).
+En la app de Google Play, el Premium se vende como **suscripción**: cuatro productos (`premium_1m`, `premium_3m`, `premium_6m`, `premium_12m`) que se renuevan solos y se cancelan desde la tienda. El Worker verifica cada compra con Google (ver `worker/PLAY-BILLING.md`) y la app la recupera sola en un teléfono nuevo o después de reinstalar. Los códigos por duración de Mercado Pago conviven (venta web) sin conflicto con la política de Google: la app no linkea al checkout.
 
 ## Por qué este split
 
-- Ambos productos van por **Mercado Pago con códigos por duración**: sin recurrencia que operar (no hay débitos automáticos que gestionar, reintentos ni cancelaciones), comisión baja (~6% vs 15-30% de Play), y "sin suscripción automática" es un argumento de venta en Argentina.
-- La renovación es manual: la app avisa el vencimiento (Perfil muestra los días restantes y el input de renovación en los últimos 7 días). Cuando haya volumen, un recordatorio push de vencimiento cierra el loop.
+- En la web, los dos productos van por **Mercado Pago con códigos por duración**: sin recurrencia que operar (no hay débitos automáticos que gestionar, reintentos ni cancelaciones), comisión baja (~6% vs 15-30% de Play), y el pago único es un argumento de venta en Argentina.
+- Ahí la renovación es manual: Perfil muestra los días que quedan y el campo del código está siempre. Cuando haya volumen, un recordatorio push de vencimiento cierra el loop.
 - La app de Android **no** debe tener un botón de compra que abra Mercado Pago (política anti-steering de Google): la venta ocurre en la **web/landing**, y dentro de la app solo se **canjea el código**.

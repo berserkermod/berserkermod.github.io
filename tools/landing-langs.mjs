@@ -21,9 +21,9 @@ const LANGS = {
     pt: { idx: 1, dir: 'pt/', html: 'pt-BR', og: 'pt_BR', ld: 'pt-BR' },
 };
 const OFFER_TEXT = {
-    es: 'Plan Free gratis para siempre, sin tarjeta. Premium: 7 días de prueba gratis y después planes de 1 a 12 meses. Modo Coach para entrenadores: 10 días de prueba gratis. Sin renovación automática.',
-    en: 'Free plan, free forever, no card. Premium: 7-day free trial, then 1 to 12-month plans. Coach mode for personal trainers: 10-day free trial. No automatic renewal.',
-    pt: 'Plano Free grátis para sempre, sem cartão. Premium: 7 dias de teste grátis e depois planos de 1 a 12 meses. Modo Coach para personal trainers: 10 dias de teste grátis. Sem renovação automática.',
+    es: 'Plan Free gratis para siempre, sin tarjeta. Premium: 7 días de prueba gratis y después planes de 1 a 12 meses. Modo Coach para entrenadores: 10 días de prueba gratis. En la web, sin renovación automática.',
+    en: 'Free plan, free forever, no card. Premium: 7-day free trial, then 1 to 12-month plans. Coach mode for personal trainers: 10-day free trial. On the web, no automatic renewal.',
+    pt: 'Plano Free grátis para sempre, sem cartão. Premium: 7 dias de teste grátis e depois planos de 1 a 12 meses. Modo Coach para personal trainers: 10 dias de teste grátis. No site, sem renovação automática.',
 };
 
 const norm = (x) => String(x).replace(/\s+/g, ' ').trim();
