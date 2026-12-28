@@ -2,6 +2,7 @@
 // vuelve solo, las compras de Mercado Pago que esperan hasta activarse, la compra de Google Play que se recupera sola, y que
 // ninguna falla de la conexión o del servidor borre nada. Google Play y los pagos son de mentira; los datos, inventados.
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import { APP, APP_LOCAL, askReset, browser, call, makeCoach, makeEnv, ready, seed, sleep, suite, visible } from './banco.mjs';
 
 const b = await browser();
@@ -14,6 +15,12 @@ const code = async (env, product = 'premium', months = 1, more) => (await call(e
 const rec = (env, c) => JSON.parse(env.BMOD_KV._m.get('code:' + c));
 const patch = (env, c, change) => env.BMOD_KV._m.set('code:' + c, JSON.stringify({ ...rec(env, c), ...change }));
 const revoke = (env, c) => patch(env, c, { revoked: true });
+// Pasó el tiempo: el código terminó hace un rato y el teléfono tiene su licencia de entonces, firmada como la firma el servidor
+const sign = (o) => { const x = Buffer.from(JSON.stringify(o)).toString('base64url'); return x + '.' + crypto.createHmac('sha256', 'local-secret').update(x).digest('base64url'); };
+async function lapse(env, t, c, ago = 3600e3) {
+    const exp = Date.now() - ago; patch(env, c, { expires_at: new Date(exp).toISOString() });
+    await t.eval(`localStorage.setItem('bm-license',${JSON.stringify(sign({ product: rec(env, c).product || 'premium', tier: 'premium', deviceId: await t.eval('getDeviceId()'), code: c, iat: exp - 30 * DAY, exp }))})`);
+}
 
 // ── Lo que hay en el teléfono ──
 // [plan, código, días que quedan]: la que está en uso, las guardadas, el comprobante de Google Play y las compras sin activar
@@ -175,6 +182,21 @@ await Promise.all([
         const r = await t.eval(`await revalidateLicense(true)`); s = await now(t);
         ok('anulado con una prueba de Coach todavía en sus días: vuelve esa, ya revisada, y el Premium sigue guardado', r === 'valid' && s.lic.slice(0, 2).join() === 'coach,prueba' && s.kept.some((x) => x[1] === P) && p.log.filter((l) => l.includes('/license/verify')).length === 2, [r, s, p.log]);
         ok('sus datos, iguales', await t.eval(MINE) === mine);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Un Coach renovado en el otro aparato vuelve solo, también con un Premium guardado detrás', async (ok) => {
+        const { env, p, t } = await phone({}), { t: other } = await phone({ env }), [P, K1, K2, K3] = [await code(env, 'premium', 12), await code(env, 'coach', 1), await code(env, 'coach', 1), await code(env, 'coach', 1)], checks = () => p.log.filter((l) => l.includes('/license/verify')).length;
+        const open = async () => { p.log.length = 0; await t.go(); await t.until(`!document.hidden&&performance.now()>1500`); await t.eval(IDLE); return now(t); };   // cerrar la app y volver a abrirla
+        await t.eval(`await activateCode('${P}')`); await t.eval(`await activateCode('${K1}')`); await other.eval(`await activateCode('${K1}')`); await lapse(env, t, K1);
+        p.net.api = false; let s = await open(); ok('terminó y no hay conexión: sigue con el Premium, y el Coach queda para preguntar', s.lic[1] === P && s.kept.some((x) => x[1] === K1), s);
+        p.net.api = true; s = await open(); ok('no lo renovó: el servidor confirma que terminó y no queda guardado', s.lic.join() === `premium,${P},366` && s.on && !s.kept.length && checks() > 0, [s, p.log]);
+        s = await open(); ok('  y no se vuelve a preguntar por él', checks() === 0 && s.lic[1] === P, p.log);
+        await t.eval(`await activateCode('${K2}')`); await other.eval(`await activateCode('${K2}')`); await other.eval(`await activateCode('${K3}')`); await lapse(env, t, K2); s = await open();
+        ok('lo renovó en el otro: al abrir vuelve el Coach, con la fecha nueva y sus alumnos', s.lic.slice(0, 2).join() === `coach,${K3}` && s.lic[2] > 30 && await t.eval('canUseCoach()') && !s.kept.some((x) => x[1] === K2), s);
+        ok('  y el Premium sigue guardado', s.kept.some((x) => x.join() === `premium,${P},366`), s.kept);
+        // Reloj adelantado: para el teléfono terminó y para el servidor no
+        await t.eval(`{const D=Date.now;window.__D=D;Date.now=()=>D()+90*864e5;applyLicense()}`); await t.eval(`await revalidateLicense()`); ok('con el reloj del teléfono adelantado, no se pierde', await t.eval(`keptLicenses().some(l=>l.p.code==='${K3}')`)); await t.eval(`Date.now=__D;applyLicense()`); ok('  y al corregir la hora, vuelve', (await now(t)).lic[1] === K3, await now(t));
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),
 
