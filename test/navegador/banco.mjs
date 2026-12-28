@@ -265,6 +265,42 @@ export async function makeCoach(b, env, name, students, plan) {
     return { p, t, shares: out.map((r) => ({ id: r.id || r.routine_id, token: r.share_token || r.token || '' })) };
 }
 
+export const LAST = `((state.alumnoSessions||[])[0]||{}).at||''`;   // en el link: cambia cuando el servidor confirma el registro
+// El link de un alumno abierto en su teléfono (en otro que el de la app)
+export async function openLink(b, env, token) {
+    const p = await b.phone({ env }), t = await p.tab(), url = APP + '?r=' + token, open = `state.viewMode==='alumno' && Array.isArray(state.alumnoLocalPlan)`;
+    const reload = async () => { await t.go(url); await t.until(open); };
+    await t.go(url); await t.eval(`localStorage.setItem('bm-lang','es');localStorage.setItem('bm-terms-ok',TERMS_VERSION)`); await reload();
+    const rows = `[...document.querySelectorAll('.fv-modal .fv-card > div > div')].filter(x=>x.querySelector('input'))`;
+    return {
+        p, t, reload, env, token,
+        post: async (body) => { await call(env, 'POST', '/api/shares/' + token + '/sessions', { date: await t.eval('todayStr()'), ...body }); await reload(); },
+        day: async () => ((await call(env, 'GET', '/api/shares/' + token)).body.sessions || [])[0],
+        open: (i = 0) => t.eval(`openAlumnoSessionSheet(state.alumnoLocalPlan[${i}])`),
+        save: async (button = 'Guardar') => { const at = await t.eval(LAST); await t.tap(button); await t.until(`(${LAST})!=='${at}'`); },
+        cards: () => t.eval(`${rows}.map(x=>x.firstChild.textContent+': '+(x.querySelector('button')?[...x.children].filter(l=>l.querySelector('input')).map(l=>[...l.querySelectorAll('input')].map(i=>i.value).join('x')).join(' '):[...x.querySelectorAll('input')].map(i=>i.value).join(','))).join(' | ')`),
+        write: (i, vals) => t.eval(`(()=>{const c=${rows}[${i}],l=c.querySelector('button')?[...c.children].filter(x=>x.querySelector('input')):[c];${JSON.stringify(vals)}.forEach((v,r)=>[...l[r].querySelectorAll('input')].slice(0,v.length).forEach((e,k)=>{e.value=String(v[k]);e.dispatchEvent(new Event('input',{bubbles:true}))}))})()`),
+        addSet: (i) => t.eval(`${rows}[${i}].querySelector('button').click()`)
+    };
+}
+// El alumno con la rutina del coach en su app. say.api puede contestar en lugar del servidor, y bodies es lo que se mandó. restore: como
+// una persona, y hasta que la app volvió a abrir
+export async function makeStudent(b, plan) {
+    const env = makeEnv(), { shares: [s] } = await makeCoach(b, env, 'Ana', ['Prueba'], plan), say = {}, bodies = [], path = '/api/shares/' + s.token, POST = 'POST ' + path + '/sessions';
+    const { p, t } = await ready(b, { env, onApi: (r, u) => { if (r.method + ' ' + u.pathname === POST) bodies.push(r.postData); return say.api && say.api(r, u); } }, 0);
+    await t.eval(`{const s=await apiGetShareByToken('${s.token}');linkCoachRoutine(Object.assign({share_token:'${s.token}'},s.routine),true,s)}`); await t.go();
+    const all = async () => (await call(env, 'GET', path)).body.sessions || [];
+    return {
+        p, t, env, say, bodies, path, token: s.token, id: s.id, all, day: async (n = 0) => { const d = await t.eval(`perfAddDays(todayStr(),-${n})`); return (await all()).find((x) => x.date === d); },
+        post: async (body, n = 0) => call(env, 'POST', path + '/sessions', { date: await t.eval(`perfAddDays(todayStr(),-${n})`), ...body }),
+        train: async (kg = '60') => { await t.eval(`document.querySelectorAll('[id$=modal]').forEach(x=>x.style.display='none');switchTab('routines');[...document.querySelectorAll('#view-routines .rt-set-row')].forEach(r=>[...r.querySelectorAll('input')].forEach((e,k)=>{e.value=['${kg}','8'][k];e.dispatchEvent(new Event('input',{bubbles:true}))}));finishRoutineSession()`); await sleep(150); await t.tap('aparte'); await sleep(50); },
+        // forget: vacía la cola y deja terminar el envío en curso. Con la señal todavía cortada: si vuelve antes, ese envío sale
+        forget: () => t.eval('saveCoachOutbox([]);await flushCoachOutbox()'),
+        copy: () => t.eval('buildBackup()'), flush: () => t.eval('await flushCoachOutbox()'), queue: () => t.eval('coachOutbox().length'), sent: () => p.log.filter((x) => x === POST).length,
+        restore: async (c) => { await t.eval(`window.__old=1;openBackup(${JSON.stringify(c)});[...document.querySelectorAll('.fv-modal button')].find(x=>x.textContent.trim()===t('imp_confirm')).click()`); await t.until(`!window.__old&&document.readyState==='complete'&&!!state.user`); }
+    };
+}
+
 // Los entrenos en curso que hay en IndexedDB (ninguno, en una versión que no lo usa)
 export const KEPT = `await new Promise((ok)=>{const r=indexedDB.open('bm-drafts');r.onupgradeneeded=()=>r.transaction.abort();r.onerror=()=>ok([]);r.onsuccess=()=>{const q=r.result.transaction('drafts').objectStore('drafts').getAll();q.onsuccess=()=>{r.result.close();ok(q.result)}}})`;
 // Los vuelve a poner, como si otra copia de la app los hubiera escrito tarde

@@ -291,7 +291,7 @@ await Promise.all([
         const plan = `state.activeRoutinePlanIdx=1;state.activeRoutineIdx=0;state.routineSession={};switchTab('routines')`, BOTH = `window.__sent=0;flushCoachOutbox().then(()=>{__sent=1})`;
         await a.eval(plan); await a.eval(row(1, 80, 8)); net.on = false; await a.eval('finishRoutineSession()'); await a.until('!_coachTurn||coachOutbox().length===1'); net.on = true;
         await a.eval('await flushCoachOutbox()'); const n0 = posts();   // si salió al volver la señal, esa es la única vez
-        await a.eval(`queueCoachSession('${token}',Object.assign(coachDayPayload(state.customRoutines[0],todayStr()),{note:'x'}))`); await same(a, z);
+        await a.eval(`{const d=coachDayPayload(state.customRoutines[0],todayStr());d.exercises[0].sets[0].kg=82.5;queueCoachSession('${token}',d)}`); await same(a, z);   // con otro peso: si el coach ya lo tiene igual, no sale
         net.hold = true; await a.eval(`${BOTH};0`); await z.eval(`${BOTH};0`);
         await a.until('true'); for (const end = Date.now() + PATIENCE; Date.now() < end && !gates.length;) await sleep(50);
         net.hold = false; gates.splice(0).forEach((f) => f());

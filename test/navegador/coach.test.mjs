@@ -1,6 +1,6 @@
 // Panel del coach sin conexión (auditoría dic 2026, A-15) y el link del alumno cuando hace dos días
 // de la rutina en la misma fecha: el servidor guarda uno por fecha, así que tiene que viajar todo junto.
-import { browser, makeEnv, makeCoach, call, ready, sleep, suite, APP } from './banco.mjs';
+import { browser, makeEnv, makeCoach, makeStudent, openLink, LAST, call, ready, sleep, suite, APP } from './banco.mjs';
 import { readQR, PIXELS } from '../lector-qr.mjs';
 
 const b = await browser();
@@ -9,47 +9,14 @@ const { group, end } = suite('coach y alumno');
 const day = (name, ex) => ({ name, exercises: ex.map((n) => ({ name: n, kind: 'strength', sets: 2, reps: '8', kg: 50 })) });
 const PLAN = [day('Día A', ['Sentadilla', 'Press de banca']), day('Día B', ['Sentadilla', 'Remo con barra'])];
 const VIEW = '#view-routines', EMPTY = 'Aún no creaste rutinas';
-const LAST = `((state.alumnoSessions||[])[0]||{}).at||''`;   // cambia cuando el servidor confirma el registro
 
 // El día con un ejercicio y un cardio repetidos, y el link de un alumno abierto en su teléfono
 const lift = (name, sets, reps, kg = '') => ({ name, kind: 'strength', sets, reps, kg }), tread = (duration_min) => ({ name: 'Cinta', kind: 'cardio', duration_min });
 const TWICE = [{ name: 'Día A', exercises: [tread(5), lift('Press de banca', 2, '5'), lift('Remo con barra', 2, '8'), lift('Press de banca', 2, '12'), tread(5)] }];
 const press = (l) => ({ name: 'Press de banca', sets: l.map(([kg, reps]) => ({ kg, reps })) }), row = { name: 'Remo con barra', sets: [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }] }, run = (min) => ({ name: 'Cinta', kind: 'cardio', min });
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), show = (l) => (l || []).map((e) => e.name + ' ' + (e.sets ? e.sets.map((s) => s.kg + 'x' + s.reps).join(' ') : e.min)).join(' | ');
-async function link(plan) {
-    const env = makeEnv(), { shares: [s] } = await makeCoach(b, env, 'Ana', ['Prueba'], plan), url = APP + '?r=' + s.token;
-    const p = await b.phone({ env }), t = await p.tab(), ready = `state.viewMode==='alumno' && Array.isArray(state.alumnoLocalPlan)`;
-    const reload = async () => { await t.go(url); await t.until(ready); };
-    await t.go(url); await t.eval(`localStorage.setItem('bm-lang','es');localStorage.setItem('bm-terms-ok',TERMS_VERSION)`); await reload();
-    const rows = `[...document.querySelectorAll('.fv-modal .fv-card > div > div')].filter(x=>x.querySelector('input'))`;
-    return {
-        t, reload, env, token: s.token,
-        post: async (body) => { await call(env, 'POST', '/api/shares/' + s.token + '/sessions', { date: await t.eval('todayStr()'), ...body }); await reload(); },
-        day: async () => ((await call(env, 'GET', '/api/shares/' + s.token)).body.sessions || [])[0],
-        open: () => t.eval(`openAlumnoSessionSheet(state.alumnoLocalPlan[0])`),
-        save: async () => { const at = await t.eval(LAST); await t.tap('Guardar'); await t.until(`(${LAST})!=='${at}'`); },
-        cards: () => t.eval(`${rows}.map(x=>x.firstChild.textContent+': '+(x.querySelector('button')?[...x.children].filter(l=>l.querySelector('input')).map(l=>[...l.querySelectorAll('input')].map(i=>i.value).join('x')).join(' '):[...x.querySelectorAll('input')].map(i=>i.value).join(','))).join(' | ')`),
-        write: (i, vals) => t.eval(`(()=>{const c=${rows}[${i}],l=c.querySelector('button')?[...c.children].filter(x=>x.querySelector('input')):[c];${JSON.stringify(vals)}.forEach((v,r)=>[...l[r].querySelectorAll('input')].slice(0,v.length).forEach((e,k)=>{e.value=String(v[k]);e.dispatchEvent(new Event('input',{bubbles:true}))}))})()`),
-        addSet: (i) => t.eval(`${rows}[${i}].querySelector('button').click()`)
-    };
-}
-
-// El alumno con la rutina del coach en su app. say.api puede contestar en lugar del servidor. restore: como una persona, y
-// hasta que la app volvió a abrir
-async function student(plan) {
-    const env = makeEnv(), { shares: [s] } = await makeCoach(b, env, 'Ana', ['Prueba'], plan), say = {}, { p, t } = await ready(b, { env, onApi: (r, u) => say.api && say.api(r, u) }, 0), path = '/api/shares/' + s.token, POST = 'POST ' + path + '/sessions';
-    await t.eval(`{const s=await apiGetShareByToken('${s.token}');linkCoachRoutine(Object.assign({share_token:'${s.token}'},s.routine),true,s)}`); await t.go();
-    const all = async () => (await call(env, 'GET', path)).body.sessions || [];
-    return {
-        p, t, env, say, path, token: s.token, id: s.id, all, day: async (n = 0) => { const d = await t.eval(`perfAddDays(todayStr(),-${n})`); return (await all()).find((x) => x.date === d); },
-        post: async (body, n = 0) => call(env, 'POST', path + '/sessions', { date: await t.eval(`perfAddDays(todayStr(),-${n})`), ...body }),
-        train: async (kg = '60') => { await t.eval(`document.querySelectorAll('[id$=modal]').forEach(x=>x.style.display='none');switchTab('routines');[...document.querySelectorAll('#view-routines .rt-set-row')].forEach(r=>[...r.querySelectorAll('input')].forEach((e,k)=>{e.value=['${kg}','8'][k];e.dispatchEvent(new Event('input',{bubbles:true}))}));finishRoutineSession()`); await sleep(150); await t.tap('aparte'); await sleep(50); },
-        // forget: vacía la cola y deja terminar el envío en curso. Con la señal todavía cortada: si vuelve antes, ese envío sale
-        forget: () => t.eval('saveCoachOutbox([]);await flushCoachOutbox()'),
-        copy: () => t.eval('buildBackup()'), flush: () => t.eval('await flushCoachOutbox()'), queue: () => t.eval('coachOutbox().length'), sent: () => p.log.filter((x) => x === POST).length,
-        restore: async (c) => { await t.eval(`window.__old=1;openBackup(${JSON.stringify(c)});[...document.querySelectorAll('.fv-modal button')].find(x=>x.textContent.trim()===t('imp_confirm')).click()`); await t.until(`!window.__old&&document.readyState==='complete'&&!!state.user`); }
-    };
-}
+const student = (plan) => makeStudent(b, plan);
+async function link(plan) { const env = makeEnv(), { shares: [s] } = await makeCoach(b, env, 'Ana', ['Prueba'], plan); return openLink(b, env, s.token); }
 
 await Promise.all([
     group('El link del alumno se vuelve a abrir en el mismo idioma', async (ok) => {
@@ -268,10 +235,10 @@ await Promise.all([
         ok('al restaurar la copia de la primera, el coach sigue con las dos', same(await l.day(), full), show((await l.day()).exercises));
         ok('no se le manda nada, y no queda pendiente', l.sent() === 0 && await l.queue() === 0, [l.p.log, await l.queue()]);
         ok('en el teléfono queda lo de la copia', await l.t.eval('state.sessions.length') === 1);
-        // Desde ahí, lo que entrena se manda como siempre: sin preguntar antes
+        // Desde ahí, lo que entrena se manda como siempre
         const tomorrow = `{const d=Date.now()+864e5,D=Date;Date=class extends D{constructor(...a){super(...(a.length?a:[d]))}static now(){return d}}}`;
         await l.t.eval(tomorrow); l.p.log.length = 0; await l.train(); await l.t.until('!coachOutbox().length');
-        ok('el entreno siguiente sale de una', l.sent() === 1 && l.p.log[0].startsWith('POST '), l.p.log);
+        ok('el entreno siguiente: mira una vez qué tiene el coach, y sale', l.sent() === 1 && l.p.log.slice(0, 2).join() === `GET ${l.path},POST ${l.path}/sessions`, l.p.log);
         ok('sin errores en la página', l.t.errors.length === 0, l.t.errors);
     }),
 
@@ -309,7 +276,7 @@ await Promise.all([
         await l.post({ day_name: 'Día A + Otro', exercises: [{ name: 'Sentadilla', sets: [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }] }, press([[60, 8], [60, 8]]), { name: 'Fondos', sets: [{ kg: 0, reps: 12 }] }] });
         l.say.api = gone(500); await l.restore(today); l.p.log.length = 0; await l.train('62.5'); await l.flush(); ok('otro entreno del mismo día espera con él', await l.queue() === 1 && l.sent() === 0, [await l.queue(), l.p.log.slice(-4)]);
         await l.t.eval('window.__said=0;{const f=flash;flash=(m,c)=>{if(m===t("coach_sent"))__said++;return f(m,c)}}'); l.say.api = null; await l.flush(); const d = await l.day();
-        ok('y al poder mirar le llega sumado', await l.queue() === 0 && show(d.exercises) === 'Sentadilla 60x8 60x8 | Press de banca 60x8 60x8 | Fondos 0x12 | Sentadilla 62.5x8 62.5x8 | Remo con barra 62.5x8 62.5x8', show(d.exercises));
+        ok('y al poder mirar le llega sumado', await l.queue() === 0 && show(d.exercises) === 'Sentadilla 60x8 60x8 62.5x8 62.5x8 | Press de banca 60x8 60x8 | Fondos 0x12 | Remo con barra 62.5x8 62.5x8', show(d.exercises));
         // El coach lo dio de baja: se va de la cola a los 14 días, como siempre
         l.say.api = (r, u) => u.pathname.startsWith(l.path) ? { status: 404, body: {} } : null; await l.restore(old); await l.flush(); ok('si lo dio de baja, no espera para siempre', await l.queue() === 0, await l.queue());
         ok('sin errores en la página', l.t.errors.length === 0, l.t.errors);

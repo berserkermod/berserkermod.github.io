@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-87', pt: 'app/i18n-pt.js?v=2-87', health: 'app/health.js?v=2-87', qr: 'app/qr.js?v=2-87' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-88', pt: 'app/i18n-pt.js?v=2-88', health: 'app/health.js?v=2-88', qr: 'app/qr.js?v=2-88' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-87" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-87" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-88" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-88" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2671,8 +2671,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-87"></script>
-    <script src="core/i18n-data.js?v=2-87"></script>
+    <script src="core/calc.js?v=2-88"></script>
+    <script src="core/i18n-data.js?v=2-88"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -4517,10 +4517,11 @@
                 const known = (key, id) => cutOut(key, id) || state[STORE[key][0]].some(x => x && x.id === id);
                 const put = (key, x) => { const l = state[STORE[key][0]], i = l.findIndex(y => y.id === x.id); if (i < 0) l.splice(l.filter(y => y.id > x.id).length, 0, x); else l[i] = x; };
                 if (r.s && r.unit !== state.unit) convertSessionsUnit([r.s], r.unit, state.unit);
-                const s = lost && r.s && !known('bm-sessions', r.own) ? r.s : null, cardio = lost ? r.cardio.filter(c => !known('bm-cardio', c.id)) : [];
+                const s = lost && r.s && !known('bm-sessions', r.own) ? r.s : null, cardio = lost ? r.cardio.filter(c => !known('bm-cardio', c.id)) : [], back = !!(s || cardio.length);
+                const c = (state.customRoutines || []).find(x => isCoachRef(x, r.coach)), before = back && c ? coachDayPayload(c, r.date) : undefined;
                 if (s) put('bm-sessions', s);
                 cardio.forEach(c => put('bm-cardio', c));
-                if (s || cardio.length) {
+                if (back) {
                     if (!trySave('bm-sessions', 'bm-cardio')) { ['bm-sessions', 'bm-cardio'].forEach(key => { state[STORE[key][0]] = readStore(key); }); return; }   // sin lugar: se prueba la próxima vez
                     if (s) commaMark(r.own);
                     if (today) pushTrainedToday();
@@ -4538,8 +4539,10 @@
                         state.routineDayPicked = false; selectCoachPreferred();
                     }
                 } else if (Date.now() - r.done > 864e5 && (!r.s || known('bm-sessions', r.at)) && r.cardio.every(c => known('bm-cardio', c.id))) { keep(r.id, null); return; }
-                const c = (r.s || r.cardio.length) && (state.customRoutines || []).find(x => isCoachRef(x, r.coach));
-                if (c && !coachOutbox().some(x => x && x.payload && x.token === c.coach.token && x.payload.date === r.date) && coachDayPayload(c, r.date).exercises.length) send[c.coach.token + r.date] = () => sendRoutineToCoach(c, r.date);
+                // Si volvió recién ahora, lo que hay en la cola de ese día es de antes: va igual
+                if (!c || !(r.s || r.cardio.length) || (!back && coachOutbox().some(x => x && x.payload && x.token === c.coach.token && x.payload.date === r.date)) || !coachDayPayload(c, r.date).exercises.length) return;
+                const key = c.coach.token + r.date;
+                if (!send[key]) send[key] = () => sendRoutineToCoach(c, r.date, before);
             });
             Object.values(send).forEach(go => go());
         }
@@ -5335,7 +5338,7 @@
             // device-bound / not portable across installs
             'bm-license', 'bm-license-checked', 'bm-device-id', 'bm-api-base', 'bm-twa', 'bm-tester-code',
             'bm-push-on', 'bm-push-synced', 'bm-push-tz', 'bm-push-trained', 'bm-coach-ep', 'bm-restore-license', 'bm-tip-me', 'bm-tip-rest',
-            'bm-mp-buy', 'bm-mp-done', 'bm-sync'
+            'bm-mp-buy', 'bm-mp-done', 'bm-sync', 'bm-coach-was'
         ];
         // El token de licencia queda fuera (está atado a este dispositivo), pero la
         // copia lleva el CÓDIGO de un Premium/Coach pago: al restaurar en otro
@@ -5493,10 +5496,12 @@
             if (!put['bm-coma']) put['bm-coma'] = '{"dot":true}';   // copia de antes de la 2-64: se vuelven a mirar los pesos
             if (playSub) put['bm-play-sub'] = playSub;               // la suscripción de Play es de este teléfono: borrarla cortaría la renovación
             if (p.licenseCode) put['bm-restore-license'] = p.licenseCode;
-            // Lo que faltaba mandarle al coach pudo haberle llegado después de esa copia, y más completo: antes de mandarlo se mira
+            // Lo que faltaba mandarle al coach pudo haberle llegado después de esa copia, y más completo: va aparte (old), sin cómo
+            // estaba antes, que es de otro momento
             const q = parsed(put['bm-coach-outbox']);
-            if (Array.isArray(q)) put['bm-coach-outbox'] = JSON.stringify(q.map(x => Object.assign({}, x, { old: true })));
-            const no = await replaceAll(put, BACKUP_EXCLUDE.filter(k => !LIVE[k] && k !== 'bm-oracle-cache'));   // lo que estaba en curso y el análisis del Oracle son de los datos de antes
+            if (Array.isArray(q)) put['bm-coach-outbox'] = JSON.stringify(q.map(x => x && x.payload ? { token: x.token, payload: x.payload, old: true } : x));
+            // Lo que estaba en curso, el análisis del Oracle y los días que se vaciaron son de los datos de antes
+            const no = await replaceAll(put, BACKUP_EXCLUDE.filter(k => !LIVE[k] && !['bm-oracle-cache', 'bm-coach-was'].includes(k)));
             if (no) return t('imp_' + no);
             location.reload();
             return '';
@@ -9286,7 +9291,7 @@
             const rs = state.routineSession;
             if (!rs.date || !pullAll()) return;   // va también lo que se anotó en otra copia
             if (state.routineSession !== rs) { renderRoutines(); return; }   // ya se terminó ahí
-            const coachR = sessionCoach(rs), { sess, cardio: cardioDone } = routineToSession(rs);
+            const coachR = sessionCoach(rs), was = coachR && coachDayPayload(coachR, rs.date), { sess, cardio: cardioDone } = routineToSession(rs);
             const half = Object.values(rs.exercises).flat().filter(s => (s.kg === '') !== (s.reps === '')).length;
             if (!sess && !cardioDone.length) {
                 flash(half ? needValues() : t('routines_no_series'), 'var(--orange)');
@@ -9301,7 +9306,7 @@
                 // Día de solo cardio: no se guarda una sesión de pesas vacía, pero al coach le llega igual
                 state.cardioSessions.unshift(...latest);
                 if (!saveCardio()) { keepLive(rs); return; }
-                sendRoutineToCoach(coachR, rs.date);
+                sendRoutineToCoach(coachR, rs.date, was);
                 close();
                 if (cardioDone.some(c => c.date === todayStr())) pushTrainedToday();
                 flash(t('rt_cardio_saved').replace('{n}', cardioDone.length));
@@ -9315,20 +9320,20 @@
                 coachAsk('');
                 flash(merged ? t('session_merged') : t('routines_saved_ok'));
                 openShareModal(saved);
-                sendRoutineToCoach(coachR, saved.date);
-            }, () => { close(); if (canSendToCoach(coachR)) { coachAsk(sess.date); queueCoachSession(coachR.coach.token, coachDayPayload(coachR, sess.date)); } }, latest);
+                sendRoutineToCoach(coachR, saved.date, was);
+            }, () => { close(); if (canSendToCoach(coachR)) { coachAsk(sess.date); queueCoachSession(coachR.coach.token, coachDayPayload(coachR, sess.date), was); } }, latest);
             if (!ok) keepLive(rs);
         }
 
         // Manda al coach lo que hizo el alumno con la rutina que le armó (o lo deja en cola hasta que
         // acepte los términos). El Worker guarda una sesión por fecha y pisa la anterior: por eso va
-        // siempre el día completo, con todo lo que entrenó ese día con la rutina de ese coach.
+        // siempre el día completo, con todo lo que entrenó ese día con la rutina de ese coach. was: cómo estaba antes.
         function canSendToCoach(coachR) { return !!(coachR && coachR.coach && !coachR.coach.gone && !coachR.coach.closed && !noBackendInProd()); }
-        function sendRoutineToCoach(coachR, date) {
+        function sendRoutineToCoach(coachR, date, was) {
             if (!canSendToCoach(coachR)) return;
             const payload = coachDayPayload(coachR, date);
-            if (termsAccepted()) sendCoachSession(coachR.coach.token, payload).then(ok => { if (ok) setTimeout(() => flash(t('coach_sent')), 2200); });
-            else queueCoachSession(coachR.coach.token, payload);   // hasta que acepte los términos
+            if (termsAccepted()) sendCoachSession(coachR.coach.token, payload, was).then(ok => { if (ok) setTimeout(() => flash(t('coach_sent')), 2200); });
+            else queueCoachSession(coachR.coach.token, payload, was);   // hasta que acepte los términos
         }
 
         // ─────────────────────────────────────────
@@ -15559,7 +15564,8 @@
                 ['bm-alumno-name-', 'bm-coach-push-', 'bm-vid-seen-'].forEach(p => localStorage.removeItem(p + oldT));
                 if (localStorage.getItem('bm-plan-pref') === 'coach:' + oldT) localStorage.setItem('bm-plan-pref', 'coach:' + newT);
             } catch { }
-            saveCoachOutbox(coachOutbox().map(x => x && x.token === oldT ? Object.assign({}, x, { token: newT }) : x));
+            const box = coachBox(), move = (x) => x && x.token === oldT ? Object.assign({}, x, { token: newT }) : x;
+            saveCoachBox({ out: box.out.map(move), gone: box.gone.map(move) });
         }
         // Pegar el link nuevo en la misma rutina: no se toca el plan ni un entrenamiento en curso
         // (la sincronización baja después lo último del coach, con sus reglas de siempre).
@@ -15597,17 +15603,24 @@
             state.routineDayPicked = true;
             return true;
         }
-        // Sesiones para el coach que no salieron (sin red): se reintentan después
-        let _coachMem = null;   // con el almacenamiento lleno, la cola sigue en memoria
+        // Lo que falta mandarle al coach (out: lo que no salió por falta de red se reintenta después) y, aparte, cómo tiene los días
+        // que acá quedaron sin nada (gone). Qué lleva cada uno y cómo cambian: boxChange y lo que sigue, en core/calc.js
+        let _coachMem = null, _goneMem = null;   // con el almacenamiento lleno, siguen en memoria
         function coachOutbox() { if (_coachMem) return _coachMem; try { return JSON.parse(localStorage.getItem('bm-coach-outbox') || '[]'); } catch { return []; } }
-        function saveCoachOutbox(q) { q = q.slice(-20); try { localStorage.setItem('bm-coach-outbox', JSON.stringify(q)); _coachMem = null; } catch { _coachMem = q; } }
-        // Una por link y fecha: la más nueva reemplaza a la que esperaba. old: vino en una copia restaurada, y todavía no se miró
-        // qué tiene el coach de ese día (coachUnion)
-        function queueCoachSession(token, payload) {
-            const q = coachOutbox(), same = (x) => !!(x && x.payload) && x.token === token && x.payload.date === payload.date;
-            saveCoachOutbox(q.filter(x => !same(x)).concat({ token, payload, old: q.some(x => same(x) && x.old) || undefined }));
+        function coachBox() { const gone = _goneMem || parsed(read('bm-coach-was')); return { out: coachOutbox(), gone: Array.isArray(gone) ? gone : [] }; }
+        function saveCoachBox(box) {
+            const q = box.out.slice(-20), out = ['bm-coach-outbox', JSON.stringify(q)], was = 'bm-coach-was';
+            const both = writeAll([out, [was, box.gone.length ? JSON.stringify(box.gone) : null]]);
+            _goneMem = both ? null : box.gone;
+            _coachMem = both || writeAll([[was, null], out]) ? null : q;   // sin lugar para los dos, primero los envíos
         }
-        // Saca de la cola solo lo que se mandó (mientras tanto pudo entrar algo nuevo)
+        function saveCoachOutbox(q) { saveCoachBox({ out: q, gone: coachBox().gone }); }
+        // Uno por link y fecha: el más nuevo reemplaza al que esperaba. before: cómo estaba el día antes del cambio
+        function queueCoachSession(token, payload, before) {
+            _coachSent.delete(JSON.stringify({ token, payload }));
+            saveCoachBox(boxChange(coachBox(), token, before, payload, Date.now()));
+        }
+        // Saca de la cola uno que no se va a mandar (mientras tanto pudo entrar algo nuevo)
         function unqueueCoachSession(token, payload) {
             const sent = JSON.stringify(payload);
             saveCoachOutbox(coachOutbox().filter(x => !(x && x.token === token && JSON.stringify(x.payload) === sent)));
@@ -15632,8 +15645,8 @@
             return (await navigator.locks.query()).held.map(l => l.name).filter(n => n.startsWith('bm-ask:')).map(n => n.slice(7));
         }
         const _coachSent = new Set();   // lo que ya llegó, para avisar solo si se envió
-        async function sendCoachSession(token, payload) {
-            queueCoachSession(token, payload);   // si la app se cierra antes de que salga, se reintenta al abrirla
+        async function sendCoachSession(token, payload, before) {
+            queueCoachSession(token, payload, before);   // si la app se cierra antes de que salga, se reintenta al abrirla
             await flushCoachOutbox();
             return _coachSent.has(JSON.stringify({ token, payload }));
         }
@@ -15648,36 +15661,48 @@
                 return sendCoachOutbox();
             }).catch(() => { });
         }
-        // Lo que hay que mandar de un envío viejo (old): lo que el coach ya tiene de ese día y lo que le falte. Nada, si lo tiene
-        // todo. Si no se puede saber, da error: no se manda y sigue en la cola.
-        async function coachUnion(token, mine, signal) {
-            const resp = await fetch(getApiBase() + '/api/shares/' + token, { cache: 'no-store', signal });
-            if (resp.status === 404) return mine;   // el coach lo dio de baja: lo contesta el envío
-            const j = resp.ok ? await resp.json() : {}, has = j.sessions || [], his = has.find(s => s.date === mine.date);
-            if (j.closed) return mine;   // el acceso terminó: también
-            if (!j.routine || (!his && has.length >= 30 && mine.date < has[has.length - 1].date)) throw new Error('coach');   // el servidor muestra las últimas 30
-            if (!his) return mine;
-            const all = mine.exercises || [], same = hasDayName(his.day_name, mine.day_name);
-            const more = logMissing(his.exercises, coachSets(logLimit(all)).concat(all.filter(e => e.kind === 'cardio')), same);
-            return more.length ? Object.assign({}, mine, his, { day_name: same ? his.day_name : joinDayNames([his.day_name, mine.day_name]), exercises: (his.exercises || []).concat(more) }) : null;
+        // Los últimos 30 entrenos que tiene el coach, del más nuevo al más viejo. Si no se puede saber da error, como apiPostShare
+        async function apiShareSessions(token, signal) {
+            let resp, j = null;
+            try { resp = await fetch(getApiBase() + '/api/shares/' + token, { cache: 'no-store', signal }); } catch { throw new Error(t('api_offline')); }
+            try { j = await resp.json(); } catch { }
+            if (resp.ok && j && j.routine && !j.closed) return j.sessions || [];
+            const e = new Error(t(j && j.closed ? 'hg_closed_err' : 'api_log_fail'));
+            e.status = resp.status;
+            if (j && j.closed) e.closed = true;
+            throw e;
         }
+        // Los nombres de día que puede tener una sesión de ese link: los de la rutina y, si el coach los cambió, los del historial
+        function coachDayNames(token, date) {
+            const r = (state.customRoutines || []).find(x => x && x.coach && x.coach.token === token), on = (list, f) => (list || []).filter(x => x && x.date === date).map(x => x[f]);
+            return ((r && r.plan) || []).map(d => d && d.name).concat(on(state.sessions, 'day'), on(state.cardioSessions, 'routineDay'));
+        }
+        // Antes de mandar cada uno se mira qué tiene el coach: el mismo día se puede cargar también desde el link
         async function sendCoachOutbox() {
             const asked = await askedDates();
             const q = coachOutbox().filter(it => it && it.payload && !asked.includes(it.payload.date)); if (!q.length || noBackendInProd() || !termsAccepted()) return;
             const cutoff = perfAddDays(todayStr(), -14);
             for (const it of q) {
-                const raw = JSON.stringify(it);
-                if (it.payload.date === _coachAsking || !coachOutbox().some(x => JSON.stringify(x) === raw)) continue;   // falta que elija, ya se mandó o la reemplazó una más nueva
+                const raw = JSON.stringify(it), waits = () => it.payload.date !== _coachAsking && coachOutbox().some(x => JSON.stringify(x) === raw);
+                if (!waits()) continue;   // falta que elija, ya se mandó o lo reemplazó uno más nuevo
                 const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);   // uno colgado no traba a los demás: queda en cola
-                const out = () => { unqueueCoachSession(it.token, it.payload); coachGot(it.token, it.payload); };
+                const drop = () => { unqueueCoachSession(it.token, it.payload); coachGot(it.token, it.payload); };
                 try {
-                    const p = it.old ? await coachUnion(it.token, it.payload, ctl.signal) : it.payload;
-                    // El servidor corta cada ejercicio en 12 series: las que siguen van en otra entrada
-                    if (p) await apiPostShareSession(it.token, Object.assign({}, p, { exercises: logLimit(p.exercises) }), ctl.signal);
-                    _coachSent.add(JSON.stringify({ token: it.token, payload: it.payload })); out();
+                    const next = boxNext(it, await apiShareSessions(it.token, ctl.signal), coachDayNames(it.token, it.payload.date));
+                    if (next.wait || !waits()) continue;   // de una copia y no se puede saber, o cambió mientras se miraba: ese sale en la vuelta que sigue
+                    if (next.none) { drop(); continue; }
+                    if (next.send) {
+                        saveCoachBox(boxTry(coachBox(), it, next.was));
+                        // El servidor corta cada ejercicio en 12 series: las que siguen van en otra entrada
+                        await apiPostShareSession(it.token, Object.assign({}, next.send, { exercises: logLimit(next.send.exercises) }), ctl.signal);
+                    }
+                    _coachSent.add(JSON.stringify({ token: it.token, payload: it.payload }));
+                    saveCoachBox(boxSent(coachBox(), it)); coachGot(it.token, it.payload);
                 } catch (e) {
-                    // El acceso terminó, o tiene más de 14 días y no pudo salir. Uno de una copia espera, salvo que el servidor lo rechace
-                    if (e.closed || (it.payload.date < cutoff && (!it.old || e.status === 404 || e.status === 400))) out();
+                    // El acceso terminó, o hace más de 14 días que no puede salir (at: cuándo entró; uno de una versión anterior no lo
+                    // dice, y se cuenta desde el entreno). Uno de una copia espera, salvo que el servidor lo rechace
+                    const late = it.at ? Date.now() - it.at > 14 * 864e5 : it.payload.date < cutoff;
+                    if (e.closed || (late && (!it.old || e.status === 404 || e.status === 400))) drop();
                 } finally { clearTimeout(timer); }
             }
         }
@@ -15719,13 +15744,8 @@
         // el coach en esa fecha es exactamente lo que había en el teléfono: así se sabe que todo lo de ese
         // día es suyo. Va lo mismo que ya tiene (esfuerzo, nota y cardio incluidos) con los kilos corregidos.
         // Si no se puede saber, no se manda nada y se le avisa al alumno que se lo cuente.
-        // coachSets: las series de fuerza como las guarda el servidor (cleanSessionExercises), para comparar.
-        function coachSets(exercises) {
-            const n = (v, max) => { v = Number(v) || 0; return v >= 0 && v <= max ? Math.round(v * 10) / 10 : 0; };
-            return (exercises || []).slice(0, 20).filter(e => e && e.kind !== 'cardio').map(e => ({
-                name: String(e.name || '').trim().slice(0, 60), sets: (e.sets || []).slice(0, 12).map(s => ({ kg: n(s.kg, 1000), reps: n(s.reps, 200) })).filter(s => s.reps > 0)
-            })).filter(e => e.name && e.sets.length);
-        }
+        // coachSets: las series de fuerza como las guarda el servidor, para comparar.
+        function coachSets(exercises) { return logClean(exercises).filter(e => e.kind !== 'cardio'); }
         // cut: como llegaba hasta la 2-65, sin las series que pasan de 12
         function coachDaySets(r, list, unit, cut) {
             const own = list.filter(s => isCoachRef(r, s.coachRef)), l = own.length ? own : (list.some(s => s.coachRef) ? [] : list);
@@ -15768,7 +15788,7 @@
                         const payload = { date: d, day_name: rec.day_name || '', exercises: now.concat((rec.exercises || []).filter(e => e && e.kind === 'cardio')) };
                         if (rec.rpe) payload.rpe = rec.rpe;
                         if (rec.note) payload.note = rec.note;
-                        if (await sendCoachSession(r.coach.token, payload)) sent++; else wait.add(d);
+                        if (await sendCoachSession(r.coach.token, payload, rec)) sent++; else wait.add(d);
                     } else if (kgs(theirs).some(k => kgs(was).includes(k) && !kgs(now).includes(k))) late();
                 }
             }
@@ -17767,8 +17787,9 @@
         }
         function xferSnapshot() {
             const b = buildBackup();
-            // Es el mismo teléfono: también pasan la licencia y su identificador (el Premium sigue igual), y una compra sin activar
-            ['bm-license', 'bm-license-checked', LIC_KEPT, 'bm-device-id', 'bm-tester-code', 'bm-mp-buy', 'bm-mp-done'].forEach(k => { try { const val = localStorage.getItem(k); if (val) b.data[k] = val; } catch { } });
+            // Es el mismo teléfono: también pasan la licencia y su identificador (el Premium sigue igual), una compra sin activar y
+            // cómo tiene el coach los días que se vaciaron
+            ['bm-license', 'bm-license-checked', LIC_KEPT, 'bm-device-id', 'bm-tester-code', 'bm-mp-buy', 'bm-mp-done', 'bm-coach-was'].forEach(k => { try { const val = localStorage.getItem(k); if (val) b.data[k] = val; } catch { } });
             Object.keys(b.data).forEach(k => { if (k.startsWith('bm-coach-push-') || k.startsWith('bm-xfer')) delete b.data[k]; });
             return b;
         }
