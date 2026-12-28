@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-94', pt: 'app/i18n-pt.js?v=2-94', health: 'app/health.js?v=2-94', qr: 'app/qr.js?v=2-94' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-95', pt: 'app/i18n-pt.js?v=2-95', health: 'app/health.js?v=2-95', qr: 'app/qr.js?v=2-95' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-94" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-94" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-95" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-95" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2671,8 +2671,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-94"></script>
-    <script src="core/i18n-data.js?v=2-94"></script>
+    <script src="core/calc.js?v=2-95"></script>
+    <script src="core/i18n-data.js?v=2-95"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -5296,14 +5296,15 @@
             const info = licenseInfo();
             if (info && !info.trial) { drop(); return; } // este dispositivo ya tiene su Premium: no se toca
             if (noBackendInProd()) return;
-            const r = await activateCode(code);
+            const r = await activateCode(code), inLink = state.viewMode === 'alumno';   // en el link de un alumno la pantalla es su rutina
             if (r.ok) {
                 drop();
                 flash('👑 ' + t('imp_lic_ok'));
-                try { switchTab(state.tab || 'home'); } catch { }
+                try { if (!inLink) switchTab(state.tab || 'home'); } catch { }
                 return;
             }
-            if (r.again || r.kept) return;   // se prueba al volver a abrir (con una prueba de Coach en curso, cuando termine)
+            // Se prueba al volver a abrir (con una prueba de Coach en curso, cuando termine). El rechazo se cuenta en la app: el link no tiene Perfil
+            if (r.again || r.kept || inLink) return;
             drop();
             showLicenseRestoreFail(code, r.error);
         }
@@ -5921,7 +5922,7 @@
             if (later) editBuy(b, { shown: true, kept: !!r.kept, nonce: r.kept && !b.kept ? 'kept:' + b.nonce : b.nonce });
             else savePendingBuys(pendingBuys().filter(x => x.nonce !== b.nonce));
             if (say) showBoughtSheet(b.code, r, later);
-            if (r.ok && r.product === 'coach') switchTab(state.tab); else if (r.ok) showPlan();
+            if (r.ok && r.product === 'coach' && state.viewMode !== 'alumno') switchTab(state.tab); else if (r.ok) showPlan();
         }
         // El código de una compra, si el pago ya se acreditó
         async function askBuy(b) {
@@ -8294,6 +8295,7 @@
 
         // HOME
         function renderHome() {
+            if (state.viewMode === 'alumno') return;   // en el link, ese lugar es de la rutina del alumno
             const v = $('view-home'); v.innerHTML = '';
             const u = state.user; if (!u) return;
             if (!_avatar) $('app-avatar').textContent = getInitials(u.name);

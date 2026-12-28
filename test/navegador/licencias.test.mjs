@@ -462,6 +462,27 @@ await Promise.all([
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),
 
+    group('En el link del alumno: lo que se activa solo no toca la rutina', async (ok) => {
+        const env = makeEnv(), lift = (name) => ({ name, kind: 'strength', sets: 2, reps: '8', kg: 50 }), { shares: [s] } = await makeCoach(b, env, 'Ana', ['Prueba'], [{ name: 'Día A', exercises: [lift('Sentadilla'), lift('Press de banca')] }]);
+        // Abre el link con eso pendiente. La respuesta del servidor llega cuando la persona ya está cambiando las repeticiones
+        const inLink = async (pending) => {
+            let free, hold; const { p, t } = await ready(b, { env, onApi: async (r, u) => { if (u.pathname.startsWith('/api/license/')) await hold; } }, 1); await t.eval(pending); hold = new Promise((r) => { free = r; });
+            await t.go(APP + '?r=' + s.token); await t.until(`!!document.getElementById('al-app-go')`); await asked(p, '/api/license/');
+            await t.eval(`document.querySelector('.al-adjust-btn').click();window.__field=document.querySelectorAll('.al-editing .alumno-ex-input')[1];__field.focus();__field.value='12';window.__all=[...$('view-home').querySelectorAll('*')]`); free();
+            return { p, t };
+        };
+        const same = (t) => t.eval(`(()=>{const now=[...$('view-home').querySelectorAll('*')];return __all.length>30&&now.length===__all.length&&now.every((x,i)=>x===__all[i])&&document.activeElement===__field&&__field.value==='12'})()`), what = (t) => t.text('#view-home').then((x) => x.slice(0, 80));
+        const P = await code(env), one = await inLink(`localStorage.setItem('bm-restore-license','${P}')`); await one.t.until(`!!licenseInfo()&&!read('bm-restore-license')`); await one.t.eval(IDLE);
+        ok('el Premium de una copia se reactiva, y la rutina sigue con lo que estaba escribiendo', await same(one.t), await what(one.t));
+        await one.t.eval('renderHome()'); ok('Inicio no se dibuja ahí, lo pida quien lo pida', await same(one.t), await what(one.t));
+        const x = await paid(env, 1, 'coach'), two = await inLink(start(x)); await two.t.until(`!!licenseInfo()&&!_buyChecking`); await two.t.eval(IDLE);
+        ok('una compra de Coach pendiente se activa, y la rutina también sigue', await same(two.t), await what(two.t)); await shut(two.t); await two.t.go(); ok('al abrir la app está el Coach', await two.t.eval(`canUseCoach()&&$('view-home').textContent.length>50`));
+        const three = await inLink(`localStorage.setItem('bm-restore-license','BMOD-AAAA-AAAA')`), fail = `[...document.querySelectorAll('button')].find(x=>x.textContent===t('imp_lic_go'))`; await sleep(1000); await three.t.eval(IDLE);
+        ok('un código rechazado no abre su aviso, que lleva a Perfil: queda para la app', await same(three.t) && await three.t.eval(`!${fail}&&read('bm-restore-license')==='BMOD-AAAA-AAAA'`), await what(three.t));
+        await three.t.go(); await three.t.until(`!!${fail}`); await three.t.eval(`${fail}.click()`); ok('en la app sale una vez, y su botón lleva a Perfil', await three.t.eval(`state.tab==='profile'&&!read('bm-restore-license')`));
+        for (const { t } of [one, two, three]) ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
     group('Pasar todo de Safari a la app instalada también lleva el plan guardado y las compras', async (ok) => {
         const env = makeEnv(), a = await phone({ env }), z = await phone({ env }, 0), [P, K] = [await code(env, 'premium', 12), await code(env, 'coach', 1)], x = await paid(env);
         await a.t.eval(`await activateCode('${P}')`); await a.t.eval(`await activateCode('${K}')`); await a.t.eval(start(x)); const was = await a.t.eval(KEYS), copy = await a.t.eval(`JSON.parse(JSON.stringify(await xferSnapshot()))`);
