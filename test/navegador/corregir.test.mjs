@@ -1,6 +1,6 @@
 // Lo que el alumno entrena en la app y desde el link el mismo día, lo que corrige y lo que borra: qué ve su coach. La regla, con todos
 // los casos, está en test/coach-dias.test.mjs; acá, en la app de verdad.
-import { browser, call, crash, KEPT, makeCoach, makeStudent, PATIENCE, sleep, SNAP, suite, visible } from './banco.mjs';
+import { browser, call, crash, KEPT, makeCoach, makeStudent, openLink, PATIENCE, sleep, SNAP, suite, visible } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -232,6 +232,37 @@ await Promise.all([
         await fix(l, []); await settle(l); l.p.net.api = false; await fix(l, [[0, 70]]); await settle(l); await sleep(2400); ok('sin cambios o sin señal, ninguno', await said(l, FIXED) === 1 && await said(l, SENT) === 1, await l.t.eval('__said'));
         l.p.net.api = true; await settle(l); for (const [lang, msg] of [['en', 'Your coach can now see the corrected workout'], ['pt', 'Seu coach já vê o treino corrigido']]) { await l.t.eval(`localStorage.setItem('bm-lang','${lang}')`); await l.t.go(); await settle(l); await listen(l); await fix(l, [[0, lang === 'en' ? 71 : 72]]); await l.t.until(`__said.includes(${JSON.stringify(msg)})`); ok('en ' + lang, await said(l, msg) === 1); }
         await calm(l, ok);
+    }),
+
+    // ── El link, abierto desde antes de que la app mandara algo ──
+    group('El link vuelve a leer el día antes de guardar', async (ok) => {
+        const l = await start(), open = async () => openLink(b, l.env, l.token), day = async () => show(await l.day()), wipe = async () => { await erase(l); await settle(l); await l.t.eval('saveCoachBox({out:[],gone:[]})'); await call(l.env, 'POST', l.path + '/sessions', { date: await l.t.eval('todayStr()') }); };
+        let k = await open(); await finish(l, 0, DAY_A); await settle(l); await k.open(1); await k.write(0, [[15, 8], [15, 8]]); await k.save(); let d = await day();
+        ok('Día A en la app y Día B en el link: quedan los dos', d === '[Día A + Día B] Press 60/60/60 · Remo 50/50 · Curl 15/15', d);
+        const marks = await k.t.eval(`[...document.querySelectorAll('.alumno-day-block')].slice(0,2).map(x=>x.querySelector('button').className.includes('btn-secondary')).join()`); ok('y el link muestra los dos como hechos', marks === 'true,true', marks); await calm(k, ok);
+        await fix(l, [[0, 65]]); await settle(l); await k.open(0); await k.addSet(0); await k.write(0, [[60, 8], [60, 8], [60, 8], [40, 15]]); await k.t.eval(`document.querySelector('.fv-modal textarea').value='cansado';[...document.querySelectorAll('.fv-modal button')].find(x=>x.textContent===t('al_rpe_8')).click()`); await k.save(); d = await day();
+        ok('la app corrigió un peso y el link agrega una serie: van las dos cosas', d === '[Día A + Día B] Press 65/60/60/40x15 · Remo 50/50 · Curl 15/15' + EXTRA, d);
+        await fix(l, [[2, 70]]); await settle(l); d = await day(); ok('y la app sigue corrigiendo sin perder lo del link', d === '[Día A + Día B] Press 65/70/60/40x15 · Remo 50/50 · Curl 15/15' + EXTRA, d);
+        // El mismo entreno en los dos, con el link abierto desde antes
+        await wipe(); k = await open(); await finish(l, 0, [62.5, 62.5, 65, 50, 50]); await settle(l); await k.open(0); await k.write(0, [[60, 8], [60, 8], [60, 8]]); await k.write(1, [[50, 8], [50, 8]]); await k.t.eval(`document.querySelector('.fv-modal textarea').value='cansado'`); await k.save(); d = await day();
+        ok('el mismo entreno en los dos: valen los pesos de la app, y queda la nota', d === '[Día A] Press 62.5/62.5/65 · Remo 50/50 · nota "cansado"', d);
+        await wipe(); k = await open(); await finish(l, 0, DAY_A); await settle(l); await k.open(0); await k.save('Solo marcar'); d = await day(); ok('"Solo marcar que entrené" no borra lo de la app', d === A, d); await calm(k, ok); await calm(l, ok);
+    }),
+
+    group('El link: sin señal, respuestas que no vuelven y sin cambios', async (ok) => {
+        const l = await start(), say = {}, bodies = [], k = await openLink(b, l.env, l.token, { onApi: (r, u) => { if (isPost(r)) bodies.push(r.postData); return say.api && say.api(r, u); } }), day = async () => show(await l.day()), T = await l.t.eval('todayStr()');
+        const tries = async () => { await k.t.tap('Guardar'); await k.t.until(`![...document.querySelectorAll('.fv-modal button')].some(x=>x.disabled&&x.className.includes('btn-full'))`); return k.t.eval(`(document.querySelector('.fv-modal')?'abierta':'cerrada')+' · '+document.getElementById('flash').textContent`); }, sheet = () => k.cards(), W = 'Press: 61x8 60x8 60x8 | Remo: 50x8 50x8';
+        await k.open(0); await k.write(0, [[61, 8], [60, 8], [60, 8]]); await k.write(1, [[50, 8], [50, 8]]);
+        for (const [why, api, msg] of [['sin señal', () => 'cut', 'api_offline'], ['con error del servidor', () => ({ status: 500, body: {} }), 'api_log_fail'], ['si la respuesta no se entiende', (r) => (isPost(r) ? null : { status: 200, body: { ok: true } }), 'api_log_fail']]) { say.api = api; const s = await tries(); ok(why + ': avisa, y la hoja queda abierta con lo escrito', s === 'abierta · ⚠️ ' + await k.t.eval(`t('${msg}')`) && await sheet() === W && await day() === '(nada)', [s, await sheet(), await day()]); }
+        ok('si no se puede mirar, no se manda', bodies.length === 0, bodies);
+        // Le llegó, pero no volvió la respuesta: agrega una serie y guarda de nuevo
+        say.api = lostAnswer(l); await tries(); say.api = null; ok('se corta la respuesta: la hoja sigue abierta', await sheet() === W && await day() === '[Día A] Press 61/60/60 · Remo 50/50', await day());
+        ok('el primer registro sale igual que antes', bodies[0] === JSON.stringify({ date: T, day_name: 'Día A', exercises: [ex('Press', 61, 60, 60), ex('Remo', 50, 50)] }).replace(/"kg":(\d+),"reps":(\d+)/g, '"kg":"$1","reps":"$2"'), bodies[0]);
+        await k.addSet(0); await k.write(0, [[61, 8], [60, 8], [60, 8], [40, 15]]); await k.save(); let d = await day(); ok('y al guardar de nuevo no se repite nada', d === '[Día A] Press 61/60/60/40x15 · Remo 50/50', d);
+        const n = bodies.length; await k.open(0); await k.save(); ok('guardar sin cambios: se cierra y no manda nada', bodies.length === n && await day() === d, bodies.length - n);
+        // La hoja quedó abierta desde ayer
+        await k.t.eval(`window.__t=todayStr;todayStr=()=>perfAddDays(__t(),-1)`); await k.open(1); await k.write(0, [[15, 8], [15, 8]]); await k.t.eval('todayStr=__t;0'); await k.save(); d = await day(); ok('abierta desde ayer: va a hoy, junto con lo de hoy', d === '[Día A + Día B] Press 61/60/60/40x15 · Remo 50/50 · Curl 15/15' && !await l.day(1), d);
+        await calm(k, ok);
     })
 ]);
 end();

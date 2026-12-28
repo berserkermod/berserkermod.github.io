@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-90', pt: 'app/i18n-pt.js?v=2-90', health: 'app/health.js?v=2-90', qr: 'app/qr.js?v=2-90' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-91', pt: 'app/i18n-pt.js?v=2-91', health: 'app/health.js?v=2-91', qr: 'app/qr.js?v=2-91' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-90" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-90" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-91" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-91" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2671,8 +2671,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-90"></script>
-    <script src="core/i18n-data.js?v=2-90"></script>
+    <script src="core/calc.js?v=2-91"></script>
+    <script src="core/i18n-data.js?v=2-91"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -19316,27 +19316,38 @@
             note.value = (todays && todays.note) || '';
             card.appendChild(note);
 
+            let tried;   // lo que se quiso guardar y no volvió la respuesta
             const send = async (detail, btn) => {
-                const payload = { day_name: day.name || '' };
-                let out = detail ? logMerge(todays && todays.exercises, rows) : [];
+                // Si quedó abierta desde otro día, va a la fecha de hoy y sin lo que había en aquella
+                const date = todayStr(), was = date === today ? sent : null, mine = was && todays;
+                const payload = { date, day_name: day.name || '' };
+                let out = detail ? logMerge(mine && mine.exercises, mine ? rows : rows.map(r => Object.assign({}, r, { from: {} }))) : [];
                 if (detail) {
                     if (rpe) payload.rpe = rpe;
                     if (note.value.trim()) payload.note = note.value.trim();
                 }
                 // El servidor guarda una sesión por fecha: si hoy ya mandó otro día de la rutina, van juntos
-                if (sent && !todays) {
+                if (was && !mine) {
                     const same = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase(), add = out;
-                    out = (sent.exercises || []).map(e => Object.assign({}, e));
+                    out = (was.exercises || []).map(e => Object.assign({}, e));
                     add.forEach(m => { const e = m.sets && out.find(x => x.sets && same(x.name, m.name)); if (e) e.sets = e.sets.concat(m.sets); else out.push(m); });
-                    if (!payload.rpe && sent.rpe) payload.rpe = sent.rpe;
-                    if (sent.note) payload.note = [sent.note, payload.note].filter(Boolean).join(' · ').slice(0, 280);
+                    if (!payload.rpe && was.rpe) payload.rpe = was.rpe;
+                    if (was.note) payload.note = [was.note, payload.note].filter(Boolean).join(' · ').slice(0, 280);
                 }
-                if (sent) payload.day_name = todays ? sent.day_name : joinDayNames([sent.day_name, day.name]);
+                if (was) payload.day_name = mine ? was.day_name : joinDayNames([was.day_name, day.name]);
                 if (out.length) payload.exercises = logLimit(out);
                 btn.disabled = true;
                 try {
-                    const res = await apiPostShareSession(state.alumnoToken, payload);
-                    state.alumnoSessions = [res.session].concat(all.filter(s => s.date !== res.session.date));
+                    // El día pudo cambiar en la app después de abrir esta hoja: se vuelve a leer, y va solo lo que se cambió acá
+                    let list = await apiShareSessions(state.alumnoToken);
+                    const known = (state.alumnoLocalPlan || []).map(d => d.name), { send: news } = applyDay(was, payload, list.find(s => s.date === date), { link: true, tried: tried && tried.date === date ? tried : null, known });
+                    if (news) {
+                        tried = payload;
+                        if (news.exercises) news.exercises = logLimit(news.exercises);
+                        const res = await apiPostShareSession(state.alumnoToken, news);
+                        list = [res.session].concat(list.filter(s => s.date !== date));
+                    }
+                    state.alumnoSessions = list;
                     close();
                     flash(t('alumno_trained_ok'), 'var(--accent)');
                     renderAlumnoView();

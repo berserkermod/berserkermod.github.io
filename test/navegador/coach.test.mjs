@@ -1,6 +1,6 @@
 // Panel del coach sin conexión (auditoría dic 2026, A-15) y el link del alumno cuando hace dos días
 // de la rutina en la misma fecha: el servidor guarda uno por fecha, así que tiene que viajar todo junto.
-import { browser, makeEnv, makeCoach, makeStudent, openLink, LAST, call, ready, sleep, suite, APP } from './banco.mjs';
+import { browser, makeEnv, makeCoach, makeStudent, openLink, SAVED, call, ready, sleep, suite, APP } from './banco.mjs';
 import { readQR, PIXELS } from '../lector-qr.mjs';
 
 const b = await browser();
@@ -106,7 +106,7 @@ await Promise.all([
         ok('abre la rutina', await t.until(`state.viewMode==='alumno' && Array.isArray(state.alumnoLocalPlan)`));
         const today = async () => ((await call(env, 'GET', '/api/shares/' + s.token)).body.sessions || []);
         const sets = (d, name) => ((d.exercises || []).find((e) => e.name === name) || { sets: [] }).sets.length;
-        const log = async (i, btn) => { await t.eval(`openAlumnoSessionSheet(state.alumnoLocalPlan[${i}])`); const at = await t.eval(LAST); await t.tap(btn); await t.until(`(${LAST})!=='${at}'`); };
+        const log = async (i, btn) => { await t.eval(`openAlumnoSessionSheet(state.alumnoLocalPlan[${i}])`); await t.tap(btn); await t.until(SAVED); };
         await log(0, 'Guardar'); let d = await today();
         ok('registra el día A', d.length === 1 && d[0].day_name === 'Día A' && d[0].exercises.length === 2, d);
         await log(1, 'Guardar'); d = await today();
@@ -125,8 +125,8 @@ await Promise.all([
         await t.go(APP + '?r=' + s.token); await t.eval(`localStorage.setItem('bm-lang','es');localStorage.setItem('bm-terms-ok',TERMS_VERSION)`); await t.go(APP + '?r=' + s.token);
         await t.until(`state.viewMode==='alumno' && Array.isArray(state.alumnoLocalPlan)`);
         for (const i of [0, 1]) {
-            await t.eval(`openAlumnoSessionSheet(state.alumnoLocalPlan[${i}])`); const at = await t.eval(LAST);
-            await t.eval(`[...document.querySelectorAll('button')].filter(x=>x.textContent.includes(${i ? `noEmoji(t('al_log_quick'))` : `noEmoji(t('al_log_save'))`})).pop().click()`); await t.until(`(${LAST})!=='${at}'`);
+            await t.eval(`openAlumnoSessionSheet(state.alumnoLocalPlan[${i}])`);
+            await t.eval(`[...document.querySelectorAll('button')].filter(x=>x.textContent.includes(${i ? `noEmoji(t('al_log_quick'))` : `noEmoji(t('al_log_save'))`})).pop().click()`); await t.until(SAVED);
         }
         const d = (await call(env, 'GET', '/api/shares/' + s.token)).body.sessions;
         ok('el detalle del primero sigue', d.length === 1 && (d[0].exercises || []).length === 1 && d[0].exercises[0].name === 'Prensa', d);

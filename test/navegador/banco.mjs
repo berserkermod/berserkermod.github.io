@@ -265,10 +265,10 @@ export async function makeCoach(b, env, name, students, plan) {
     return { p, t, shares: out.map((r) => ({ id: r.id || r.routine_id, token: r.share_token || r.token || '' })) };
 }
 
-export const LAST = `((state.alumnoSessions||[])[0]||{}).at||''`;   // en el link: cambia cuando el servidor confirma el registro
+export const SAVED = `!document.querySelector('.fv-modal')`;   // en el link: la hoja se cierra cuando quedó guardado
 // El link de un alumno abierto en su teléfono (en otro que el de la app)
-export async function openLink(b, env, token) {
-    const p = await b.phone({ env }), t = await p.tab(), url = APP + '?r=' + token, open = `state.viewMode==='alumno' && Array.isArray(state.alumnoLocalPlan)`;
+export async function openLink(b, env, token, opts = {}) {
+    const p = await b.phone({ env, ...opts }), t = await p.tab(), url = APP + '?r=' + token, open = `state.viewMode==='alumno' && Array.isArray(state.alumnoLocalPlan)`;
     const reload = async () => { await t.go(url); await t.until(open); };
     await t.go(url); await t.eval(`localStorage.setItem('bm-lang','es');localStorage.setItem('bm-terms-ok',TERMS_VERSION)`); await reload();
     const rows = `[...document.querySelectorAll('.fv-modal .fv-card > div > div')].filter(x=>x.querySelector('input'))`;
@@ -277,7 +277,7 @@ export async function openLink(b, env, token) {
         post: async (body) => { await call(env, 'POST', '/api/shares/' + token + '/sessions', { date: await t.eval('todayStr()'), ...body }); await reload(); },
         day: async () => ((await call(env, 'GET', '/api/shares/' + token)).body.sessions || [])[0],
         open: (i = 0) => t.eval(`openAlumnoSessionSheet(state.alumnoLocalPlan[${i}])`),
-        save: async (button = 'Guardar') => { const at = await t.eval(LAST); await t.tap(button); await t.until(`(${LAST})!=='${at}'`); },
+        save: async (button = 'Guardar') => { await t.tap(button); await t.until(SAVED); },
         cards: () => t.eval(`${rows}.map(x=>x.firstChild.textContent+': '+(x.querySelector('button')?[...x.children].filter(l=>l.querySelector('input')).map(l=>[...l.querySelectorAll('input')].map(i=>i.value).join('x')).join(' '):[...x.querySelectorAll('input')].map(i=>i.value).join(','))).join(' | ')`),
         write: (i, vals) => t.eval(`(()=>{const c=${rows}[${i}],l=c.querySelector('button')?[...c.children].filter(x=>x.querySelector('input')):[c];${JSON.stringify(vals)}.forEach((v,r)=>[...l[r].querySelectorAll('input')].slice(0,v.length).forEach((e,k)=>{e.value=String(v[k]);e.dispatchEvent(new Event('input',{bubbles:true}))}))})()`),
         addSet: (i) => t.eval(`${rows}[${i}].querySelector('button').click()`)
