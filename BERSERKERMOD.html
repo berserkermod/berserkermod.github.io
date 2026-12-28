@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-81', pt: 'app/i18n-pt.js?v=2-81', health: 'app/health.js?v=2-81', qr: 'app/qr.js?v=2-81' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-82', pt: 'app/i18n-pt.js?v=2-82', health: 'app/health.js?v=2-82', qr: 'app/qr.js?v=2-82' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-81" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-81" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-82" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-82" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2671,8 +2671,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-81"></script>
-    <script src="core/i18n-data.js?v=2-81"></script>
+    <script src="core/calc.js?v=2-82"></script>
+    <script src="core/i18n-data.js?v=2-82"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -3278,6 +3278,11 @@
         }
         // Locale para fechas y números según el idioma elegido.
         function appLocale() { return state.lang === 'en' ? 'en-US' : state.lang === 'pt' ? 'pt-BR' : 'es-AR'; }
+        // Una fecha guardada ('AAAA-MM-DD', o sin el año) en números, en el orden del idioma: en inglés va primero el mes.
+        function numDate(iso) {
+            const p = String(iso || '').split('-'), year = p.length > 2 ? [p.shift()] : [];
+            return (appLocale() === 'en-US' ? p : p.reverse()).concat(year).join('/');
+        }
         // Día de la semana corto en el idioma elegido (0 = lunes).
         function weekdayShort(i) {
             const s = new Date(2024, 0, 1 + i).toLocaleDateString(appLocale(), { weekday: 'short' }).replace('.', '');
@@ -8930,7 +8935,7 @@
             if (pending.date && (isOld || !isHere) && routineHasData(pending)) {
                 const dc = h('div', { className: 'card fade-in', style: { borderColor: 'rgba(253,203,110,.35)' } });
                 if (!isOld) dc.appendChild(h('p', { className: 'label' }, t('home_in_progress')));
-                dc.appendChild(h('p', { style: { fontSize: '15px', fontWeight: 800, marginBottom: '6px' } }, '💪 ' + (isOld ? t('rt_draft_old').replace('{date}', pending.date.split('-').reverse().join('/')) : dayLabel(t('home_plan_day'), pending.dayIdx || 0, pending.dayName || ''))));
+                dc.appendChild(h('p', { style: { fontSize: '15px', fontWeight: 800, marginBottom: '6px' } }, '💪 ' + (isOld ? t('rt_draft_old').replace('{date}', numDate(pending.date)) : dayLabel(t('home_plan_day'), pending.dayIdx || 0, pending.dayName || ''))));
                 dc.appendChild(h('p', { style: { fontSize: '13px', color: 'var(--text2)', marginBottom: '14px', overflowWrap: 'anywhere' } }, (pending.planKey === 'rec' ? t('routines_rec') : pending.plan) + (isOld ? ' · ' + (pending.dayName || '') : '. ' + t('rt_live_hint'))));
                 const canGo = !isOld && sessionPlanIdx(pending) >= 0;
                 if (canGo) dc.appendChild(h('button', { className: 'btn btn-primary btn-full', style: { marginBottom: '8px' }, onclick: goTrainToday }, t('home_continue')));
@@ -12503,7 +12508,7 @@
                 grid.appendChild(cell);
             });
             card.appendChild(grid);
-            if (list.length >= 2) card.appendChild(h('p', { className: 'bm-note' }, t('ms_since').replace('{date}', first.date.split('-').reverse().join('/'))));
+            if (list.length >= 2) card.appendChild(h('p', { className: 'bm-note' }, t('ms_since').replace('{date}', numDate(first.date))));
             card.appendChild(h('button', { className: 'btn btn-primary btn-full', style: { marginTop: '10px', minHeight: '46px' }, onclick: () => {
                 if (!pro) { showUpgradeModal('progress'); return; }
                 const rec = { date: todayStr() };
@@ -12515,11 +12520,11 @@
                 flash(t('ms_saved')); renderStats();
             } }, pro ? '' : ico('lock'), (pro ? '' : ' ') + t('ms_save')));
             if (!list.length) return card;
-            const wide = (label, onclick) => h('button', { className: 'btn btn-secondary btn-full', style: { marginTop: '8px' }, onclick }, label), dmy = (d) => String(d || '').split('-').reverse().join('/');
+            const wide = (label, onclick) => h('button', { className: 'btn btn-secondary btn-full', style: { marginTop: '8px' }, onclick }, label);
             card.appendChild(wide(all ? t('cardio_show_less') : t('cardio_show_all').replace('{n}', list.length), () => card.replaceWith(measuresCard(!all))));
             if (!all) return card;
-            list.slice().reverse().forEach(x => card.appendChild(h('div', { className: 'ms-row' }, h('b', {}, dmy(x.date)), h('span', {}, MEASURES.filter(k => x[k] > 0).map(k => t('ms_' + k) + '\u00a0' + fmtKg(x[k])).join('\u00a0· ')),
-                h('button', { 'aria-label': t('cyc_del') + ': ' + dmy(x.date), onclick: () => {
+            list.slice().reverse().forEach(x => card.appendChild(h('div', { className: 'ms-row' }, h('b', {}, numDate(x.date)), h('span', {}, MEASURES.filter(k => x[k] > 0).map(k => t('ms_' + k) + '\u00a0' + fmtKg(x[k])).join('\u00a0· ')),
+                h('button', { 'aria-label': t('cyc_del') + ': ' + numDate(x.date), onclick: () => {
                     const others = () => loadMeasures().filter(y => y.date !== x.date);
                     if (!saveMeasures(others())) return;
                     if (loadMeasures().length) card.replaceWith(measuresCard(true)); else renderStats();
@@ -12558,7 +12563,7 @@
                 if (!photos.length && !isPremium()) { card.replaceWith(progressTeaser()); return; }
                 if (!photos.length) { strip.appendChild(h('p', { className: 'bm-note', style: { gridColumn: '1 / -1' } }, t('pg_empty'))); return; }
                 const wide = (label, onclick) => strip.appendChild(h('button', { className: 'btn btn-secondary btn-full', style: { gridColumn: '1 / -1', marginTop: '4px' }, onclick }, label));
-                const day = (d) => (d.slice(0, 4) === todayStr().slice(0, 4) ? d.slice(5) : d.slice(2)).split('-').reverse().join('/');
+                const day = (d) => numDate(d.slice(0, 4) === todayStr().slice(0, 4) ? d.slice(5) : d.slice(2));
                 photos.slice(all ? 0 : -9).reverse().forEach(p => {
                     const u = URL.createObjectURL(p.blob); urls.push(u);
                     const th = h('button', { className: 'pg-th', onclick: () => openPhotoCompare(photos, p.id, fill) });
@@ -12614,7 +12619,7 @@
                 const p = photos.find(x => x.id === id) || photos[0];
                 const f = h('figure', {});
                 f.appendChild(h('img', { src: urls[p.id], alt: p.date }));
-                f.appendChild(h('figcaption', {}, lbl + ' · ' + p.date.split('-').reverse().join('/')));
+                f.appendChild(h('figcaption', {}, lbl + ' · ' + numDate(p.date)));
                 return f;
             };
             const body = h('div', {});
@@ -12638,7 +12643,7 @@
                     g.fillStyle = '#0A0A0B'; g.fillRect(0, 0, cv.width, cv.height);
                     g.drawImage(a, 0, 0, wa, H); g.drawImage(b, wa + 12, 0, wb, H);
                     g.fillStyle = '#EDEDED'; g.font = '700 30px Inter, system-ui, sans-serif'; g.textBaseline = 'middle';
-                    const dt = (id) => ((photos.find(x => x.id === id) || {}).date || '').split('-').reverse().join('/');
+                    const dt = (id) => numDate((photos.find(x => x.id === id) || {}).date);
                     g.fillText(t('pg_before') + ' · ' + dt(leftId), 16, H + 35);
                     g.fillText(t('pg_after') + ' · ' + dt(rightId), wa + 28, H + 35);
                     const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.88));
@@ -12652,7 +12657,7 @@
             card.appendChild(h('button', { className: 'btn btn-secondary btn-full', style: { marginTop: '12px' }, onclick: () => { const p = photos.find(x => x.id === rightId); downloadText('progreso-' + p.date + '.jpg', p.blob, 'image/jpeg'); } }, ico('download'), ' ' + t('pg_dl')));
             const btns = h('div', { style: { display: 'flex', gap: '8px', marginTop: '8px' } });
             btns.appendChild(h('button', { className: 'btn btn-danger', style: { flex: 1 }, onclick: async () => {
-                if (!(await bmConfirm(t('pg_after') + ' · ' + photos.find(x => x.id === rightId).date.split('-').reverse().join('/') + '\n\n' + t('pg_del_confirm')))) return;
+                if (!(await bmConfirm(t('pg_after') + ' · ' + numDate(photos.find(x => x.id === rightId).date) + '\n\n' + t('pg_del_confirm')))) return;
                 try { await ProgressPhotos.del(rightId); } catch { flash(t('lv_fail'), 'var(--orange)'); }
                 close(); onChange && onChange();
             } }, t('pg_delete')));
@@ -14822,7 +14827,7 @@
                 openFoodEditor({ name: j.name || (scan && scan.name) || '', kcal: j.per100.kcal, protein: j.per100.protein, carbs: j.per100.carbs, fat: j.per100.fat, portion_g: j.portion_g }, {
                     review: true,
                     onSave: (v) => {
-                        const name = v.name || (t('fv_label_default') + ' ' + todayStr().slice(5).split('-').reverse().join('/'));
+                        const name = v.name || (t('fv_label_default') + ' ' + numDate(todayStr().slice(5)));
                         const food = { id: 'cf_' + Date.now(), name, kcal: v.kcal, protein: v.protein, carbs: v.carbs, fat: v.fat, icon: '🏷️', created_at: Date.now() };
                         if (v.portion_g) food.portion_g = v.portion_g;
                         if (scan && scan.code) { food.barcode = scan.code; state.customFoods = state.customFoods.filter(x => x.barcode !== scan.code); }
