@@ -11,12 +11,12 @@ const S = (...l) => l.map((x) => (Array.isArray(x) ? { kg: x[0], reps: x[1] } : 
 const show = (s) => (!s ? '(nada)' : `[${s.day_name}] ` + (s.exercises || []).map((e) => e.name + ' ' + (e.sets ? e.sets.map((x) => x.kg + (x.reps === 8 ? '' : 'x' + x.reps)).join('/') : e.min + ' min')).join(' · ') + (s.rpe ? ` · esfuerzo ${s.rpe}` : '') + (s.note ? ` · nota "${s.note}"` : ''));
 const A = '[Día A] Press 60/60/60 · Remo 50/50', EXTRA = ' · esfuerzo 8 · nota "cansado"';
 
-// Termina en la app el día i de la rutina del coach con esos pesos (uno por serie, en orden; null: no la hizo). o: { ago: hace cuántos
+// Termina en la app el día i de la rutina del coach con esos pesos (uno por serie, en orden; [kg, reps]; null: no la hizo). o: { ago: hace cuántos
 // días, min: minutos de cinta, plan: cuál de sus rutinas, more: lo que se toca si ya había otro entreno ("aparte") }
 const CLOSE = `document.querySelectorAll('[id$=modal],.fv-modal').forEach(x=>x.style.display='none')`, ON = (ago) => `perfAddDays(todayStr(),-${ago || 0})`, type = `const type=(e,v)=>{e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}))}`;
 const finish = async (l, i, kgs, o = {}) => {
     await l.t.eval(`${CLOSE};${o.plan === undefined ? '' : `state.activeRoutinePlanIdx=planIdxOfCustom(${o.plan});`}state.activeRoutineIdx=${i};state.routineDayPicked=true;state.routineSession={};switchTab('routines');renderRoutines()`);
-    await l.t.eval(`{${type};${JSON.stringify(kgs)}.forEach((kg,n)=>{if(kg===null)return;const [a,z]=[...document.querySelectorAll('#view-routines .rt-set-row')][n].querySelectorAll('input');type(a,kg);type(z,8)});const rs=state.routineSession;rs.date=${ON(o.ago)};${o.min ? `rs.cardio={Cinta:{min:'${o.min}',km:'',sport:'running'}};` : ''}finishRoutineSession()}`);
+    await l.t.eval(`{${type};${JSON.stringify(kgs)}.forEach((kg,n)=>{if(kg===null)return;const [a,z]=[...document.querySelectorAll('#view-routines .rt-set-row')][n].querySelectorAll('input');const [w,r]=[].concat(kg,8);type(a,w);type(z,r)});const rs=state.routineSession;rs.date=${ON(o.ago)};${o.min ? `rs.cardio={Cinta:{min:'${o.min}',km:'',sport:'running'}};` : ''}finishRoutineSession()}`);
     await l.t.tap(o.more || 'aparte');
 };
 // En Historial: abre un entreno, escribe (write: [número de campo, valor]), borra series (del: cuál ✖, una por una) y guarda; o lo elimina
@@ -50,6 +50,14 @@ await Promise.all([
         ok('el segundo entreno del día: un envío, con los dos', l.bodies.length === 2 && l.bodies[1] === JSON.stringify({ date: T, day_name: 'Día A + Día B', exercises: [ex('Press', 60, 60, 60), ex('Remo', 50, 50), ex('Curl', 15, 15)] }), l.bodies);
         await settle(l); ok('y no queda nada pendiente ni recordado', l.sent() === 2 && await l.queue() === 0 && await l.t.eval(`localStorage.getItem('bm-coach-was')`) === null);
         await calm(l, ok);
+    }),
+
+    group('Más de 200 segundos o repeticiones: el servidor no guarda esas series, y el día le llega igual', async (ok) => {
+        const l = await start([...PLAN, day('Planchas', ['Plancha', 2])]); await listen(l); await finish(l, 4, [[0, 240], [0, 240]]); await settle(l); await l.t.until(`__said.includes(t('coach_sent'))`);
+        ok('un día solo de planchas de 240: lo ve, sin detalle, y la app avisa que se envió', show(await l.day()) === '[Planchas] ' && l.sent() === 1 && l.bodies[0].includes('"reps":240'), l.bodies);
+        await fix(l, [[1, 120], [3, 120]], { name: 'Planchas' }); await settle(l); ok('corregido a 120: ve las series', show(await l.day()) === '[Planchas] Plancha 0x120/0x120', show(await l.day()));
+        await fix(l, [[1, 240], [3, 240]], { name: 'Planchas' }); await settle(l); await erase(l, { name: 'Planchas' }); await settle(l); await finish(l, 0, DAY_A); await settle(l);
+        ok('lo borra y hace otro día: ve solo el nuevo', show(await l.day()) === A, show(await l.day())); await calm(l, ok);
     }),
 
     group('El mismo día en el link y en la app', async (ok) => {

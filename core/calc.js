@@ -1489,11 +1489,15 @@
     // ¿Llegó un envío del que no volvió la respuesta (tried)? El día viaja entero: si se ve algo de lo que cambiaba, llegó todo
     function logArrived(was, tried, his, known) {
         if (!tried || !his) return false;
-        var has = splitDayNames(his.day_name, known), a = logRound(was), m = logRound(tried), c = his.exercises;
+        var days = function (d) { return splitDayNames(d && d.day_name, known); }, has = days(his), sent = days(tried), a = logRound(was), m = logRound(tried), c = his.exercises;
         var inside = function (x, y) { return !lessSets(x, y).length; };
-        return splitDayNames(tried.day_name, known).every(function (n) { return has.indexOf(n) >= 0; }) && m.concat(a).some(function (e) {
+        if (!sent.every(function (n) { return has.indexOf(n) >= 0; })) return false;
+        var news = m.concat(a).filter(function (e) { return !sameSets(logSets(a, logKey(e)), logSets(m, logKey(e))); });
+        // No cambiaba ninguna serie de las que guarda el servidor: lo dice el día nuevo, con su esfuerzo y su nota
+        if (!news.length) return sent.some(function (n) { return days(was).indexOf(n) < 0; }) && ['rpe', 'note'].every(function (f) { var v = function (d) { return (d && d[f]) || ''; }; return v(tried) === v(was) || v(tried) === v(his); });
+        return news.some(function (e) {
             var k = logKey(e), x = logSets(a, k), y = logSets(m, k), z = logSets(c, k), up = lessSets(y, x), down = lessSets(x, y);
-            if (!up.length && !down.length) return !sameSets(x, y) && sameSets(z, y);   // cambió solo el orden
+            if (!up.length && !down.length) return sameSets(z, y);   // cambió solo el orden
             return inside(up, lessSets(z, x)) && inside(down, lessSets(x, z));
         });
     }
@@ -1525,7 +1529,7 @@
         // El esfuerzo y la nota se anotan solo en el link: desde la app quedan los que hay
         ['rpe', 'note'].forEach(function (f) { var v = o.link && (mine[f] || '') !== ((was && was[f]) || '') ? mine[f] : his[f]; if (v) r[f] = v; });
         var sig = function (d) { return JSON.stringify([d.day_name || '', logRound(d).map(function (e) { return [logKey(e), logSets([e], logKey(e)).map(setSig)]; }), d.rpe || 0, d.note || '']); };
-        return { send: sig(r) === sig(his) || (!o.link && !logClean(r.exercises).length) ? null : r, was: was || null };
+        return { send: sig(r) === sig(his) || (!o.link && m.length && !logClean(r.exercises).length) ? null : r, was: was || null };
     }
 
     // ── La cola de envíos al coach, y los días que se quedaron sin nada ──
@@ -1534,7 +1538,8 @@
     // gone: de un día vacío no se manda nada, pero se recuerda cómo lo tiene el coach { token, date, was, tried, at }: si se
     //   vuelve a cargar, ese es el "antes". Va aparte de la cola: una versión anterior mandaría el día vacío.
     var GONE_MAX = 30, GONE_DAYS = 60;   // el coach ve los últimos 30 entrenos: unas 8 semanas de quien entrena 4 días
-    function hasSets(day) { return !!day && logClean(day.exercises).length > 0; }
+    // ¿Hay algo anotado ese día? Cuenta también lo que el servidor no guarda (0 o más de 200 repeticiones): el día le llega igual
+    function hasSets(day) { return !!day && (day.exercises || []).some(function (e) { return e.kind === 'cardio' || (e.sets || []).length > 0; }); }
     function dayOf(token, date) { return function (x) { return !!x && x.token === token && (x.payload || x).date === date; }; }
     function other(is) { return function (x) { return !is(x); }; }
     // Cambió un día. before y after: cómo estaba y cómo quedó, para ese coach. Con varios cambios sin mandar vale el primer "antes"
