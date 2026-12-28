@@ -643,6 +643,17 @@ console.log('\nEstadísticas: semanas para promediar');
     ok('sin primera fecha → el período', effectiveWeeks(182, null, '2026-11-21') === 26);
 }
 
+console.log('\nPeríodos: los últimos N días, contando hoy (A-49)');
+{
+    const { daysAgo, inLastDays } = calc, first = (n, today) => { let d = Date.parse(today + 'T12:00:00Z'); const iso = () => new Date(d).toISOString().slice(0, 10); while (inLastDays(iso(), n, today)) d -= 864e5; d += 864e5; return iso(); };
+    ok('hoy es 0, ayer 1, y no importa el mes ni el año', daysAgo('2027-03-01', '2027-03-01') === 0 && daysAgo('2027-02-28', '2027-03-01') === 1 && daysAgo('2026-12-31', '2027-01-02') === 2);
+    ok('7 días: hoy y los 6 anteriores', first(7, '2026-12-28') === '2026-12-22' && !inLastDays('2026-12-21', 7, '2026-12-28'));
+    ok('30 días, el 1 y el 31 de marzo', first(30, '2027-03-01') === '2027-01-31' && first(30, '2027-03-31') === '2027-03-02', [first(30, '2027-03-01'), first(30, '2027-03-31')]);
+    ok('y en un año bisiesto', first(30, '2028-03-01') === '2028-02-01' && first(365, '2028-12-31') === '2028-01-02', [first(30, '2028-03-01'), first(365, '2028-12-31')]);
+    ok('90 y 365 días', first(90, '2026-12-28') === '2026-09-30' && first(365, '2026-12-28') === '2025-12-29', [first(90, '2026-12-28'), first(365, '2026-12-28')]);
+    ok('un entreno con fecha de mañana (viene de un viaje) sigue contando, y uno sin fecha no', inLastDays('2026-12-29', 7, '2026-12-28') && !inLastDays(undefined, 7, '2026-12-28') && !inLastDays('', 365, '2026-12-28'));
+}
+
 console.log('\nCampos con decimales: coma o punto');
 {
     const { decimalText, decimalValue } = calc;

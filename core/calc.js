@@ -591,6 +591,13 @@
     var DAY_MS = 86400000;
     function dayNum(iso) { return Math.round(Date.parse(iso + 'T12:00:00Z') / DAY_MS); }
 
+    // ── Períodos ("Semanal", "en los últimos 30 días") ─────────────────
+    // Van por día de calendario: dan lo mismo a cualquier hora, y no los corre un país que cambia la hora.
+    // Cuántos días pasaron desde esa fecha: 0 es hoy, 1 es ayer.
+    function daysAgo(date, today) { return dayNum(today) - dayNum(date); }
+    // ¿Entra en los últimos n días, contando hoy? Con 7: hoy y los 6 anteriores. Una fecha de mañana (al volver de un viaje) entra.
+    function inLastDays(date, n, today) { return daysAgo(date, today) < n; }
+
     // Peso de tendencia: media móvil exponencial del 10 % por día (la del Hacker's
     // Diet). Filtra el ruido de agua y sal; si faltan días, se acerca al dato nuevo
     // como si esos días hubieran pasado. Entrada [{date, kg}] en cualquier orden.
@@ -1819,6 +1826,8 @@
         nextLoad: nextLoad,
         pushLoad: pushLoad,
         effectiveWeeks: effectiveWeeks,
+        daysAgo: daysAgo,
+        inLastDays: inLastDays,
         decimalText: decimalText,
         amountValue: amountValue,
         decimalValue: decimalValue,

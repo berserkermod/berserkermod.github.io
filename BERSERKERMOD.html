@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-96', pt: 'app/i18n-pt.js?v=2-96', health: 'app/health.js?v=2-96', qr: 'app/qr.js?v=2-96' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-97', pt: 'app/i18n-pt.js?v=2-97', health: 'app/health.js?v=2-97', qr: 'app/qr.js?v=2-97' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-96" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-96" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-97" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-97" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2671,8 +2671,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-96"></script>
-    <script src="core/i18n-data.js?v=2-96"></script>
+    <script src="core/calc.js?v=2-97"></script>
+    <script src="core/i18n-data.js?v=2-97"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -8365,9 +8365,9 @@
             v.appendChild(sc);
 
             // Quick Stats
-            const weekSess = state.sessions.filter(s => daysSince(s.date) < 7);
+            const todayIso = todayStr(), thisWeek = (s) => inLastDays(s.date, 7, todayIso), weekSess = state.sessions.filter(thisWeek);
             const weekVol = weekSess.reduce((a, s) => a + s.exercises.reduce((b, e) => b + e.sets.reduce((c, st) => c + st.kg * st.reps, 0), 0), 0);
-            const weekCardio = state.cardioSessions.filter(s => daysSince(s.date) < 7);
+            const weekCardio = state.cardioSessions.filter(thisWeek);
             const weekCals = weekCardio.reduce((a, s) => a + (s.calories || 0), 0);
             const sg = h('div', { className: 'stats-grid fade-in' });
             [{ l: t('home_stats_sess'), v: weekSess.length, c: 'var(--accent)' }, { l: t('home_stats_vol'), v: fmt(Math.round(weekVol / 1000)) + (state.unit === 'lbs' ? 'k lb' : 't'), c: 'var(--orange)' },
@@ -8441,11 +8441,11 @@
             }
 
             // Inactivity message
-            const lastSess = state.sessions[0];
-            if (lastSess && daysSince(lastSess.date) >= 2) {
+            const lastSess = state.sessions[0], idle = lastSess ? daysAgo(lastSess.date, todayIso) : 0;
+            if (idle >= 2) {
                 const mc = h('div', { className: 'card fade-in', style: { borderColor: 'rgba(253,203,110,.2)' } });
                 mc.appendChild(h('p', { style: { fontSize: '14px', fontWeight: 700, marginBottom: '4px' } }, '💪 ' + t('home_missed')));
-                mc.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text2)' } }, daysSince(lastSess.date) + t('home_missed_msg')));
+                mc.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text2)' } }, idle + t('home_missed_msg')));
                 v.appendChild(mc);
             }
 
@@ -12744,16 +12744,11 @@
             });
             v.appendChild(pillsWrap);
 
-            // Filter sessions by period
-            const now = new Date();
-            const periodStart = new Date(now);
-            if (state.statsPeriod === 'monthly') periodStart.setMonth(now.getMonth() - 1);
-            else if (state.statsPeriod === 'quarterly') periodStart.setMonth(now.getMonth() - 3);
-            else if (state.statsPeriod === 'yearly') periodStart.setFullYear(now.getFullYear() - 1);
-            else periodStart.setDate(now.getDate() - 7);
-            const periodStr = localDateStr(periodStart);   // día local, comparado como texto
-            const periodSessions = state.sessions.filter(s => s.date >= periodStr);
-            const periodCardio = state.cardioSessions.filter(s => s.date >= periodStr);
+            // Filter sessions by period: los últimos 7, 30, 90 o 365 días, contando hoy
+            const periodDays = { monthly: 30, quarterly: 90, yearly: 365 }[state.statsPeriod] || 7, today = todayStr();
+            const inPeriod = (s) => inLastDays(s.date, periodDays, today);
+            const periodSessions = state.sessions.filter(inPeriod);
+            const periodCardio = state.cardioSessions.filter(inPeriod);
 
             // Summary
             const sg = h('div', { className: 'stats-grid fade-in' });
@@ -12774,9 +12769,8 @@
             v.appendChild(sg);
 
             // Mapa del cuerpo (series por músculo; fuera de la semana, promedio semanal) y constancia
-            const periodDays = state.statsPeriod === 'monthly' ? 30.4 : state.statsPeriod === 'quarterly' ? 91.3 : state.statsPeriod === 'yearly' ? 365 : 7;
             // Promedio por las semanas que realmente hay de historia (tope: el período)
-            renderBodyMap(v, periodSessions, effectiveWeeks(periodDays, firstActivityDate(), todayStr()));
+            renderBodyMap(v, periodSessions, effectiveWeeks(periodDays, firstActivityDate(), today));
             renderTrainingCalendar(v);
 
             // Progreso por ejercicio, agrupado por GRUPO MUSCULAR sobre TODAS las
@@ -18881,10 +18875,10 @@
             } else {
                 // Misma ventana de 7 días que usa el worker en listRoutines (week_sessions)
                 const weekAgo = localDateStr(new Date(Date.now() - 7 * 86400000));
-                const weekN = sessList.filter(s => s.date >= weekAgo).length;
+                const weekN = sessList.filter(s => s.date >= weekAgo).length, today = todayStr();
                 sessCard.appendChild(h('p', {
                     style: { fontSize: '12px', fontWeight: 700, color: weekN > 0 ? 'var(--accent)' : 'var(--orange)', marginBottom: '8px' }
-                }, t('coach_sessions_summary').replace('{w}', weekN).replace('{t}', sessList.length)));
+                }, t('coach_sessions_summary').replace('{w}', weekN).replace('{t}', sessList.filter(s => inLastDays(s.date, 30, today)).length)));
                 const firstDetailed = sessList.findIndex(s => s.exercises || s.note);
                 sessList.forEach((s, i) => {
                     const hasDetail = !!(s.exercises || s.note || s.rpe);

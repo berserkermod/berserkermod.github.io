@@ -1,5 +1,5 @@
 // Que las fechas en números y los textos con días se lean como en cada idioma (auditoría dic 2026, A-39).
-import { browser, license, makeEnv, ready, suite, visible } from './banco.mjs';
+import { browser, license, makeCoach, makeEnv, ready, suite, visible } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -67,6 +67,34 @@ await Promise.all([
             ok(lang + ': el resumen del calendario', cal.join() === WANT[lang].slice(3).join(), cal);
             ok(lang + ': sin errores en la página', t.errors.length === 0, t.errors);
         }));
+    }),
+
+    group('A-49: Semanal 7, Mensual 30, Trimestral 90 y Anual 365 días, contando hoy, a cualquier hora y en cualquier país', async (ok) => {
+        // En cada país, días comunes, fin de mes, y los que cambia la hora (en Santiago, El Cairo y Beirut, a la medianoche)
+        const PLACES = { 'America/Argentina/Buenos_Aires': ['2027-03-01', '2027-03-31', '2026-12-28', '2028-02-29'], 'America/New_York': ['2027-03-14', '2027-03-20', '2027-11-07'], 'Europe/Madrid': ['2027-03-28', '2027-10-31'], 'America/Santiago': ['2027-04-04', '2027-09-05', '2027-09-11'], 'Africa/Cairo': ['2027-04-30', '2027-10-29'], 'Asia/Beirut': ['2027-03-28', '2027-04-03'] };
+        const HOURS = [[0, 5], [11, 59], [12, 1], [23, 59]], AGO = [0, 3, 6, 7, 29, 30, 89, 90, 364, 365];   // hace cuántos días entrenó: justo adentro y justo afuera de cada período
+        const WANT = 'inicio 3,3t,3,30 | semanal 3,3,30,3,7 | mensual 5,5,50,5,30 | trimestral 7,7,70,7,90 | anual 9,9,90,9,365 | sin entrenar 0:no 1:no 2:2 3:3';
+        const { t } = await ready(b, { env: makeEnv() }, 0); await license(t, { product: 'premium', exp: null, code: 'X' });
+        await t.eval(`{const R=Date,map=renderBodyMap;window.__clock=(...a)=>{window.__at=new R(...a).getTime()};window.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(__at)}static now(){return __at}};renderBodyMap=(v,s,w)=>{window.__map=[s.length,Math.round(w*7)];return map(v,s,w)}}`);
+        const LOOK = `(()=>{const vals=(v)=>[...document.querySelectorAll('#view-'+v+' .stat-val')].map(x=>x.textContent),day=(n)=>perfAddDays(todayStr(),-n),one=(n,i)=>({id:i+1,date:day(n),day:'x',duration:30,exercises:[{exercise:'Sentadilla',sets:[{kg:100,reps:10}]}]});
+            state.sessions=${JSON.stringify(AGO)}.map(one);state.cardioSessions=${JSON.stringify(AGO)}.map((n,i)=>({id:i+1,date:day(n),sport:'running',duration:30,calories:10}));switchTab('home');const out=['inicio '+vals('home').join()];
+            for(const [k,name] of [['weekly','semanal'],['monthly','mensual'],['quarterly','trimestral'],['yearly','anual']]){state.statsPeriod=k;switchTab('stats');const x=vals('stats');out.push(name+' '+[x[0],x[1],x[3],...__map].join())}
+            out.push('sin entrenar '+[0,1,2,3].map(n=>{state.sessions=[one(n,0)];switchTab('home');const p=[...document.querySelectorAll('#view-home p')].find(x=>x.textContent.endsWith(t('home_missed_msg')));return n+':'+(p?parseInt(p.textContent,10):'no')}).join(' '));return out.join(' | ')})()`;
+        for (const [timezoneId, days] of Object.entries(PLACES)) {
+            const bad = []; await t.cdp('Emulation.setTimezoneOverride', { timezoneId });
+            for (const d of days) for (const [hh, mm] of HOURS) { const [y, m, dd] = d.split('-').map(Number); await t.eval(`__clock(${y},${m - 1},${dd},${hh},${mm})`); const today = await t.eval('todayStr()'), got = await t.eval(LOOK); if (got !== WANT || today !== d) bad.push(`${d} ${hh}:${mm} (${today}) ${got}`); }
+            ok(`${timezoneId}: ${days.length} días, a las 0:05, 11:59, 12:01 y 23:59`, !bad.length, bad.slice(0, 2));
+        }
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('A-49: dentro de un alumno, "en los últimos 30 días" cuenta días y no los últimos 30 entrenos', async (ok) => {
+        const { t, shares: [s] } = await makeCoach(b, makeEnv(), 'Ana', ['Prueba'], [{ name: 'Día A', exercises: [{ name: 'Sentadilla', kind: 'strength', sets: 2, reps: '8' }] }]);
+        await t.eval(`{const get=apiGetRoutine;apiGetRoutine=async(id)=>{const x=await get(id);x.sessions=window.__ago.map(n=>({date:perfAddDays(todayStr(),-n),day_name:'Día A'}));return x}}`);
+        const says = async (ago) => { await t.eval(`window.__ago=${JSON.stringify(ago)};await openStudentDetail('${s.id}')`); return t.eval(`([...document.querySelectorAll('#view-routines p')].map(x=>x.textContent).find(x=>x.startsWith('🔥'))||'')`); };
+        const a = await says([0, 3, 6, 29, 30, 60, 200]), z = await says([31, 45, 90]);
+        ok('entrenó hace 0, 3, 6, 29, 30, 60 y 200 días: son 4', a === '🔥 3 esta semana · 4 en los últimos 30 días', a); ok('lleva más de un mes sin entrenar: 0', z === '🔥 0 esta semana · 0 en los últimos 30 días', z);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
     })
 ]);
 
