@@ -34,6 +34,21 @@ async function link(plan) {
     };
 }
 
+// El alumno con la rutina del coach en su app. say.api puede contestar en lugar del servidor. restore: como una persona, y
+// hasta que la app volvió a abrir
+async function student(plan) {
+    const env = makeEnv(), { shares: [s] } = await makeCoach(b, env, 'Ana', ['Prueba'], plan), say = {}, { p, t } = await ready(b, { env, onApi: (r, u) => say.api && say.api(r, u) }, 0), path = '/api/shares/' + s.token, POST = 'POST ' + path + '/sessions';
+    await t.eval(`{const s=await apiGetShareByToken('${s.token}');linkCoachRoutine(Object.assign({share_token:'${s.token}'},s.routine),true,s)}`); await t.go();
+    const all = async () => (await call(env, 'GET', path)).body.sessions || [];
+    return {
+        p, t, env, say, path, token: s.token, id: s.id, all, day: async (n = 0) => { const d = await t.eval(`perfAddDays(todayStr(),-${n})`); return (await all()).find((x) => x.date === d); },
+        post: async (body, n = 0) => call(env, 'POST', path + '/sessions', { date: await t.eval(`perfAddDays(todayStr(),-${n})`), ...body }),
+        train: async (kg = '60') => { await t.eval(`document.querySelectorAll('[id$=modal]').forEach(x=>x.style.display='none');switchTab('routines');[...document.querySelectorAll('#view-routines .rt-set-row')].forEach(r=>[...r.querySelectorAll('input')].forEach((e,k)=>{e.value=['${kg}','8'][k];e.dispatchEvent(new Event('input',{bubbles:true}))}));finishRoutineSession()`); await sleep(150); await t.tap('aparte'); await sleep(50); },
+        copy: () => t.eval('buildBackup()'), flush: () => t.eval('await flushCoachOutbox()'), queue: () => t.eval('coachOutbox().length'), sent: () => p.log.filter((x) => x === POST).length,
+        restore: async (c) => { await t.eval(`window.__old=1;openBackup(${JSON.stringify(c)});[...document.querySelectorAll('.fv-modal button')].find(x=>x.textContent.trim()===t('imp_confirm')).click()`); await t.until(`!window.__old&&document.readyState==='complete'&&!!state.user`); }
+    };
+}
+
 await Promise.all([
     group('El link del alumno se vuelve a abrir en el mismo idioma', async (ok) => {
         const env = makeEnv(), { shares: [s] } = await makeCoach(b, env, 'Ana', ['Prueba'], PLAN), url = APP + '?r=' + s.token;
@@ -241,6 +256,73 @@ await Promise.all([
         };
         for (const [what, [want, before, now]] of Object.entries(CASES)) { const got = await arrows(before, now); ok(what, got === want, got); }
         ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('A-34: lo que quedó sin mandar en una copia no tapa el día que el coach ya tiene', async (ok) => {
+        const l = await student(PLAN); l.p.net.api = false; await l.train(); await l.flush(); const old = await l.copy();
+        l.p.net.api = true; await l.train('62.5'); await l.t.until('!coachOutbox().length'); const full = await l.day();
+        ok('entrenó dos veces y el coach tiene las dos', full.day_name === 'Día A + Día B' && full.exercises.length === 3, show(full.exercises));
+        l.p.log.length = 0; await l.restore(old); await l.flush();
+        ok('al restaurar la copia de la primera, el coach sigue con las dos', same(await l.day(), full), show((await l.day()).exercises));
+        ok('no se le manda nada, y no queda pendiente', l.sent() === 0 && await l.queue() === 0, [l.p.log, await l.queue()]);
+        ok('en el teléfono queda lo de la copia', await l.t.eval('state.sessions.length') === 1);
+        // Desde ahí, lo que entrena se manda como siempre: sin preguntar antes
+        const tomorrow = `{const d=Date.now()+864e5,D=Date;Date=class extends D{constructor(...a){super(...(a.length?a:[d]))}static now(){return d}}}`;
+        await l.t.eval(tomorrow); l.p.log.length = 0; await l.train(); await l.t.until('!coachOutbox().length');
+        ok('el entreno siguiente sale de una', l.sent() === 1 && l.p.log[0].startsWith('POST '), l.p.log);
+        ok('sin errores en la página', l.t.errors.length === 0, l.t.errors);
+    }),
+
+    group('A-34: si al coach le falta, le llega; si tiene otra cosa de ese día, se suma', async (ok) => {
+        const l = await student(PLAN); l.p.net.api = false; await l.train(); await l.flush(); const old = await l.copy(); l.p.net.api = true;
+        // Con lo que faltaba mandar borrado en el teléfono: solo está en la copia
+        await l.t.eval('saveCoachOutbox([])'); await l.restore(old); await l.t.until('!coachOutbox().length'); let d = await l.day();
+        ok('no lo tenía: le llega entero', !!d && d.day_name === 'Día A' && show(d.exercises) === 'Sentadilla 60x8 60x8 | Press de banca 60x8 60x8', show(d && d.exercises));
+        // Otro día de la rutina, registrado desde el link
+        await l.post({ day_name: 'Día B', exercises: [{ name: 'Sentadilla', sets: [{ kg: 80, reps: 3 }] }, row, run(10)], rpe: 8, note: 'Desde el link' });
+        await l.restore(old); await l.t.until('!coachOutbox().length'); d = await l.day();
+        ok('tenía otro día: queda ese y se le suma este', d.day_name === 'Día B + Día A' && show(d.exercises) === 'Sentadilla 80x3 | Remo con barra 60x8 60x8 | Cinta 10 | Sentadilla 60x8 60x8 | Press de banca 60x8 60x8', [d.day_name, show(d.exercises)]);
+        ok('con el esfuerzo y la nota que ya tenía', d.rpe === 8 && d.note === 'Desde el link', d);
+        await l.restore(old); await l.flush(); ok('restaurarla otra vez no repite nada', same(await l.day(), d), show((await l.day()).exercises));
+        // El mismo día de la rutina, con un peso corregido y con una serie menos
+        await l.post({ day_name: 'Día A', exercises: [{ name: 'Sentadilla', sets: [{ kg: 65, reps: 8 }, { kg: 65, reps: 8 }] }, { name: 'Press de banca', sets: [{ kg: 60, reps: 8 }] }] });
+        await l.restore(old); await l.t.until('!coachOutbox().length'); d = await l.day();
+        ok('tenía el mismo día corregido: no se repite, y solo se suma la serie que faltaba', d.day_name === 'Día A' && show(d.exercises) === 'Sentadilla 65x8 65x8 | Press de banca 60x8 | Press de banca 60x8', show(d.exercises));
+        ok('sin errores en la página', l.t.errors.length === 0, l.t.errors);
+    }),
+
+    group('A-34: si no se puede saber qué tiene el coach, no se manda ni se pierde', async (ok) => {
+        const l = await student(PLAN); l.p.net.api = false; await l.train(); await l.flush(); const today = await l.copy(), old = await l.copy(), gone = (status, body = {}) => (r, u) => u.pathname === l.path ? { status, body } : null;
+        old.data['bm-coach-outbox'] = JSON.stringify(JSON.parse(today.data['bm-coach-outbox']).map((x) => { x.payload.date = new Date(Date.now() - 40 * 864e5).toLocaleDateString('sv'); return x; }));
+        l.p.net.api = true; await l.t.eval('saveCoachOutbox([])'); await l.post({ day_name: 'Día A + Día B', exercises: [press([[70, 5], [70, 5]]), row, { name: 'Sentadilla', sets: [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }, { kg: 60, reps: 8 }] }, press([[60, 8], [60, 8]])] }, 40); const his = await l.day(40);
+        // Tiene más de 14 días: uno de siempre, sin señal, ya habría salido de la cola
+        l.say.api = () => 'cut'; await l.restore(old); await l.flush(); const waits = async () => [await l.queue(), l.sent(), same(await l.day(40), his)].join();
+        ok('sin señal espera, aunque sea de hace 40 días', await waits() === '1,0,true', await waits());
+        for (const [why, api] of [['con error del servidor', gone(500)], ['con demasiados pedidos', gone(429)], ['si el coach cambió el link', gone(410, { moved: true })], ['si la respuesta no se entiende', gone(200, { ok: true })]]) { l.say.api = api; await l.flush(); ok(why + ', también', await waits() === '1,0,true', await waits()); }
+        l.say.api = null; await l.flush(); ok('cuando se puede mirar: ya lo tenía todo, y no se le manda nada', await waits() === '0,0,true', await waits());
+        // El servidor muestra las últimas 30: de uno anterior no se sabe
+        for (let n = 0; n < 30; n++) await l.post({ day_name: 'Día B' }, n); await l.restore(old); await l.flush();
+        ok('si ese día ya no entra en lo que muestra el servidor, espera', await l.queue() === 1 && l.sent() === 0, [await l.queue(), l.p.log.slice(-4)]);
+        // Uno de hoy que espera, y ese mismo día termina otro: sigue sin tapar nada
+        await l.post({ day_name: 'Día A + Otro', exercises: [{ name: 'Sentadilla', sets: [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }] }, press([[60, 8], [60, 8]]), { name: 'Fondos', sets: [{ kg: 0, reps: 12 }] }] });
+        l.say.api = gone(500); await l.restore(today); l.p.log.length = 0; await l.train('62.5'); await l.flush(); ok('otro entreno del mismo día espera con él', await l.queue() === 1 && l.sent() === 0, [await l.queue(), l.p.log.slice(-4)]);
+        await l.t.eval('window.__said=0;{const f=flash;flash=(m,c)=>{if(m===t("coach_sent"))__said++;return f(m,c)}}'); l.say.api = null; await l.flush(); const d = await l.day();
+        ok('y al poder mirar le llega sumado', await l.queue() === 0 && show(d.exercises) === 'Sentadilla 60x8 60x8 | Press de banca 60x8 60x8 | Fondos 0x12 | Sentadilla 62.5x8 62.5x8 | Remo con barra 62.5x8 62.5x8', show(d.exercises));
+        // El coach lo dio de baja: se va de la cola a los 14 días, como siempre
+        l.say.api = (r, u) => u.pathname.startsWith(l.path) ? { status: 404, body: {} } : null; await l.restore(old); await l.flush(); ok('si lo dio de baja, no espera para siempre', await l.queue() === 0, await l.queue());
+        ok('sin errores en la página', l.t.errors.length === 0, l.t.errors);
+    }),
+
+    group('A-34: un día corregido espera a que se sepa qué tiene el coach', async (ok) => {
+        const l = await student([PLAN[0]]), bad = [{ name: 'Sentadilla', sets: [{ kg: 725, reps: 8 }, { kg: 725, reps: 8 }] }], fine = [{ name: 'Sentadilla', sets: [{ kg: 72.5, reps: 8 }, { kg: 72.5, reps: 8 }] }], D = await l.t.eval(`perfAddDays(todayStr(),-2)`);
+        const sess = (e) => ({ id: 5, date: D, day: 'Día A', duration: 40, coachRef: l.id, exercises: e.map((x) => ({ exercise: x.name, sets: x.sets })) });
+        await l.post({ day_name: 'Día A', exercises: bad }, 2);
+        // El teléfono ya tiene el peso corregido; en la cola de la copia estaba el de antes, y el coach lo recibió
+        await l.t.eval(`state.sessions=[${JSON.stringify(sess(fine))}];saveSessions();localStorage.setItem('bm-coma',${JSON.stringify(JSON.stringify({ closed: true, days: { [D]: { list: [sess(bad)], unit: 'kg' } } }))});saveCoachOutbox([${JSON.stringify({ token: l.token, payload: { date: D, day_name: 'Día A', exercises: bad }, old: true })}])`);
+        let n = 0; l.say.api = (r, u) => u.pathname === l.path && r.method === 'GET' && !n++ ? 'cut' : null; l.p.log.length = 0; await l.t.eval('await sendFixedDays()');
+        ok('si justo no se pudo mirar, no se da por enviado', l.sent() === 0 && await l.t.eval(`!!(JSON.parse(localStorage.getItem('bm-coma')).days||{})['${D}']`), l.p.log);
+        await l.t.eval('await sendFixedDays()'); ok('la próxima le llega el corregido', show((await l.day(2)).exercises) === 'Sentadilla 72.5x8 72.5x8' && await l.queue() === 0 && await l.t.eval(`!JSON.parse(localStorage.getItem('bm-coma')).days`), show((await l.day(2)).exercises));
+        ok('sin errores en la página', l.t.errors.length === 0, l.t.errors);
     }),
 
     group('A-27: los tildes del cobro y de las fotos se ven y conservan lo guardado', async (ok) => {

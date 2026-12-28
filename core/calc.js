@@ -1396,6 +1396,25 @@
         return out;
     }
 
+    // Qué tiene un registro del día (mine) que no está en otro (theirs), ejercicio por ejercicio. same: los dos son del mismo
+    // día de la rutina; ahí, si el otro tiene tantas series como este, o más, no le falta nada: pueden estar corregidas.
+    function logMissing(theirs, mine, same) {
+        var rows = function (list, key) {
+            return (list || []).reduce(function (a, e) { return logKey(e) === key ? a.concat(e.kind === 'cardio' ? [e] : e.sets || []) : a; }, []);
+        };
+        var sig = function (r) { return [r.kg, r.reps, r.min, r.km].map(function (n) { return Math.round((Number(n) || 0) * 10); }).join(); };
+        var out = [], seen = {};
+        (mine || []).forEach(function (e) {
+            var key = logKey(e), all = rows(mine, key), left = rows(theirs, key).map(sig);
+            if (seen[key]) return;
+            seen[key] = true;
+            if (same && left.length >= all.length) return;
+            var miss = all.filter(function (r) { var i = left.indexOf(sig(r)); if (i >= 0) left.splice(i, 1); return i < 0; });
+            if (e.kind === 'cardio') out = out.concat(miss); else if (miss.length) out.push({ name: e.name, sets: miss });
+        });
+        return out;
+    }
+
     // Series para precargar al registrar: las de la última vez que hizo ese
     // ejercicio o, si nunca lo registró, las del plan (series × reps @ kg; '8-12' → 8).
     // day e i: el día completo y cuál de sus tarjetas es, para el ejercicio que está repetido.
@@ -1573,6 +1592,7 @@
         logRows: logRows,
         logMerge: logMerge,
         logLimit: logLimit,
+        logMissing: logMissing,
         listKeys: listKeys,
         graft: graft,
         mergeList: mergeList,

@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-84', pt: 'app/i18n-pt.js?v=2-84', health: 'app/health.js?v=2-84', qr: 'app/qr.js?v=2-84' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-85', pt: 'app/i18n-pt.js?v=2-85', health: 'app/health.js?v=2-85', qr: 'app/qr.js?v=2-85' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-84" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-84" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-85" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-85" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2671,8 +2671,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-84"></script>
-    <script src="core/i18n-data.js?v=2-84"></script>
+    <script src="core/calc.js?v=2-85"></script>
+    <script src="core/i18n-data.js?v=2-85"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -5493,6 +5493,9 @@
             if (!put['bm-coma']) put['bm-coma'] = '{"dot":true}';   // copia de antes de la 2-64: se vuelven a mirar los pesos
             if (playSub) put['bm-play-sub'] = playSub;               // la suscripción de Play es de este teléfono: borrarla cortaría la renovación
             if (p.licenseCode) put['bm-restore-license'] = p.licenseCode;
+            // Lo que faltaba mandarle al coach pudo haberle llegado después de esa copia, y más completo: antes de mandarlo se mira
+            const q = parsed(put['bm-coach-outbox']);
+            if (Array.isArray(q)) put['bm-coach-outbox'] = JSON.stringify(q.map(x => Object.assign({}, x, { old: true })));
             const no = await replaceAll(put, BACKUP_EXCLUDE.filter(k => !LIVE[k] && k !== 'bm-oracle-cache'));   // lo que estaba en curso y el análisis del Oracle son de los datos de antes
             if (no) return t('imp_' + no);
             location.reload();
@@ -15598,9 +15601,11 @@
         let _coachMem = null;   // con el almacenamiento lleno, la cola sigue en memoria
         function coachOutbox() { if (_coachMem) return _coachMem; try { return JSON.parse(localStorage.getItem('bm-coach-outbox') || '[]'); } catch { return []; } }
         function saveCoachOutbox(q) { q = q.slice(-20); try { localStorage.setItem('bm-coach-outbox', JSON.stringify(q)); _coachMem = null; } catch { _coachMem = q; } }
-        // Una por link y fecha: la más nueva reemplaza a la que esperaba
+        // Una por link y fecha: la más nueva reemplaza a la que esperaba. old: vino en una copia restaurada, y todavía no se miró
+        // qué tiene el coach de ese día (coachUnion)
         function queueCoachSession(token, payload) {
-            saveCoachOutbox(coachOutbox().filter(x => !(x && x.payload && x.token === token && x.payload.date === payload.date)).concat({ token, payload }));
+            const q = coachOutbox(), same = (x) => !!(x && x.payload) && x.token === token && x.payload.date === payload.date;
+            saveCoachOutbox(q.filter(x => !same(x)).concat({ token, payload, old: q.some(x => same(x) && x.old) || undefined }));
         }
         // Saca de la cola solo lo que se mandó (mientras tanto pudo entrar algo nuevo)
         function unqueueCoachSession(token, payload) {
@@ -15643,6 +15648,19 @@
                 return sendCoachOutbox();
             }).catch(() => { });
         }
+        // Lo que hay que mandar de un envío viejo (old): lo que el coach ya tiene de ese día y lo que le falte. Nada, si lo tiene
+        // todo. Si no se puede saber, da error: no se manda y sigue en la cola.
+        async function coachUnion(token, mine, signal) {
+            const resp = await fetch(getApiBase() + '/api/shares/' + token, { cache: 'no-store', signal });
+            if (resp.status === 404) return mine;   // el coach lo dio de baja: lo contesta el envío
+            const j = resp.ok ? await resp.json() : {}, has = j.sessions || [], his = has.find(s => s.date === mine.date);
+            if (j.closed) return mine;   // el acceso terminó: también
+            if (!j.routine || (!his && has.length >= 30 && mine.date < has[has.length - 1].date)) throw new Error('coach');   // el servidor muestra las últimas 30
+            if (!his) return mine;
+            const all = mine.exercises || [], same = hasDayName(his.day_name, mine.day_name);
+            const more = logMissing(his.exercises, coachSets(logLimit(all)).concat(all.filter(e => e.kind === 'cardio')), same);
+            return more.length ? Object.assign({}, mine, his, { day_name: same ? his.day_name : joinDayNames([his.day_name, mine.day_name]), exercises: (his.exercises || []).concat(more) }) : null;
+        }
         async function sendCoachOutbox() {
             const asked = await askedDates();
             const q = coachOutbox().filter(it => it && it.payload && !asked.includes(it.payload.date)); if (!q.length || noBackendInProd() || !termsAccepted()) return;
@@ -15652,10 +15670,15 @@
                 if (it.payload.date === _coachAsking || !coachOutbox().some(x => JSON.stringify(x) === raw)) continue;   // falta que elija, ya se mandó o la reemplazó una más nueva
                 const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);   // uno colgado no traba a los demás: queda en cola
                 const out = () => { unqueueCoachSession(it.token, it.payload); coachGot(it.token, it.payload); };
-                // El servidor corta cada ejercicio en 12 series: las que siguen van en otra entrada
-                try { await apiPostShareSession(it.token, Object.assign({}, it.payload, { exercises: logLimit(it.payload.exercises) }), ctl.signal); _coachSent.add(raw); out(); }
-                catch (e) { if (e.closed || it.payload.date < cutoff) out(); }   // el acceso terminó, o tiene más de 14 días y no pudo salir
-                finally { clearTimeout(timer); }
+                try {
+                    const p = it.old ? await coachUnion(it.token, it.payload, ctl.signal) : it.payload;
+                    // El servidor corta cada ejercicio en 12 series: las que siguen van en otra entrada
+                    if (p) await apiPostShareSession(it.token, Object.assign({}, p, { exercises: logLimit(p.exercises) }), ctl.signal);
+                    _coachSent.add(JSON.stringify({ token: it.token, payload: it.payload })); out();
+                } catch (e) {
+                    // El acceso terminó, o tiene más de 14 días y no pudo salir. Uno de una copia espera, salvo que el servidor lo rechace
+                    if (e.closed || (it.payload.date < cutoff && (!it.old || e.status === 404 || e.status === 400))) out();
+                } finally { clearTimeout(timer); }
             }
         }
         // Dos días de la rutina hechos en la misma fecha viajan juntos: "Día A + Día B". El servidor
@@ -15746,6 +15769,7 @@
                     if (!was.length || !now.length || sig(was) === sig(now)) continue;   // nada de este coach, o se deshizo
                     const late = () => { const n = r.coach.coachName || ''; (tell[n] = tell[n] || []).push(d); };
                     const q = coachOutbox().find(x => x && x.payload && x.token === r.coach.token && x.payload.date === d);
+                    if (q && q.old) { wait.add(d); continue; }   // de una copia, y no se pudo mirar qué tiene el coach
                     const rec = q ? q.payload : has.find(s => s.date === d);
                     if (!rec) { if (has.length >= 30 && d < has[has.length - 1].date && d >= since) late(); continue; }   // el servidor muestra las últimas 30
                     const theirs = coachSets(rec.exercises);

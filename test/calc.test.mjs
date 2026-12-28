@@ -7,7 +7,7 @@ import path from 'node:path';
 const require = createRequire(import.meta.url);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const calc = require(path.join(here, '..', 'core', 'calc.js'));
-const { zipParts, logRows, logMerge, logLimit, sessionPerf, performanceSignals, planMuscleSets, adjustMuscleVolume, strengthKcal, proteinWeight, calcTDEE, calcMacros, formatPortion, calcDailyBalance, calc1RM, cardioKcal, platesPerSide, warmupSets, weightTrend, adaptiveTDEE, maintenanceOf, muscleTargets, muscleSets, isoWeek, topSet, exerciseTrend, prefillSets, localDateStr, cardioWeek } = calc;
+const { zipParts, logRows, logMerge, logLimit, logMissing, sessionPerf, performanceSignals, planMuscleSets, adjustMuscleVolume, strengthKcal, proteinWeight, calcTDEE, calcMacros, formatPortion, calcDailyBalance, calc1RM, cardioKcal, platesPerSide, warmupSets, weightTrend, adaptiveTDEE, maintenanceOf, muscleTargets, muscleSets, isoWeek, topSet, exerciseTrend, prefillSets, localDateStr, cardioWeek } = calc;
 
 let pass = 0, fail = 0;
 function ok(name, cond, extra) { if (cond) { pass++; console.log('  ✓ ' + name); } else { fail++; console.log('  ✗ ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra) : '')); } }
@@ -274,6 +274,14 @@ console.log('Link del alumno: repartir lo enviado entre las tarjetas y volver a 
     ok('y otro día se precargan igual', eq([0, 1].map((i) => kg(prefillSets('Press', [{ exercises: cut }], both[i], both, i))), [kg(S(7, 70)), kg(S(7, 50))]));
     const full = Array.from({ length: 19 }, (_, i) => ({ name: 'Ej ' + i, sets: S(3, 10) }));
     ok('si partirlo dejara afuera a otro ejercicio (el servidor guarda 20), no se parte', eq(sizes(logLimit(day14.concat(full))), ['Press14'].concat(sizes(full))) && logLimit(day14.concat(full.slice(1))).length === 20);
+    // Lo que hay en un registro del día y le falta al otro (un envío que vino en una copia, contra lo que el coach ya tiene)
+    const X = (name, ...l) => ({ name, sets: l.map(([kg, reps]) => ({ kg, reps })) }), C = (name, min, km) => Object.assign({ name, kind: 'cardio', min }, km ? { km } : {}), was = [X('Press', [70, 5], [70, 5], [50, 12]), X('Remo', [60, 8])];
+    ok('lo mismo, o más: no falta nada', [was, was.concat(X('Fondos', [0, 10])), [X(' PRESS ', [70, 5]), X('Remo', [60, 8], [60, 8]), X('press', [50, 12], [70, 5])]].every((l) => [true, false].every((same) => eq(logMissing(l, was, same), []))));
+    ok('falta un ejercicio, o algunas series: van solo esas', eq(logMissing([X('Press', [70, 5])], was, true), [X('Press', [70, 5], [50, 12]), X('Remo', [60, 8])]));
+    ok('si el otro no tiene nada, va todo junto, en orden', eq(logMissing(undefined, [X('Press', [70, 5]), X('Remo', [60, 8]), X('Press', [50, 12])], false), [X('Press', [70, 5], [50, 12]), X('Remo', [60, 8])]));
+    ok('el mismo día de la rutina con otros pesos está corregido: no se repite', eq(logMissing([X('Press', [72.5, 5], [72.5, 5], [52.5, 12]), X('Remo', [60, 8])], was, true), []));
+    ok('si es otro día de la rutina, son series distintas: van', eq(logMissing([X('Press', [80, 3], [80, 3], [80, 3])], [X('Press', [70, 5])], false), [X('Press', [70, 5])]));
+    ok('el cardio se cuenta por renglón, como lo redondea el servidor', eq(logMissing([C('Cinta', 10, 5.3)], [C('Cinta', 10, 5.25), C('Cinta', 20), X('Cinta', [0, 10])], true), [C('Cinta', 20), X('Cinta', [0, 10])]));
 }
 
 console.log('Ajuste por rendimiento (fatiga, progreso y volumen)');
