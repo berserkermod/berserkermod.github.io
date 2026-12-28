@@ -28,6 +28,7 @@ console.log('\n=== release ===\n');
 const swVersion = (sw.match(/const VERSION = '([^']+)'/) || [])[1];
 ok('sw.js declara VERSION', !!swVersion, swVersion);
 ok('la caché del SW se nombra con la versión', /const CACHE = 'berserkermod-v' \+ VERSION/.test(sw));
+ok('y la página la busca con ese mismo nombre, para saber si ya es la nueva', html.includes("now !== 'berserkermod-v' + BM_FILES.en.split('v=')[1]") && /var BM_FILES = \{ en: 'app\/i18n-en\.js\?v=[\d-]+'/.test(html));
 
 const scripts = [...html.matchAll(/<script src="(core\/[\w-]+\.js)(?:\?v=([^"]*))?"><\/script>/g)].map((m) => ({ file: m[1], v: m[2] || '' }));
 ok('el HTML carga calc.js e i18n-data.js', ['core/calc.js', 'core/i18n-data.js'].every((f) => scripts.some((s) => s.file === f)), scripts);
