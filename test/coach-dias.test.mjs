@@ -105,6 +105,15 @@ for (const [name, [fn, alone, both]] of Object.entries(ACTS)) for (const withLin
     ok('el cardio de la rutina se corrige y se borra igual', a === '[Día A] Press 60/60/60 · Remo 50/50 · Cinta 12 min' && b === '[Día A] Press 60/60/60 · Remo 50/50', [a, b]);
 }
 
+{
+    // El servidor corta cada ejercicio en 12 series: las que siguen van en otra entrada
+    const Z = (...l) => ({ date: T, day_name: 'Día A', exercises: [ex('Press', ...l)] }), n80 = (n) => Array(n).fill(80), long = async (fn, how, more) => { const srv = await real(), p = await phone(srv).change(Z(...n80(14))).flush(how); if (more) await (await link(srv).open()).save(more); await p.edit(fn).flush(); await p.flush(); return srv.show(); }, L = (...l) => '[Día A] Press ' + l.map((x) => x.join('/')).join(' · Press ');
+    let got = await long((d) => { press(d).sets[13].kg = 85; }); ok('con 14 series: corrige la última', got === L(n80(12), [80, 85]), got);
+    got = await long((d) => { press(d).sets.splice(0, 3); }); ok('   borra tres: vuelven a entrar en una sola entrada', got === L(n80(11)), got);
+    got = await long((d) => { press(d).sets[13].kg = 85; }, 'llegó'); ok('   el primer envío llegó y no volvió la respuesta: no se repite nada', got === L(n80(12), [80, 85]), got);
+    got = await long((d) => { press(d).sets[13].kg = 85; }, '', (d) => { d.exercises[1].sets.push({ kg: 40, reps: 15 }); return d; }); ok('   con una serie más en el link', got === L(n80(12), [80, 85, '40x15']), got);
+}
+
 console.log('\nEl mismo día en el link y en la app');
 {
     let srv = await real(); await (await link(srv).open()).save(() => ({ day_name: 'Día A', exercises: [ex('Press', 60, 60, 60), ex('Remo', 50, 50)], rpe: 8 }));
@@ -212,13 +221,13 @@ async function dice(N, W, from, useLink) {
     const sets = (d, name) => ((d && d.exercises) || []).filter((e) => e.name === name).flatMap((e) => (e.sets ? e.sets : [{ kg: 'm' + e.min }]));
     for (let t = 0; t < N; t++) {
         const srv = fake(), p = phone(srv), l = link(srv), log = [], added = [], swapped = {}, count = {}; let kg = 0, opened = false, retry = null, rpe, note, min = 1;
-        const fresh = () => ({ kg: W ? 60 + 5 * rnd(W) : ++kg, reps: 8 }), at = () => srv.list().then((x) => x.find((s) => s.date === T)), says = (d) => show(d);
+        const fresh = () => ({ kg: W ? 60 + 5 * rnd(W) : ++kg, reps: 8 }), at = () => srv.list().then((x) => x.find((s) => s.date === T)), says = (d) => show(d), sent = (d) => show({ ...d, exercises: logLimit(d.exercises) });   // más de 12 series van en dos entradas
         const change = (fn, what, date = T) => { const had = !!p.days[date], was = JSON.stringify(p.days[date]); p.edit((d) => { fn(d); d.exercises = d.exercises.filter((e) => !e.sets || e.sets.length); if (!d.exercises.length) d.day_name = ''; }, date); if (JSON.stringify(p.days[date]) === was) return; if (had && !p.days[date]) res.empties++; if (!had) { res.again += count[date] ? 1 : 0; count[date] = 1; } log.push(`app ${date === T ? '' : 'ayer '}${what} → ${says(p.days[date])}`); };
         const saveLink = async (fn, what, how, done) => { if (!opened) return; const m = clone(l.base) || { day_name: 'Día A', exercises: [] }; m.exercises = m.exercises || []; if (fn(m) === false) return; const go = (h) => l.save(() => clone(m), h).then(async () => log.push(`link ${what} ${h || 'bien'} → coach ${says(await at())}`)); await go(how); if (how) retry = async () => { retry = null; await go(); done(); }; else done(); };
         for (let i = 0, n = 3 + rnd(11); i < n; i++) {
             const k = rnd(useLink ? 17 : 11), M = p.days[T], dn = rnd(2) ? 'Día A' : 'Día B', cut = [, , , 'llegó', 'no llegó'][rnd(5)], one = (d) => d.exercises.filter((e) => e.sets)[0] && d.exercises.filter((e) => e.sets)[rnd(d.exercises.filter((e) => e.sets).length)];
             if (retry && k > 10) { await retry(); continue; }   // la hoja del link quedó abierta con el error: primero se guarda de nuevo
-            if (k <= 1 || !M && k < 5) change((d) => { if (hasDayName(d.day_name, dn)) return; d.day_name = joinDayNames([d.day_name, dn]); PLAN[dn].forEach((x) => { const e = d.exercises.find((y) => y.name === x), s = [fresh(), fresh(), fresh()]; if (e) e.sets.push(...s); else d.exercises.push({ name: x, sets: s }); }); if (!rnd(3)) d.exercises.push(run(min++)); }, 'termina ' + dn);
+            if (k <= 1 || !M && k < 5) change((d) => { if (hasDayName(d.day_name, dn)) return; d.day_name = joinDayNames([d.day_name, dn]); PLAN[dn].forEach((x) => { const e = d.exercises.find((y) => y.name === x), s = Array.from({ length: rnd(8) ? 3 : 11 + rnd(4) }, fresh); if (e) e.sets.push(...s); else d.exercises.push({ name: x, sets: s }); }); if (!rnd(3)) d.exercises.push(run(min++)); }, 'termina ' + dn);
             else if (k === 2) change((d) => { const e = one(d); if (e) e.sets[rnd(e.sets.length)] = fresh(); }, 'corrige');
             else if (k === 3) change((d) => { const e = one(d); if (e) e.sets.splice(rnd(e.sets.length), 1); }, 'borra una serie');
             else if (k === 4) change((d) => { d.exercises.splice(rnd(d.exercises.length), 1); }, 'borra un ejercicio');
@@ -236,7 +245,7 @@ async function dice(N, W, from, useLink) {
         if (p.posts.some((x) => !(x.exercises || []).length)) bad.add('mandó un día vacío');
         for (const date of [T, Y]) {
             const m = p.days[date], c = (await srv.list()).find((s) => s.date === date); if (!m) continue;
-            if (!useLink || date === Y) { if (show(c) !== show(m)) bad.add(useLink ? 'el otro día quedó distinto' : 'el coach ve algo distinto del teléfono'); continue; }
+            if (!useLink || date === Y) { if (show(c) !== sent(m)) bad.add(useLink ? 'el otro día quedó distinto' : 'el coach ve algo distinto del teléfono'); continue; }
             for (const name of new Set(m.exercises.concat((c && c.exercises) || []).map((e) => e.name))) {
                 const x = vals(sets(c, name)), left = vals(sets(m, name)).filter((v) => { const i = x.indexOf(v); if (i >= 0) x.splice(i, 1); return i < 0; }), mine = added.filter((a) => a[0] === name).map((a) => a[1]), sw = swapped[name] || [];
                 const ghosts = x.filter((v) => { const i = mine.indexOf(v); if (i >= 0) mine.splice(i, 1); return i < 0; });
