@@ -315,6 +315,8 @@ await Promise.all([
 
     group('A-34: un día corregido espera a que se sepa qué tiene el coach', async (ok) => {
         const l = await student([PLAN[0]]), bad = [{ name: 'Sentadilla', sets: [{ kg: 725, reps: 8 }, { kg: 725, reps: 8 }] }], fine = [{ name: 'Sentadilla', sets: [{ kg: 72.5, reps: 8 }, { kg: 72.5, reps: 8 }] }], D = await l.t.eval(`perfAddDays(todayStr(),-2)`);
+        // La app también sincroniza sola al abrir: acá no, desde antes de sembrar, así el corte le toca a la primera consulta de estas
+        await l.t.eval(`await (async()=>{while(_coachSyncing)await new Promise(r=>setTimeout(r,50));_coachSyncing=true})()`);
         const sess = (e) => ({ id: 5, date: D, day: 'Día A', duration: 40, coachRef: l.id, exercises: e.map((x) => ({ exercise: x.name, sets: x.sets })) });
         await l.post({ day_name: 'Día A', exercises: bad }, 2);
         // El teléfono ya tiene el peso corregido; en la cola de la copia estaba el de antes, y el coach lo recibió
