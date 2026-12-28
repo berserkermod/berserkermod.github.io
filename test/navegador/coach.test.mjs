@@ -225,6 +225,24 @@ await Promise.all([
         }
     }),
 
+    group('A-37: la flecha del panel compara el ejercicio repetido entero', async (ok) => {
+        const env = makeEnv(), { t, shares: [s] } = await makeCoach(b, env, 'Ana', ['Prueba'], TWICE), H = [[70, 5], [70, 5]], L = [[50, 12], [50, 12]];
+        // Lo que registró hace tres días y ayer, y la flecha que ve el coach al lado de cada renglón de ayer
+        const arrows = async (before, now) => {
+            for (const [n, exercises] of [[3, before], [1, now]]) await call(env, 'POST', '/api/shares/' + s.token + '/sessions', { date: await t.eval(`perfAddDays(todayStr(),-${n})`), day_name: 'Día A', exercises });
+            await t.eval(`setRoutinesMode('students');switchTab('routines');await openStudentDetail('${s.id}')`);
+            return t.eval(`[...document.querySelectorAll('#view-routines span[title]')].filter(x=>/^[↑↓=]$/.test(x.textContent)).map(x=>x.textContent).join('')`);
+        };
+        const CASES = {
+            'antes dos entradas (link) y ahora una (app), las mismas series: igual': ['=', [press(H), press(L)], [press(H.concat(L))]],
+            'al revés, también igual en las dos': ['==', [press(H.concat(L))], [press(H), press(L)]],
+            'subió solo la segunda: sube': ['↑↑', [press(H), press(L)], [press(H), press([[55, 12], [55, 12]])]],
+            'bajó solo la segunda: baja': ['↓↓', [press(H), press(L)], [press(H), press([[50, 12], [50, 8]])]]
+        };
+        for (const [what, [want, before, now]] of Object.entries(CASES)) { const got = await arrows(before, now); ok(what, got === want, got); }
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
     group('A-27: los tildes del cobro y de las fotos se ven y conservan lo guardado', async (ok) => {
         // El cuadradito de la última ventana: tamaño, si está a la vista (lo que hay en ese punto es él) y si está tildado
         const BOX = `(()=>{const i=[...document.querySelectorAll('input[type=checkbox]')].pop();if(!i)return 'no está';i.scrollIntoView({block:'center'});const r=i.getBoundingClientRect();return [Math.round(r.width)+'x'+Math.round(r.height),r.width>0&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===i?'a la vista':'no se ve',i.checked?'tildado':'sin tildar'].join(' ')})()`;

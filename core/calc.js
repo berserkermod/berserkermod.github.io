@@ -823,19 +823,16 @@
     // lo hizo (sesiones en orden desc): 1 subió, -1 bajó, 0 igual, null sin referencia.
     // Manda la mejor serie (kg, después reps); si empata, el volumen total (kg × reps),
     // así subir una serie de 77,5 a 80 con la misma mejor serie también cuenta.
+    // Un ejercicio repetido en el día puede llegar en varias entradas: se comparan todas sus series juntas.
     function exerciseTrend(sessions, idx, name) {
         var list = sessions || [];
         var find = function (s) {
-            var exs = (s && s.exercises) || [];
-            for (var i = 0; i < exs.length; i++) {
-                if (!sameExercise(exs[i].name, name) || !exs[i].sets) continue;
-                var top = topSet(exs[i].sets);
-                if (!top) return null;
-                var vol = 0;
-                exs[i].sets.forEach(function (x) { vol += (Number(x.kg) || 0) * (Number(x.reps) || 0); });
-                return { kg: top.kg, reps: top.reps, vol: Math.round(vol * 10) / 10 };
-            }
-            return null;
+            var sets = [], vol = 0;
+            ((s && s.exercises) || []).forEach(function (e) { if (sameExercise(e.name, name) && e.sets) sets = sets.concat(e.sets); });
+            var top = topSet(sets);
+            if (!top) return null;
+            sets.forEach(function (x) { vol += (Number(x.kg) || 0) * (Number(x.reps) || 0); });
+            return { kg: top.kg, reps: top.reps, vol: Math.round(vol * 10) / 10 };
         };
         var sign = function (a, b) { return a === b ? 0 : (a > b ? 1 : -1); };
         var cur = find(list[idx]);

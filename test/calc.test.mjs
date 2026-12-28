@@ -233,6 +233,11 @@ console.log('Modo Coach: semana ISO, mejor serie, progreso y precarga');
         { exercises: [{ name: 'Sentadilla', sets: [{ kg: 80, reps: 6 }, { kg: 80, reps: 6 }, { kg: 80, reps: 6 }] }] }
     ];
     ok('misma mejor serie: desempata el volumen (77,5 → 80 en la S3 = subió; al revés = bajó)', exerciseTrend(vol, 0, 'Sentadilla') === 1 && exerciseTrend(vol, 1, 'Sentadilla') === -1);
+    // El mismo ejercicio dos veces en el día: desde el link llega en dos entradas y desde la app en una sola
+    const day = (...l) => ({ exercises: l.map(sets => ({ name: 'Press', sets: sets.map(([kg, reps]) => ({ kg, reps })) })) }), H = [[70, 5], [70, 5]], L = [[50, 12], [50, 12]], two = day(H, L), one = day(H.concat(L));
+    ok('un ejercicio repetido se compara entero: las mismas series en dos entradas o en una dan igual', [[two, one], [one, two], [day(L, H), two], [two, two]].every(l => exerciseTrend(l, 0, 'Press') === 0));
+    ok('y cuenta lo que cambió en cualquiera de las dos', exerciseTrend([day(H, [[55, 12], [55, 12]]), two], 0, 'Press') === 1 && exerciseTrend([day(H, [[50, 12]]), one], 0, 'Press') === -1 && exerciseTrend([day(L, [[75, 5]]), one], 0, 'Press') === 1);
+    ok('una entrada sin series o de cardio con el mismo nombre no molesta', exerciseTrend([{ exercises: [{ name: 'Press', kind: 'cardio', min: 5 }, { name: 'Press', sets: [] }].concat(two.exercises) }, one], 0, 'press') === 0);
     ok('precarga: lo último que registró', eq(prefillSets('press', ses, { sets: 4, reps: '10', kg: 40 }), [{ kg: 60, reps: 6 }]));
     ok('precarga sin historial: el plan (8-12 → 8)', eq(prefillSets('Curl', ses, { sets: 3, reps: '8-12', kg: 12.5 }), [{ kg: 12.5, reps: 8 }, { kg: 12.5, reps: 8 }, { kg: 12.5, reps: 8 }]));
     ok('precarga sin plan: 3 series vacías; tope 12', prefillSets('X', [], null).length === 3 && prefillSets('X', [], { sets: 40 }).length === 12);
