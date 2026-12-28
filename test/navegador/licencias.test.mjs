@@ -185,7 +185,7 @@ await Promise.all([
         await t.eval(`await activateCode('${G}',{share:'${s.token}'})`); let x = await now(t);
         ok('el del coach suma los días del que había pagado', x.lic.join() === `premium,${G},123`, x); const sess = await t.eval(`read('bm-sessions')`);
         await c.eval(`await api('DELETE','/api/routines/${s.id}')`); ok('la baja anula el del coach', rec(env, G).revoked === true && !rec(env, A).revoked);
-        await t.eval(`await syncCoachRoutines(true)`); x = await now(t);
+        await t.until(`!_coachSyncing`); await t.eval(`await syncCoachRoutines(true)`); x = await now(t);   // si la app justo lo está haciendo sola, este no hace nada
         ok('sigue con lo que pagó, sin escribir nada', x.lic.join() === `premium,${A},92` && x.on, x);
         ok('y el aviso de la baja no dice que perdió Premium', (await t.eval(`JSON.parse(read('bm-coach-gone'))`)).premium === false, await t.eval(`read('bm-coach-gone')`));
         ok('sus entrenos siguen', await t.eval(`read('bm-sessions')`) === sess);
