@@ -1396,23 +1396,181 @@
         return out;
     }
 
+    // Las series de un ejercicio (o los renglones de un cardio), juntando sus entradas. Se comparan como las redondea el servidor.
+    function logSets(list, key) {
+        return (list || []).reduce(function (a, e) { return logKey(e) === key ? a.concat(e.kind === 'cardio' ? [e] : e.sets || []) : a; }, []);
+    }
+    function setSig(r) { return [r.kg, r.reps, r.min, r.km].map(function (n) { return Math.round((Number(n) || 0) * 10); }).join(); }
+    function sameSets(a, b) { return a.length === b.length && a.every(function (r, i) { return setSig(r) === setSig(b[i]); }); }
+    // Las de a que no están en b
+    function lessSets(a, b) {
+        var left = b.map(setSig);
+        return a.filter(function (r) { var i = left.indexOf(setSig(r)); if (i >= 0) left.splice(i, 1); return i < 0; });
+    }
+
     // Qué tiene un registro del día (mine) que no está en otro (theirs), ejercicio por ejercicio. same: los dos son del mismo
     // día de la rutina; ahí, si el otro tiene tantas series como este, o más, no le falta nada: pueden estar corregidas.
     function logMissing(theirs, mine, same) {
-        var rows = function (list, key) {
-            return (list || []).reduce(function (a, e) { return logKey(e) === key ? a.concat(e.kind === 'cardio' ? [e] : e.sets || []) : a; }, []);
-        };
-        var sig = function (r) { return [r.kg, r.reps, r.min, r.km].map(function (n) { return Math.round((Number(n) || 0) * 10); }).join(); };
         var out = [], seen = {};
         (mine || []).forEach(function (e) {
-            var key = logKey(e), all = rows(mine, key), left = rows(theirs, key).map(sig);
+            var key = logKey(e), all = logSets(mine, key), has = logSets(theirs, key);
             if (seen[key]) return;
             seen[key] = true;
-            if (same && left.length >= all.length) return;
-            var miss = all.filter(function (r) { var i = left.indexOf(sig(r)); if (i >= 0) left.splice(i, 1); return i < 0; });
+            if (same && has.length >= all.length) return;
+            var miss = lessSets(all, has);
             if (e.kind === 'cardio') out = out.concat(miss); else if (miss.length) out.push({ name: e.name, sets: miss });
         });
         return out;
+    }
+
+    // Lo registrado, como lo guarda el servidor (cleanSessionExercises), para comparar
+    function logClean(list) {
+        var n = function (v, max) { v = Number(v) || 0; return v >= 0 && v <= max ? Math.round(v * 10) / 10 : 0; };
+        return (list || []).slice(0, LOG_EX_MAX).map(function (e) {
+            var x = { name: String((e && e.name) || '').trim().slice(0, 60) };
+            if (e && e.kind === 'cardio') {
+                x.kind = 'cardio';
+                if (n(e.min, 600)) x.min = n(e.min, 600);
+                if (n(e.km, 500)) x.km = n(e.km, 500);
+                return x.name && (x.min || x.km) ? x : null;
+            }
+            x.sets = ((e && e.sets) || []).slice(0, LOG_SETS_MAX).map(function (s) { return { kg: n(s && s.kg, 1000), reps: n(s && s.reps, 200) }; }).filter(function (s) { return s.reps > 0; });
+            return x.name && x.sets.length ? x : null;
+        }).filter(Boolean);
+    }
+
+    // Dos días de la rutina hechos en la misma fecha viajan juntos: "Día A + Día B". El servidor corta el nombre en 60
+    // letras, así que si no entran se acorta cada uno por igual.
+    function joinDayNames(names) {
+        var l = names.map(function (n) { return String(n || '').trim(); }).filter(function (n, i, all) { return n && all.indexOf(n) === i; }).slice(0, 3), full = l.join(' + ');
+        return full.length <= 60 ? full : l.map(function (n) { return n.slice(0, l.length > 2 ? 18 : 28).trim(); }).join(' + ');
+    }
+    // Cómo puede haber quedado un nombre: entero, o acortado
+    function dayForms(name) { return [name].concat([60, 28, 18].map(function (n) { return name.slice(0, n).trim(); })); }
+    function hasDayName(full, name) {
+        var f = String(full || ''), n = String(name || '').trim();
+        return f === n || (!!n && dayForms(n).some(function (x) { return (' + ' + f + ' + ').indexOf(' + ' + x + ' + ') >= 0; }));
+    }
+    // Los días que hay en un nombre junto, en orden. known: los de la rutina, porque uno puede tener un + propio ("Pecho + Bíceps")
+    function splitDayNames(full, known) {
+        var l = (known || []).map(function (n) { return String(n || '').trim(); }).filter(Boolean).sort(function (a, b) { return b.length - a.length; });
+        var s = l.reduce(function (s, n, i) {
+            var x = dayForms(n).filter(function (x) { return s.indexOf(' + ' + x + ' + ') >= 0; })[0];
+            return x ? s.replace(' + ' + x + ' + ', function () { return ' + \n' + i + ' + '; }) : s;
+        }, ' + ' + String(full || '').trim() + ' + ');
+        return s.split(' + ').filter(Boolean).map(function (x) { return x.charAt(0) === '\n' ? l[x.slice(1)] : x; });
+    }
+
+    // ── Lo que se le manda al coach de un día que cambió ──
+    // El servidor guarda una sesión por fecha y se queda con la última, y el mismo día se puede cargar desde la app y desde
+    // el link. Por eso cada envío lleva cómo estaba el día acá antes del cambio (was), y antes de mandar se mira cómo lo
+    // tiene el coach: así va lo que cambió acá, también lo borrado, y queda lo que vino del otro lado.
+    //
+    // Un ejercicio. a: antes del cambio · m: cómo quedó · c: cómo lo tiene el coach · same: lo nuevo de los dos lados es del
+    // mismo día de la rutina · link: el cambio se hizo en el link. Si los dos cambiaron lo mismo vale lo de la app.
+    function applySets(a, m, c, same, link) {
+        if (!a.length && !same) return c.concat(m);                    // de dos días distintos: van los dos
+        if (!c.length) return link && sameSets(a, m) ? c : m;          // el coach no lo tiene: se le repone (desde el link, si lo tocó)
+        if (sameSets(c, m) || sameSets(a, m)) return c;                // ya está, o acá no se tocó
+        if (sameSets(c, a)) return m;                                  // lo tiene como estaba: va lo de acá, con lo borrado
+        var top = link ? c : m, low = link ? m : c;
+        if (!a.length) return low.length > top.length ? top.concat(lessSets(low, top).slice(top.length - low.length)) : top;
+        if (a.length === m.length && a.length === c.length) return top.map(function (r, i) { return setSig(r) === setSig(a[i]) ? low[i] : r; });
+        var out = top.slice(), more = lessSets(low, a);                // lo que el otro lado sumó, y lo que corrigió o sacó
+        lessSets(a, low).forEach(function (g) {
+            var i = out.map(setSig).indexOf(setSig(g));
+            if (i < 0) more.shift(); else if (more.length) out[i] = more.shift(); else out.splice(i, 1);
+        });
+        return out.concat(more);
+    }
+    // ¿Llegó un envío del que no volvió la respuesta (tried)? El día viaja entero: si se ve algo de lo que cambiaba, llegó todo
+    function logArrived(was, tried, his, known) {
+        if (!tried || !his) return false;
+        var has = splitDayNames(his.day_name, known), a = logClean(was && was.exercises), m = logClean(tried.exercises), c = his.exercises;
+        var inside = function (x, y) { return !lessSets(x, y).length; };
+        return splitDayNames(tried.day_name, known).every(function (n) { return has.indexOf(n) >= 0; }) && m.concat(a).some(function (e) {
+            var k = logKey(e), x = logSets(a, k), y = logSets(m, k), z = logSets(c, k), up = lessSets(y, x), down = lessSets(x, y);
+            if (!up.length && !down.length) return !sameSets(x, y) && sameSets(z, y);   // cambió solo el orden
+            return inside(up, lessSets(z, x)) && inside(down, lessSets(x, z));
+        });
+    }
+    // El día entero. was: cómo estaba antes del cambio (falta la primera vez) · mine: cómo quedó · his: cómo lo tiene el coach ·
+    // o: { tried, link, known (los días de la rutina) }. Devuelve send, lo que hay que mandar (null: el coach ya lo tiene así),
+    // y was, lo que se sabe que le había llegado de este lado.
+    function applyDay(was, mine, his, o) {
+        if (logArrived(was, o.tried, his, o.known)) was = o.tried;
+        if (!his) return { send: mine, was: was || null };
+        var days = function (d) { return splitDayNames(d && d.day_name, o.known); }, not = function (l) { return function (n) { return l.indexOf(n) < 0; }; };
+        var A = days(was), M = days(mine), C = days(his);
+        if (A.length && A.every(not(C))) { was = null; A = []; }       // no tiene ninguno de esos días: nunca le llegó, o se lo pisaron
+        var newM = M.filter(not(A)), newC = C.filter(not(A)), same = newM.length || newC.length ? !newM.every(not(newC)) : true;
+        var a = logClean(was && was.exercises), m = logClean(logLimit(mine.exercises)), c = his.exercises || [], out = [], seen = {};
+        var calm = !!was && !newC.length && A.every(function (n) { return C.indexOf(n) >= 0; });   // del otro lado no se tocó nada
+        c.concat(m, a).forEach(function (e) {
+            var k = logKey(e);
+            if (seen[k]) return;
+            seen[k] = true;
+            var x = logSets(a, k), z = logSets(c, k), rows = applySets(x, logSets(m, k), z, same, o.link);
+            if (!sameSets(x, z)) calm = false;
+            if (sameSets(rows, z)) c.forEach(function (e) { if (logKey(e) === k) out.push(e); });   // sin cambios: sus entradas, como están
+            else if (e.kind === 'cardio') rows.forEach(function (r) { out.push(Object.assign({ name: e.name, kind: 'cardio' }, r.min ? { min: r.min } : {}, r.km ? { km: r.km } : {})); });
+            else if (rows.length) out.push({ name: e.name, sets: rows.map(function (r) { return { kg: r.kg, reps: r.reps }; }) });
+        });
+        var gone = A.filter(not(M)), add = M.filter(not(C)), day = his.day_name;
+        if (add.length || !C.every(not(gone))) day = joinDayNames(C.filter(not(gone)).concat(add));
+        var r = { date: mine.date, day_name: calm ? mine.day_name : day, exercises: calm ? mine.exercises || [] : out };
+        // El esfuerzo y la nota se anotan solo en el link: desde la app quedan los que hay
+        ['rpe', 'note'].forEach(function (f) { var v = o.link && (mine[f] || '') !== ((was && was[f]) || '') ? mine[f] : his[f]; if (v) r[f] = v; });
+        var sig = function (d) { return JSON.stringify([d.day_name || '', logClean(logLimit(d.exercises)).map(function (e) { return [logKey(e), logSets([e], logKey(e)).map(setSig)]; }), d.rpe || 0, d.note || '']); };
+        return { send: sig(r) === sig(his) || (!o.link && !logClean(r.exercises).length) ? null : r, was: was || null };
+    }
+
+    // ── La cola de envíos al coach, y los días que se quedaron sin nada ──
+    // out: un envío por link y fecha { token, payload (cómo quedó el día), was (cómo estaba antes de lo que falta mandar),
+    //   tried (el último envío sin respuesta), at (cuándo entró), old (vino en una copia restaurada) }.
+    // gone: de un día vacío no se manda nada, pero se recuerda cómo lo tiene el coach { token, date, was, tried, at }: si se
+    //   vuelve a cargar, ese es el "antes". Va aparte de la cola: una versión anterior mandaría el día vacío.
+    var GONE_MAX = 30, GONE_DAYS = 60;   // el coach ve los últimos 30 entrenos: unas 8 semanas de quien entrena 4 días
+    function hasSets(day) { return !!day && logClean(day.exercises).length > 0; }
+    function dayOf(token, date) { return function (x) { return !!x && x.token === token && (x.payload || x).date === date; }; }
+    function other(is) { return function (x) { return !is(x); }; }
+    // Cambió un día. before y after: cómo estaba y cómo quedó, para ese coach. Con varios cambios sin mandar vale el primer "antes"
+    function boxChange(box, token, before, after, now) {
+        var is = dayOf(token, after.date), p = box.out.filter(is)[0], g = box.gone.filter(is)[0] || {};
+        var from = p ? { old: p.old, was: p.was || (p.old ? p.payload : undefined), tried: p.tried } : hasSets(before) ? { was: before } : { was: g.was, tried: g.tried };
+        var out = box.out.filter(other(is)), gone = box.gone.filter(other(is));
+        if (hasSets(after)) out.push(Object.assign({ token: token, payload: after, at: now }, from));
+        else if (from.was || from.tried) gone.push({ token: token, date: after.date, at: now, was: from.was, tried: from.tried });
+        return { out: out, gone: boxGone(gone, now) };
+    }
+    function boxGone(gone, now) { return gone.filter(function (x) { return x && now - x.at < GONE_DAYS * 864e5; }).slice(-GONE_MAX); }
+    // Está por salir: se anota antes, por si la app se cierra en el medio o la respuesta no vuelve
+    function boxTry(box, it, was) {
+        var sent = JSON.stringify(it.payload), is = dayOf(it.token, it.payload.date);
+        return { out: box.out.map(function (x) { return is(x) && JSON.stringify(x.payload) === sent ? Object.assign({}, x, { was: was || undefined, tried: it.payload }) : x; }), gone: box.gone };
+    }
+    // Le llegó: sale de la cola. Si mientras tanto el día volvió a cambiar, lo que sigue parte de lo que le llegó
+    function boxSent(box, it) {
+        var sent = JSON.stringify(it.payload), is = dayOf(it.token, it.payload.date), got = { was: it.payload, tried: undefined, old: undefined };
+        return {
+            out: box.out.filter(function (x) { return !is(x) || JSON.stringify(x.payload) !== sent; }).map(function (x) { return is(x) ? Object.assign({}, x, got) : x; }),
+            gone: box.gone.map(function (x) { return is(x) ? Object.assign({}, x, got) : x; })
+        };
+    }
+    // Lo que el coach tiene y lo que falta de un día guardado en una copia: ahí no se sabe qué le llegó después
+    function logUnion(his, mine) {
+        var same = hasDayName(his.day_name, mine.day_name), more = logMissing(his.exercises, logClean(logLimit(mine.exercises)), same);
+        return more.length ? Object.assign({}, mine, his, { day_name: same ? his.day_name : joinDayNames([his.day_name, mine.day_name]), exercises: (his.exercises || []).concat(more) }) : his;
+    }
+    // Qué hacer con un envío, visto lo que tiene el coach (list: sus últimos 30 entrenos, del más nuevo al más viejo): send y was,
+    // como applyDay; o none: ese día ya no se ve, y no se va a poder mirar nunca. Uno de una copia espera (wait).
+    function boxNext(it, list, known) {
+        var day = it.payload, his = list.filter(function (s) { return s.date === day.date; })[0];
+        if (!his && list.length >= 30 && day.date < list[list.length - 1].date) return it.old ? { wait: true } : { none: true };
+        var got = logArrived(it.was, it.tried, his, known), was = got ? it.tried : it.was, base = it.old && his && !got ? logUnion(his, was || day) : his;
+        var r = it.old && !was ? { send: his ? base : day, was: null } : applyDay(was, day, base, { tried: it.tried, known: known });
+        if (base !== his && !r.send) r.send = base;
+        return r.send === his ? { send: null, was: r.was } : r;
     }
 
     // Series para precargar al registrar: las de la última vez que hizo ese
@@ -1593,6 +1751,16 @@
         logMerge: logMerge,
         logLimit: logLimit,
         logMissing: logMissing,
+        logClean: logClean,
+        joinDayNames: joinDayNames,
+        hasDayName: hasDayName,
+        splitDayNames: splitDayNames,
+        applyDay: applyDay,
+        boxChange: boxChange,
+        boxGone: boxGone,
+        boxTry: boxTry,
+        boxSent: boxSent,
+        boxNext: boxNext,
         listKeys: listKeys,
         graft: graft,
         mergeList: mergeList,
