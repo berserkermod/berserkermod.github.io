@@ -1,4 +1,4 @@
-// Que las fechas en números y los textos con días se lean como en cada idioma (auditoría dic 2026: A-39).
+// Que las fechas en números y los textos con días se lean como en cada idioma (auditoría dic 2026, A-39).
 import { browser, license, makeEnv, ready, suite, visible } from './banco.mjs';
 
 const b = await browser();
@@ -46,7 +46,28 @@ await Promise.all([
         ok('los archivos se llaman igual, y adentro las fechas siguen como estaban', files.map((f) => f[0]).join() === `progreso-${YEAR}-02-05.jpg,berserkermod-medidas-${today}.csv` && files[1][1].includes(`${LAST}-02-03`) && files[1][1].includes(`${LAST}-05-06`), files);
         ok('lo guardado, igual', await t.eval(`localStorage.getItem('bm-measures')`) === KEPT['bm-measures'] && names[1] === 'Producto escaneado 04/03', names);
         ok('sin errores en la página', t.errors.length === 0, t.errors);
-    }))
+    })),
+
+    group('"1 día" en singular, y qué dice con 0, en los tres idiomas', async (ok) => {
+        const WANT = {   // hace 0, 1 y 2 días del período · 0, 1 y 2 días entrenados
+            es: ['hoy', 'hace 1 día', 'hace 2 días', '0 días entrenados · 0 por semana en promedio', '1 día entrenado · 1 por semana en promedio', '2 días entrenados · 2 por semana en promedio'],
+            en: ['today', '1 day ago', '2 days ago', '0 training days · 0 per week on average', '1 training day · 1 per week on average', '2 training days · 2 per week on average'],
+            pt: ['hoje', 'há 1 dia', 'há 2 dias', '0 dias de treino · 0 por semana em média', '1 dia de treino · 1 por semana em média', '2 dias de treino · 2 por semana em média']
+        };
+        await Promise.all(LANGS.map(async (lang) => {
+            const { t } = await ready(b, { env: makeEnv() }, 0, lang), cyc = [], cal = [];
+            for (const n of [0, 1, 2]) {
+                await t.eval(`state.user.sex='F';saveCycle({on:true,starts:[perfAddDays(todayStr(),-${n})]});switchTab('profile');renderProfile()`);
+                cyc.push((await texts(t, '#cycle-card .perf-body'))[0].split(' · ').pop());
+                // Con 0: entrenó, pero antes de lo que muestra el calendario (26 semanas)
+                await t.eval(`state.sessions=${JSON.stringify(n ? [0, 1].slice(0, n) : [250])}.map((d,i)=>({id:9-i,date:perfAddDays(todayStr(),-d),day:'x',duration:30,exercises:[{exercise:'Sentadilla',sets:[{kg:60,reps:8}]}]}));switchTab('stats');renderStats()`);
+                cal.push((await texts(t, '.cal-sum'))[0]);
+            }
+            ok(lang + ': cuándo fue el último período', cyc.join() === WANT[lang].slice(0, 3).join(), cyc);
+            ok(lang + ': el resumen del calendario', cal.join() === WANT[lang].slice(3).join(), cal);
+            ok(lang + ': sin errores en la página', t.errors.length === 0, t.errors);
+        }));
+    })
 ]);
 
 await b.close();
