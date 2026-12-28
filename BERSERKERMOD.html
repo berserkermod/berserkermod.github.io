@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-98', pt: 'app/i18n-pt.js?v=2-98', health: 'app/health.js?v=2-98', qr: 'app/qr.js?v=2-98' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-99', pt: 'app/i18n-pt.js?v=2-99', health: 'app/health.js?v=2-99', qr: 'app/qr.js?v=2-99' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-98" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-98" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-99" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-99" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2671,8 +2671,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-98"></script>
-    <script src="core/i18n-data.js?v=2-98"></script>
+    <script src="core/calc.js?v=2-99"></script>
+    <script src="core/i18n-data.js?v=2-99"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -2813,7 +2813,7 @@
                 cardio_start: "INICIAR", cardio_pause: "PAUSA", cardio_stop: "DETENER", cardio_intensity_label: "INTENSIDAD",
                 cardio_low: "Baja", cardio_med: "Media", cardio_high: "Alta", cardio_low_hint: "Baja: podés charlar sin problema.", cardio_med_hint: "Media: podés hablar, pero no cantar.", cardio_high_hint: "Alta: solo te salen frases cortas.", cardio_discard: "Descartar", cardio_discard_confirm: "¿Descartar este cardio sin guardarlo?", cardio_long_confirm: "Este cardio lleva {h} h. ¿Lo guardo así? Si te olvidaste de pararlo, tocá Cancelar, descartalo y cargalo a mano.", cardio_manual_max: "Máximo 600 minutos por sesión.", cardio_bad_date: "Elegí la fecha de hoy o una anterior.", cardio_date: "Fecha", cardio_edit_hint: "Tocá una sesión para corregirla o borrarla.", cardio_edit_save: "Guardar", cardio_edit_saved: "Cardio actualizado", cardio_delete: "Borrar", cardio_delete_confirm: "¿Borrar esta sesión de cardio?", cardio_deleted: "Sesión borrada", cardio_show_all: "Ver todas ({n})", cardio_show_less: "Ver menos", cardio_dist: "Distancia (km)", cardio_dist_ph: "Opcional", cardio_pace: "Ritmo", cardio_speed: "Velocidad", cardio_effort: "¿Qué tan duro fue? (1 a 10)", rpe_words: "Muy suave|Muy suave|Suave|Suave|Moderado|Moderado|Duro|Duro|Muy duro|Máximo", cardio_by_pace: "con tu ritmo", cardio_long_warn: "Son más de 4 horas: si te olvidaste de pararlo, corregí los minutos.", cardio_bad_dist: "Revisá la distancia (hasta 300 km).", cardio_sum_title: "TU CARDIO", cardio_sum_week: "Semana", cardio_sum_month: "Mes", cardio_sum_sessions: "Sesiones", cardio_sum_min: "Minutos", cardio_sum_km: "Km", cardio_sum_kcal: "Kcal", cardio_sum_vs: "{d} min respecto de la anterior", cardio_load_line: "Carga de los últimos 7 días: {n} (tu promedio semanal: {avg}). Es el esfuerzo de 1 a 10 por los minutos.", cardio_load_high: "Subiste {pct} % de golpe. Subir muy rápido aumenta el riesgo de lesión: si algo te molesta, bajá un cambio.", cardio_rec_title: "RÉCORDS", cardio_rec_km: "Distancia más larga", cardio_rec_pace5: "Mejor ritmo en 5 km o más", cardio_rec_pace10: "Mejor ritmo en 10 km o más", cardio_rec_speed20: "Mejor velocidad en 20 km o más", cardio_rec_min: "Sesión más larga", cardio_new_record: "🏆 ¡Nuevo récord! {r}", cardio_tip_title: "CARDIO Y MÚSCULO", cardio_tip_body: "El cardio no te saca músculo ni fuerza máxima (meta-análisis de 2022). Para cuidar la potencia, hacelo después de las pesas o en otro día. Si te preocupa, la bici parece interferir un poco menos que correr.", cardio_tip_ok: "Entendido", rt_cardio_hint: "Anotá los minutos (y los km si querés) y tocá ✓: se suma a tu cardio de la semana.", rt_cardio_need_min: "Anotá los minutos", rt_cardio_saved: "🏃 Cardio guardado ({n})", rplan_title: "PLANES DE RUNNING", rplan_intro: "Planes guiados de 8 semanas: la app te va diciendo cuándo correr y cuándo caminar, con voz, pitido y vibración.", rplan_show: "Ver los planes", rplan_hide: "Ocultar", rplan_5k_name: "De 0 a 5 km", rplan_5k_desc: "Para empezar de cero. 3 salidas por semana alternando trote y caminata, hasta correr 30 minutos seguidos.", rplan_10k_name: "De 5 a 10 km", rplan_10k_desc: "Si ya corrés 30 minutos seguidos. 3 salidas por semana (suave, de calidad y larga) hasta unos 65 minutos, cerca de 10 km.", rplan_start_plan: "Empezar este plan", rplan_free_week: "La primera semana es gratis; el plan completo es Premium.", rplan_locked_sub: "Los planes de running completos son Premium. La primera semana es gratis para que lo pruebes.", rplan_week_of: "Semana {w} de {n}", rplan_session_of: "sesión {d} de {n}", rplan_next: "PRÓXIMA SESIÓN", rplan_go: "▶ Empezar la sesión", rplan_view: "Ver el plan", rplan_quit: "Dejar el plan", rplan_quit_confirm: "¿Dejar el plan? Se pierde el avance.", rplan_done_title: "¡Terminaste el plan! 🎉", rplan_done_next: "Seguir con De 5 a 10 km", rplan_choose_other: "Elegir otro plan", rplan_completed: "🎉 ¡Terminaste el plan {plan}!", rplan_kind_walk: "Caminá", rplan_kind_jog: "Trotá suave", rplan_kind_easy: "Corré suave", rplan_kind_tempo: "Corré a ritmo", rplan_kind_fast: "Rápido", rplan_hint_walk: "Paso firme, para recuperar.", rplan_hint_jog: "Despacio: podés charlar.", rplan_hint_easy: "Cómodo: podés hablar.", rplan_hint_tempo: "Duro pero sostenible: solo frases cortas.", rplan_hint_fast: "Fuerte, 8 de 10, sin llegar al máximo.", rplan_k_walk: "caminata", rplan_k_jog: "trote", rplan_k_easy: "suave", rplan_k_tempo: "a ritmo", rplan_k_fast: "rápido", rplan_then: "Después: {x}", rplan_last: "Último tramo", rplan_of: "{e} de {t}", rplan_pause: "Pausa", rplan_resume: "Seguir", rplan_skip: "Saltar", rplan_finish: "Terminar", rplan_finish_confirm: "¿Terminar la sesión ahora?", rplan_screen: "Dejá la pantalla prendida: así te avisamos en cada cambio.", rplan_voice: "Voz", rplan_say_min: "{n} minutos", rplan_say_min1: "1 minuto", rplan_say_sec: "{n} segundos", rplan_say_done: "Terminaste. ¡Muy bien!", rplan_session_label: "{plan} · semana {w}, sesión {d}", rplan_not_counted: "Quedó guardado, pero no cuenta para el plan: te faltaron {m} min.", rplan_busy: "Primero terminá o descartá el cronómetro de cardio.", rplan_too_short: "Menos de 1 minuto: no se guardó.", rplan_lighter: "semana más liviana", rplan_week: "Semana {w}", wimp_title: "IMPORTAR DE UN RELOJ O STRAVA", wimp_desc: "Cargá el archivo de un entrenamiento (.gpx o .tcx) y la app toma la distancia, el tiempo en movimiento y las pulsaciones. El archivo se lee en tu teléfono: no se sube a ningún lado.", wimp_btn: "Elegir archivo (.gpx o .tcx)", wimp_help_title: "¿Cómo bajo el archivo?", wimp_help: "En la web de Strava o de Garmin Connect, abrí la actividad y buscá la opción Exportar (GPX o TCX). Polar, Suunto, Coros y otros relojes también exportan GPX desde su web o su app.", wimp_fit: "Los archivos .fit todavía no se pueden leer: exportalo como GPX o TCX.", wimp_bad_file: "Elegí un archivo .gpx o .tcx.", wimp_too_big: "El archivo es demasiado grande (máximo 15 MB).", wimp_no_data: "No encontré un entrenamiento con horarios en ese archivo.", wimp_read_fail: "No se pudo leer el archivo.", wimp_from: "Importado de {f}", wimp_hr: "♥ {avg} de promedio, {max} de máxima", wimp_dup: "Ojo: ya tenés una sesión parecida ese día. Si es la misma, cancelá para no contarla dos veces.", cw_rule: "Como recomienda la OMS, los minutos intensos (correr, HIIT, soga…) cuentan doble y lo muy suave (como yoga o pilates) no suma a esta meta.", bal_maint_note: "Mantenimiento sin tu cardio habitual (~{avg} kcal por día): el cardio de hoy se descuenta aparte, así no se cuenta dos veces.", cardio_saved: "✅ Cardio guardado",
                 prof_personal: "DATOS PERSONALES", prof_tdee_adj: "Ajuste", prof_weight: "Peso", prof_height: "Altura", prof_age: "Edad", prof_sex: "Sexo", prof_days: "Días/sem", prof_routine: "Rutina",
-                lic_no_server: "No se pudo conectar con el servidor. Probá de nuevo más tarde.", lic_active: "Premium activo", lic_active_sub: "Tenés acceso completo a todas las funciones.", lic_trial_left: "Prueba gratuita: te quedan {n} días.", lic_trial_left1: "Prueba gratuita: te queda 1 día.", lic_unlock_title: "Desbloqueá Premium", lic_unlock_sub: "Ingresá tu código de activación o probá gratis.", lic_activate_btn: "Activar código", lic_activated: "¡Premium activado!", lic_try_free: "Probar gratis", lic_trial_started: "Prueba iniciada: {n} días gratis", lic_expires: "Premium hasta el {date} · quedan {n} días.", lic_expires1: "Premium hasta el {date} · queda 1 día.",
+                lic_no_server: "No se pudo conectar con el servidor. Probá de nuevo más tarde.", lic_active: "{plan} activo", lic_active_sub: "Tenés acceso completo a todas las funciones.", lic_trial_left: "Prueba gratuita: te quedan {n} días.", lic_trial_left1: "Prueba gratuita: te queda 1 día.", lic_unlock_title: "Desbloqueá Premium", lic_unlock_sub: "Ingresá tu código de activación o probá gratis.", lic_activate_btn: "Activar código", lic_activated: "¡Premium activado!", lic_try_free: "Probar gratis", lic_trial_started: "Prueba iniciada: {n} días gratis", lic_expires: "{plan} hasta el {date} · quedan {n} días.", lic_expires1: "{plan} hasta el {date} · queda 1 día.",
                 play_month: "1 mes", play_months: "{n} meses",
                 play_note: "Renovación automática con Google Play. Cancelá cuando quieras desde la tienda, fácil y sin vueltas. Tus datos nunca se borran.",
                 play_or_code: "— o activá un código —",
@@ -2828,6 +2828,18 @@
                 play_full: "Encontramos tu compra de Google Play. Para usarla en este teléfono, tocá Restaurar compra.",
                 play_down: "No pudimos consultar Google Play. Probá de nuevo en un rato.",
                 lic_sums: "Si activás un código nuevo del mismo plan, se suman los días que te quedan.", lic_added: "Sumamos los {n} días que te quedaban.", lic_added1: "Sumamos el día que te quedaba.",
+                pln_trial_soon: "Tu prueba gratis termina el {date}", pln_trial_soon_b: "Después, la app sigue funcionando gratis y no se borra nada: tus entrenos, rutinas, comidas y fotos quedan guardados.",
+                pln_trial_over: "Tu prueba gratis terminó", pln_trial_over_b: "No se borró nada: tus entrenos, rutinas, comidas y fotos siguen guardados. La app sigue gratis, y lo de Premium vuelve si lo activás.",
+                pln_premium_soon: "Tu Premium termina el {date}", pln_premium_soon_b: "Si no lo renovás, la app sigue funcionando gratis y no se borra nada.",
+                pln_premium_over: "Tu Premium terminó", pln_premium_over_b: "No se borró nada: tus entrenos, rutinas, comidas y fotos siguen guardados. La app sigue gratis, y lo de Premium vuelve cuando lo renueves.",
+                pln_seat_soon: "El Premium que te dio tu coach termina el {date}", pln_seat_soon_b: "Después seguís con su rutina y con la app gratis, y no se borra nada. Si querés seguir con Premium, hablalo con tu coach o activá el tuyo.",
+                pln_seat_over: "El Premium que te dio tu coach terminó", pln_seat_over_b: "No se borró nada: seguís con su rutina, tus entrenos y la app gratis. Si querés seguir con Premium, hablalo con tu coach o activá el tuyo.",
+                pln_coach_soon: "Tu plan Coach termina el {date}", pln_coach_soon_b: "Si no lo renovás, dejás de ver a tus alumnos en la app hasta que lo hagas. No se borra nada: ellos siguen entrenando con su link y sus entrenos se guardan.",
+                pln_coach_over: "Tu plan Coach terminó", pln_coach_over_b: "No se borró nada: tus alumnos siguen entrenando con su link y sus entrenos se guardan. Cuando renueves, «Mis alumnos» vuelve tal como estaba.",
+                pln_coachtrial_soon: "Tu prueba del plan Coach termina el {date}", pln_coachtrial_soon_b: "Después dejás de ver a tus alumnos en la app hasta que actives el plan. No se borra nada: ellos siguen entrenando con su link y sus entrenos se guardan.",
+                pln_coachtrial_over: "Tu prueba del plan Coach terminó", pln_coachtrial_over_b: "No se borró nada: tus alumnos siguen entrenando con su link y sus entrenos se guardan. Cuando actives el plan, «Mis alumnos» vuelve tal como estaba.",
+                pln_play_over: "Tu suscripción a Premium terminó", pln_play_over_b: "No se borró nada: tus entrenos, rutinas, comidas y fotos siguen guardados. La app sigue gratis, y lo de Premium vuelve si te suscribís de nuevo.",
+                pln_sums: "Si lo renovás antes, se suman los días que te quedan.", pln_btn: "Ver planes",
                 buy_kept: "Cuando termine el que tenés, se activa solo en este teléfono.", buy_retry: "Todavía no pudimos activarla. No la pagues de nuevo: se activa sola cuando abras la app con internet. Por las dudas, guardá tu código:",
                 apierr_days: "No pudimos sumar los días que te quedan, así que no activamos el código. Probá de nuevo en un rato.",
                 apierr_longer: "Tu plan actual dura más que este código, así que no lo usamos. Guardalo para después.",
@@ -4756,6 +4768,7 @@
         function tierNow() {
             if (licenseInfo()) { state.tier = 'premium'; saveTier(); }
             else if (!DEBUG_APP && state.tier !== 'free') { state.tier = 'free'; saveTier(); }
+            notePlans();
         }
         // Authoritative tier resolution (called inside load()). Si la que está en uso terminó, vuelve la mejor guardada.
         function applyLicense() {
@@ -4895,6 +4908,7 @@
                 }
                 if (!takeLicense(r.j.token, old ? undefined : sent)) return { ok: false, again: true, error: t(licOf(r.j.token) ? 'full_title' : 'apierr_generic') };
                 if (payload.code) dropBuy(payload.code);
+                if (r.j.product !== 'coach') markPlan('own', 1);
                 // Código de Coach: el servidor devuelve el panel atado a ese código (en un
                 // teléfono nuevo, el de siempre, con todos los alumnos).
                 if (r.j.product === 'coach' && r.j.coach_id) adoptCoachId(r.j.coach_id);
@@ -5087,6 +5101,7 @@
             try { if (!await playAsk(s => !!s, 4000)) return; } catch { return; }
             _playOn = true;
             playRecover();   // aunque no carguen los precios
+            askPlans();
             try {
                 (await playAsk(s => s.getDetails(PLAY_PLANS.map(p => p.sku)), 8000)).forEach(d => { _playPrices[d.itemId] = d.price; });
                 _playSells = true;
@@ -5232,18 +5247,26 @@
                         const r = await licAsk('/api/license/verify', { token: l.token }), now = licOf(r.j.token);   // now: la que corresponde ahora
                         // Sin una respuesta clara, o si para el servidor no terminó (el reloj del teléfono adelanta), queda para la próxima
                         if (r.status !== 200 || typeof r.j.valid !== 'boolean' || (r.j.valid && !now)) continue;
+                        planOver(l, r.j);
                         if (!now || takeLicense(now.token)) dropLicense(l.token);
                     }
                     for (let i = 0; i < 8; i++) {
                         const token = read('bm-license'), lic = licOf(token), since = Date.now() - Number(read('bm-license-checked') || 0);
                         if (!token) break;
-                        if (!force && licLive(lic) && since >= 0 && since < 7 * 86400000) return ''; // dentro de la ventana de gracia
+                        // early: dentro de la ventana de gracia. Si está por terminar se pregunta igual, para no avisar que termina uno que ya se
+                        // renovó en otro teléfono. Con esa pregunta solo se gana: cualquier otra respuesta espera a la revisión de siempre
+                        const early = !force && licLive(lic) && since >= 0 && since < 7 * 86400000;
+                        if (early && (!endsSoon(lic) || licSure(lic))) return '';
                         if (noBackendInProd()) return '';                  // sin backend → mantener
                         const r = await licAsk('/api/license/verify', { token });
                         if (r.status !== 200 || typeof r.j.valid !== 'boolean') return ''; // sin red, con un error o sin entenderla → mantener (gracia)
                         if (read('bm-license') !== token) continue;   // cambió mientras tanto
+                        const next = licOf(r.j.token);
+                        if (lic && r.j.valid && !next) { _licSure = token; _licSureAt = Date.now(); }
+                        if (early && !(r.j.valid && next && licOrder(next, lic) <= 0)) return '';
+                        if (lic) planOver(lic, r.j);
                         if (r.j.valid) {
-                            const now = licOf(r.j.token) || lic;   // si cambió, la que corresponde ahora
+                            const now = next || lic;   // si cambió, la que corresponde ahora
                             if (!now || !putLicense(now, keptLicenses(), Date.now())) return 'valid';
                             applyLicense();
                             if (read('bm-license') === now.token) return 'valid';
@@ -5257,6 +5280,88 @@
                     return was !== 'null' && !licenseInfo() ? 'revoked' : '';
                 } finally { if (plan() !== was) { showPlan(); playRecover(); } }   // sin plan, puede haber una suscripción de Google Play
             });
+        }
+        // ── Un plan que está por terminar, o que terminó: una tarjeta en Inicio, una vez cada una (A-51) ──
+        // PLAN_NOTE anota del Coach y del Premium lo que hace falta para contarlo cuando ya no estén: end: cuándo termina · kind: qué es ·
+        // own: lo activó acá la persona · seat: si su coach le dio uno (1) o no (0) · shut: cerró la de "termina" · over: el servidor
+        // confirmó que terminó · day: desde cuándo se lo dice. Mira las licencias, no las cambia. Sin "bm-", como LIC_KEPT: no va en la copia
+        const PLAN_NOTE = 'bm_plan_note';
+        function planNotes() { const n = parsed(read(PLAN_NOTE)); return n && typeof n === 'object' ? n : {}; }
+        function editPlans(fn) { const n = planNotes(); fn(n); writeAll([[PLAN_NOTE, Object.keys(n).length ? JSON.stringify(n) : null]]); }
+        const samePlan = (x, l) => !!x && !!l && Math.abs(x.end - l.end) < 864e5;
+        // Cada vez que cambia una licencia, y al abrir. La que termina no se borra de acá: es la que hay que contar
+        function notePlans() {
+            const live = [licOf(read('bm-license'))].concat(keptLicenses()).filter(licLive).sort(licOrder);
+            if (live.length) editPlans(n => ['coach', 'premium'].forEach(k => {
+                const l = live.find(x => x.coach === (k === 'coach')), was = n[k];
+                if (l ? !l.p.exp : k === 'premium' && was && was.over) delete n[k];   // no vence, o terminó y ahora hay un Coach, que lo incluye
+                else if (l) n[k] = Object.assign({}, samePlan(was, l) && !was.over ? was : buyDone(l.p.code) ? { own: 1 } : {}, { end: l.end, kind: l.p.product === 'premium_play' ? 'play' : l.coach ? (l.p.trial ? 'coachtrial' : 'coach') : l.p.trial ? 'trial' : 'premium' });
+            }));
+        }
+        // De dónde salió el Premium: 'own' o 'seat'
+        function markPlan(k, v) { editPlans(n => { if (n.premium && !(k === 'seat' && n.premium.seat)) n.premium[k] = v; }); }
+        // El servidor contestó (j) por una licencia (l): ¿ese plan terminó? Si antes de un Coach había un Premium que sigue, contesta con ese
+        // o, si está en otro teléfono, con 'revoked'. Anulado, o pasado a otro teléfono, no es que terminó: no se dice nada
+        function planOver(l, j) {
+            const now = licOf(j.token), late = l.coach && !licLive(l);
+            if (j.valid ? late && !!now && !now.coach : ['expired', 'play_inactive'].includes(j.reason) || (late && j.reason === 'revoked')) {
+                editPlans(n => { const x = n[l.coach ? 'coach' : 'premium']; if (samePlan(x, l)) x.over = 1; });
+            }
+        }
+        const daysLeft = (end) => Math.max(0, Math.ceil((end - Date.now()) / 86400000));
+        // Se avisa 2 días antes en una prueba y 5 en un plan pago. La suscripción de Google Play se renueva sola
+        function endsSoon(l) { return licLive(l) && !!l.p.exp && l.p.product !== 'premium_play' && daysLeft(l.end) <= (l.p.trial ? 2 : 5); }
+        // Lo que se sabe desde que se abrió la app: qué licencia confirmó el servidor (y cuándo), que Google Play no tiene ninguna compra de
+        // esta cuenta, y qué rutinas de un coach no traen un Premium
+        let _licSure = '', _licSureAt = 0, _noPlay = false;
+        const _noSeat = new Set();
+        const licSure = (l) => !!l.p.trial || (_licSure === l.token && Math.abs(Date.now() - _licSureAt) < 36e5);   // una prueba no se renueva
+        // La tarjeta que toca, o null. Ante la duda, ninguna: nunca con otro plan que sigue o que puede estar por entrar (una compra, un
+        // código de la copia, Google Play, el Premium del coach), ni con un entreno en curso, ni al lado de otro aviso que espera respuesta
+        function planNotice() {
+            const n = planNotes(), lic = licOf(read('bm-license')), on = licLive(lic);
+            if (!Object.keys(n).length || state.viewMode === 'alumno' || read('bm-restore-license') || read('bm-coach-gone') || liveNow().length) return null;
+            const withCoach = (state.customRoutines || []).filter(r => r && r.coach && !r.coach.gone), open = withCoach.filter(r => !r.coach.closed && !r.coach.moved);
+            for (const k of ['coach', 'premium']) {
+                const x = n[k], coach = k === 'coach';
+                if (!x || pendingBuys().some(b => !coach || b.product !== 'premium')) continue;
+                const over = !!x.over && !(on && (lic.coach || !coach)), seat = !coach && !!x.seat && !x.own && x.kind === 'premium';
+                if (over ? !!x.day && !inLastDays(x.day, 7, todayStr()) : !(on && lic.coach === coach && samePlan(x, lic) && endsSoon(lic) && !x.shut && licSure(lic))) continue;
+                if (!coach) {
+                    if (testerEligible() || playSub() || ((isTWA() || x.kind === 'play') && !_noPlay)) continue;
+                    if (seat ? !withCoach.length : x.seat === undefined && !x.own && x.kind === 'premium' && open.length) continue;   // se fue de su coach, o falta saber si es de él
+                    if (over ? open.some(r => !_noSeat.has(r.coach.token)) : x.seat && !seat) continue;   // al terminar, sigue con el que le dio su coach
+                }
+                return { k, over, x, lic, key: 'pln_' + (seat ? 'seat' : x.kind) + (over ? '_over' : '_soon') };
+            }
+            return null;
+        }
+        function planCard() {
+            const c = planNotice(); if (!c) return null;
+            const coach = c.k === 'coach', day = new Date(c.x.end).toLocaleDateString(appLocale(), { day: 'numeric', month: 'long' });
+            const shut = () => { editPlans(n => { if (c.over) delete n[c.k]; else if (n[c.k]) n[c.k].shut = 1; }); card.remove(); };
+            if (c.over && !c.x.day) editPlans(n => { n[c.k].day = todayStr(); });
+            // Los días se suman al activar otro código del mismo plan: no con una fecha fija, ni con la suscripción de Google Play
+            const body = t(c.key + '_b') + (c.key === 'pln_premium_soon' && !c.lic.p.fixed && !isTWA() ? ' ' + t('pln_sums') : '');
+            const card = h('div', { className: 'card fade-in perf-card', id: 'plan-card' },
+                h('div', { style: { display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '6px' } }, ico('crown', 'ico-orange'),
+                    h('p', { style: { fontSize: '15px', fontWeight: 800, flex: 1, lineHeight: 1.3 } }, t(c.key).replace('{date}', day)),
+                    h('button', { 'aria-label': t('btn_close'), style: { width: '44px', height: '44px', margin: '-12px -12px 0 0', flexShrink: 0, fontSize: '15px', color: 'var(--text3)', background: 'none', border: '0', cursor: 'pointer' }, onclick: shut }, '✕')),
+                h('p', { className: 'perf-body' }, body),
+                // En la app de Google Play el Coach no se vende: ahí se activa con un código
+                h('button', { className: 'btn btn-secondary btn-sm btn-full', onclick: () => { shut(); showUpgradeModal(coach ? 'coach' : ''); } }, t(coach && isTWA() ? 'lic_activate_btn' : 'pln_btn')));
+            return card;
+        }
+        // Al abrir y al volver, después de las preguntas de siempre: falta saber si el coach le dio otro Premium y si Google Play tiene una
+        // compra. Solo pregunta. Si hay algo para contar, Inicio se dibuja con la tarjeta
+        async function askPlans() {
+            if (state.viewMode === 'alumno') return;
+            const x = planNotes().premium, lic = licOf(read('bm-license'));
+            if (x && (x.over || endsSoon(lic))) {
+                if (x.over && !licenseInfo()) await syncCoachRoutines(false);
+                if (_playOn) { await _playLine; const l = await playList(4000); _noPlay = !!l && !l.length && !playSub(); }
+            }
+            if (state.tab === 'home' && !$('plan-card') && planNotice()) showPlan();
         }
         // Best-effort: empuja los errores capturados (Fase 0) al Worker y limpia.
         async function flushErrors() {
@@ -5308,6 +5413,7 @@
             const r = await activateCode(code), inLink = state.viewMode === 'alumno';   // en el link de un alumno la pantalla es su rutina
             if (r.ok) {
                 drop();
+                markPlan('own', 0);   // la copia no dice si el código es suyo o se lo dio su coach
                 flash('👑 ' + t('imp_lic_ok'));
                 try { if (!inLink) switchTab(state.tab || 'home'); } catch { }
                 return;
@@ -5970,6 +6076,8 @@
             else if (state.tier !== 'premium' && licenseInfo()) { tierNow(); showPlan(); }   // se activó en otra copia de la app
             if (read('bm-mp-buy')) checkPendingBuy(false);
             if (playAvailable()) playRecover(); else if (isTWA()) initPlayBilling();
+            // Está por terminar, o terminó: se pregunta como al abrir
+            const l = licOf(read('bm-license')); if (l ? !licLive(l) || endsSoon(l) : (planNotes().premium || {}).over) revalidateLicense().then(askPlans);
         });
         // later: quedó para la próxima
         function showBoughtSheet(code, r, later) {
@@ -8336,14 +8444,21 @@
                 v.appendChild(mc);
             }
 
-            // Tester de la prueba cerrada de Play → Premium vitalicio (solo TWA)
-            renderTesterCard(v);
+            // De los avisos sale uno por vez: pesos para revisar, el plan que termina o terminó, los testers y, al final, instalar.
+            // Con un Premium de tester para reclamar, el del Premium no sale (planNotice)
+            const asks = document.createDocumentFragment();
+            renderCommaCard(asks);   // pesos que pudieron perder la coma: solo si hay algo para contestar
+            const planBox = asks.childElementCount ? null : planCard();
 
-            renderCommaCard(v);   // pesos que pudieron perder la coma: solo si hay algo para contestar
+            // Tester de la prueba cerrada de Play → Premium vitalicio (solo TWA)
+            if (!planBox) renderTesterCard(v);
+            v.appendChild(asks);
 
             // Lo primero que ve (después del saludo): qué le toca hoy y el botón para ir
             const todaySlot = h('div');
             v.appendChild(todaySlot);
+
+            if (planBox) v.appendChild(planBox);
 
             // Streak
             const streak = calcStreak();
@@ -8413,7 +8528,7 @@
             }
 
             // Instalar la app (si corre en el navegador)
-            const inHome = installCard(false);
+            const inHome = planBox ? null : installCard(false);
             if (inHome) v.appendChild(inHome);
 
             // Today's Routine Suggestion (con la rutina del coach si el alumno la entrena acá)
@@ -13489,7 +13604,7 @@
                 v.appendChild(uc);
             } else {
                 const uc = h('div', { className: 'card fade-in', style: { border: '1.5px solid rgba(0,212,170,.2)', background: 'linear-gradient(135deg,rgba(0,212,170,.08),rgba(0,212,170,.02))' } });
-                uc.appendChild(h('p', { className: 'label', style: { color: 'var(--accent)' } }, ico('crown'), t('prof_tier_label') + ' · PREMIUM'));
+                uc.appendChild(h('p', { className: 'label', style: { color: 'var(--accent)' } }, ico('crown'), t('prof_tier_label') + ((licenseInfo() || {}).product === 'coach' ? ' · COACH' : ' · PREMIUM')));
                 v.appendChild(uc);
             }
 
@@ -13505,12 +13620,13 @@
 
             // Premium: qué plan hay, hasta cuándo, y cómo activar otro
             {
-                const lic = licenseInfo(), play = !!lic && lic.product === 'premium_play', days = lic && lic.exp ? Math.max(0, Math.ceil((lic.exp - Date.now()) / 86400000)) : 0;
+                const lic = licenseInfo(), play = !!lic && lic.product === 'premium_play', days = lic && lic.exp ? daysLeft(lic.exp) : 0, plan = lic && lic.product === 'coach' ? 'Coach' : 'Premium';
                 const lc = h('div', { className: 'card fade-in', id: 'lic-card', style: { border: '1.5px solid ' + (lic ? 'var(--accent)' : 'var(--border)') } });
                 if (lic) {
-                    lc.appendChild(h('p', { style: { fontSize: '15px', fontWeight: 800, marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '8px' } }, ico('crown', 'ico-orange'), t('lic_active')));
+                    lc.appendChild(h('p', { style: { fontSize: '15px', fontWeight: 800, marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '8px' } }, ico('crown', 'ico-orange'), t('lic_active').replace('{plan}', plan)));
                     lc.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text2)', marginBottom: play ? '4px' : '12px' } }, !lic.exp ? t('lic_active_sub')
-                        : t(lic.trial ? (days === 1 ? 'lic_trial_left1' : 'lic_trial_left') : days === 1 ? 'lic_expires1' : 'lic_expires').replace('{date}', new Date(lic.exp).toLocaleDateString()).replace('{n}', days)));
+                        : t(lic.trial ? (days === 1 ? 'lic_trial_left1' : 'lic_trial_left') : days === 1 ? 'lic_expires1' : 'lic_expires').replace('{plan}', plan).replace('{n}', days)
+                            .replace('{date}', new Date(lic.exp).toLocaleDateString(appLocale(), state.lang === 'en' ? {} : { day: '2-digit', month: '2-digit', year: 'numeric' }))));
                     if (play) {
                         // Suscripción de Google Play: se renueva sola
                         lc.appendChild(h('p', { style: { fontSize: '11px', color: 'var(--accent)', marginBottom: '10px' } }, ico('refresh'), ' ' + t('play_active')));
@@ -15269,7 +15385,7 @@
                 try {
                     const cache = JSON.parse(cacheRaw);
                     if (cache.v === 2 && cache.lang === state.lang && Date.now() - cache.ts < 86400000) {   // los análisis viejos no se muestran
-                        renderOracleInsights(cache.insights, new Date(cache.ts).toLocaleDateString());
+                        renderOracleInsights(cache.insights, new Date(cache.ts).toLocaleDateString(appLocale()));
                         return;
                     }
                 } catch {}
@@ -15884,6 +16000,8 @@
                     }
                     if (!j || !j.routine) continue;
                     if (j.routine.id) r.coach.routineId = j.routine.id;
+                    markPlan('seat', j.premium_seat ? 1 : 0);
+                    if (!j.premium_seat) _noSeat.add(r.coach.token);
                     if (j.premium_seat && !licenseInfo()) {
                         const s = await autoPremiumFromSeat(r.coach.token);
                         if (!s.again) _seatAsked = true;
@@ -16343,7 +16461,7 @@
             if (h < 24) return t('rel_hour').replace('{n}', h);
             const d = Math.floor(h / 24);
             if (d < 30) return t('rel_day').replace('{n}', d);
-            return new Date(iso).toLocaleDateString();
+            return new Date(iso).toLocaleDateString(appLocale());
         }
 
         function openCoachCreateFlow() {
@@ -17747,8 +17865,8 @@
             return licTurn(async () => {
                 if (licenseInfo()) return { on: true };
                 const r = await licAsk('/api/shares/' + token + '/premium-auto', { deviceId: getDeviceId() });
-                if (r.status === 200 && r.j.none) return { none: true };
-                if (r.status === 200 && takeLicense(r.j.token)) return { on: true, fresh: true };
+                if (r.status === 200 && r.j.none) { _noSeat.add(token); return { none: true }; }
+                if (r.status === 200 && takeLicense(r.j.token)) { markPlan('seat', 1); return { on: true, fresh: true }; }
                 if (r.j.moved_max) return { max: true, say: '⚠️ ' + t('sp_moved_max') };
                 if (r.status === 403 || r.status === 404) return { say: '⚠️ ' + trApiErr(r.j.error) };   // el coach cambió el link o el acceso terminó
                 return { again: true, say: '⚠️ ' + t('sp_no_answer') };
@@ -19634,9 +19752,16 @@
         // Captura el retorno de Mercado Pago (compra → código → activación),
         // revalida la licencia si pasó la ventana de gracia, y empuja los
         // errores capturados al Worker. Todo best-effort: nunca bloquea el boot.
+        let _opening = null;   // cuando terminan las preguntas de esta apertura (lo esperan las pruebas)
         (function bootstrapBackend() {
             try {
-                setTimeout(() => { handleMpReturn(); restorePendingLicense(); revalidateLicense(); flushErrors(); driveResume(); if (state.viewMode !== 'alumno') { syncCoachRoutines(false); syncCoachPanel(); } }, 800);
+                setTimeout(() => {
+                    const asks = [handleMpReturn(), restorePendingLicense(), revalidateLicense()];
+                    flushErrors(); driveResume();
+                    if (state.viewMode === 'alumno') return;
+                    asks.push(syncCoachRoutines(false)); syncCoachPanel();
+                    _opening = Promise.allSettled(asks).then(askPlans);
+                }, 800);
                 if ('serviceWorker' in navigator && location.protocol !== 'file:') setTimeout(resyncPush, 4000);
             } catch { /* never block boot */ }
         })();

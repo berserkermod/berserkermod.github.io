@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { APP, APP_LOCAL, askReset, browser, call, makeCoach, makeEnv, ready, seed, sleep, suite, visible } from './banco.mjs';
+import { android as onAndroid, PLAY, SHEET, subs, playEnv } from './google-play.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -55,40 +56,7 @@ async function paid(env, months = 1, product = 'premium') {
 const start = (x, at = Date.now()) => `localStorage.setItem('bm-mp-buy',JSON.stringify((parsed(read('bm-mp-buy'))||[]).concat(${JSON.stringify({ nonce: x.nonce, product: x.product, months: x.months, at })})))`;
 
 // ── Google Play ──
-// En el teléfono: lo que Chrome ofrece dentro de la app de Google Play. Se maneja con __play({...}) y queda en una cookie, que
-// sigue al recargar. buys: las compras de la cuenta · next: el comprobante de la próxima · sheet: 'close' (la cierra) o 'cut'
-// (se corta después de cobrar) · noList y noPrices: contesta con un error · shown: cuántas veces se abrió la hoja de pago
-// Como en un teléfono de verdad, una conexión contesta qué compras hay unas pocas veces y después se queda muda, sin dar error.
-// mute: no contesta ninguna · slow: lo que tardan las próximas respuestas, en ms (-1: nunca) · price: el precio que informa
-const PLAY = `(()=>{const get=()=>JSON.parse(decodeURIComponent((document.cookie.match(/(?:^|; )play=([^;]*)/)||[])[1]||'%7B%7D')),no=(n)=>{throw new DOMException('',n)};
-    window.__play=(o)=>{const s=Object.assign(get(),o);if(o)document.cookie='play='+encodeURIComponent(JSON.stringify(s))+';path=/;max-age=9999';return s};
-    window.getDigitalGoodsService=async()=>{let asked=0;return{getDetails:async(l)=>get().noPrices?no('OperationError'):l.map(itemId=>({itemId,price:'price'in get()?get().price:{value:'1000.000000',currency:'ARS'}})),
-        listPurchases:async()=>{const s=get(),[ms,...slow]=s.slow||[];if(s.noList)no('OperationError');if(s.mute||++asked>3||ms<0){if(ms<0)__play({slow});await new Promise(()=>{})}
-            if(ms){__play({slow});await new Promise(r=>setTimeout(r,ms))}return(get().buys||[]).map(([itemId,purchaseToken])=>({itemId,purchaseToken}))}}}})()`;
-// La hoja de pago de Google, de mentira
-const SHEET = `(()=>{const get=()=>__play(),no=(n)=>{throw new DOMException('',n)};
-    window.PaymentRequest=function(m){this.sku=m[0].data.sku};
-    PaymentRequest.prototype.show=async function(){const s=get();__play({shown:(s.shown||0)+1});if(s.sheet==='close')no('AbortError');__play({buys:(s.buys||[]).concat([[this.sku,s.next]])});if(s.sheet==='cut')no('OperationError');
-        return{details:{purchaseToken:s.next},complete:async(r)=>{__play({done:r})}}}})()`;
-// Del lado del servidor: lo que contesta Google. subs: comprobante → [estado, días que le quedan] o un número de error
-const subs = {}, pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
-const PEM = '-----BEGIN PRIVATE KEY-----\n' + Buffer.from(await crypto.subtle.exportKey('pkcs8', pair.privateKey)).toString('base64') + '\n-----END PRIVATE KEY-----\n';
-globalThis.fetch = async (u) => {
-    const url = new URL(String(u)), say = (o, status = 200) => new Response(JSON.stringify(o), { status });
-    if (url.hostname === 'oauth2.googleapis.com') return say({ access_token: 'x', expires_in: 3600 });
-    if (url.hostname !== 'androidpublisher.googleapis.com') throw new Error('sin internet');
-    const s = subs[decodeURIComponent(url.pathname.split('/tokens/')[1].replace(/:acknowledge$/, ''))];
-    if (!Array.isArray(s)) return say({}, s || 404);
-    return say({ subscriptionState: 'SUBSCRIPTION_STATE_' + s[0], acknowledgementState: 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED', lineItems: [{ productId: 'premium_1m', expiryTime: new Date(Date.now() + s[1] * DAY).toISOString() }] });
-};
-const playEnv = () => makeEnv({ PLAY_SA_JSON: JSON.stringify({ client_email: 'prueba@inventado.test', private_key: PEM }), PLAY_PACKAGE: 'app.de.prueba' });
-// url y pay: otra dirección, y otra cosa en lugar de la hoja de mentira
-async function android(opts = {}) {
-    const env = opts.env || playEnv(), p = await b.phone({ ...opts, env }), t = await p.tab(), { url = APP, pay = SHEET, lang } = opts;
-    await visible(t); await t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: PLAY + ';' + pay });
-    await t.go(url); await t.eval(seed(3, lang)); await t.eval(`localStorage.setItem('bm-twa','1')`); await t.go(url); await t.until('playAvailable()');
-    return { env, p, t };
-}
+const android = (opts) => onAndroid(b, opts);
 const plan = (sel, text) => `[...document.querySelectorAll('${sel} button')].find(x=>x.textContent.trim().startsWith('${text}'))`;
 const say = (t) => t.eval(`[...new Set([...document.querySelectorAll('.play-say')].map(x=>x.textContent))].join()`);
 const found = (t) => t.eval(`await (async()=>{_playAt=0;return await playRecover()})()`);   // como al abrir, sin esperar entre una y otra
@@ -187,7 +155,7 @@ await Promise.all([
 
     group('Un Coach renovado en el otro aparato vuelve solo, también con un Premium guardado detrás', async (ok) => {
         const { env, p, t } = await phone({}), { t: other } = await phone({ env }), [P, K1, K2, K3] = [await code(env, 'premium', 12), await code(env, 'coach', 1), await code(env, 'coach', 1), await code(env, 'coach', 1)], checks = () => p.log.filter((l) => l.includes('/license/verify')).length;
-        const open = async () => { p.log.length = 0; await t.go(); await t.until(`!document.hidden&&performance.now()>1500`); await t.eval(IDLE); return now(t); };   // cerrar la app y volver a abrirla
+        const open = async () => { p.log.length = 0; await t.go(); await t.until(`!!_opening`); await t.eval(`await _opening`); await t.eval(IDLE); return now(t); };   // cerrar la app y volver a abrirla
         await t.eval(`await activateCode('${P}')`); await t.eval(`await activateCode('${K1}')`); await other.eval(`await activateCode('${K1}')`); await lapse(env, t, K1);
         p.net.api = false; let s = await open(); ok('terminó y no hay conexión: sigue con el Premium, y el Coach queda para preguntar', s.lic[1] === P && s.kept.some((x) => x[1] === K1), s);
         p.net.api = true; s = await open(); ok('no lo renovó: el servidor confirma que terminó y no queda guardado', s.lic.join() === `premium,${P},366` && s.on && !s.kept.length && checks() > 0, [s, p.log]);
