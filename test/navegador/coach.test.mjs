@@ -44,6 +44,8 @@ async function student(plan) {
         p, t, env, say, path, token: s.token, id: s.id, all, day: async (n = 0) => { const d = await t.eval(`perfAddDays(todayStr(),-${n})`); return (await all()).find((x) => x.date === d); },
         post: async (body, n = 0) => call(env, 'POST', path + '/sessions', { date: await t.eval(`perfAddDays(todayStr(),-${n})`), ...body }),
         train: async (kg = '60') => { await t.eval(`document.querySelectorAll('[id$=modal]').forEach(x=>x.style.display='none');switchTab('routines');[...document.querySelectorAll('#view-routines .rt-set-row')].forEach(r=>[...r.querySelectorAll('input')].forEach((e,k)=>{e.value=['${kg}','8'][k];e.dispatchEvent(new Event('input',{bubbles:true}))}));finishRoutineSession()`); await sleep(150); await t.tap('aparte'); await sleep(50); },
+        // forget: vacía la cola y deja terminar el envío en curso. Con la señal todavía cortada: si vuelve antes, ese envío sale
+        forget: () => t.eval('saveCoachOutbox([]);await flushCoachOutbox()'),
         copy: () => t.eval('buildBackup()'), flush: () => t.eval('await flushCoachOutbox()'), queue: () => t.eval('coachOutbox().length'), sent: () => p.log.filter((x) => x === POST).length,
         restore: async (c) => { await t.eval(`window.__old=1;openBackup(${JSON.stringify(c)});[...document.querySelectorAll('.fv-modal button')].find(x=>x.textContent.trim()===t('imp_confirm')).click()`); await t.until(`!window.__old&&document.readyState==='complete'&&!!state.user`); }
     };
@@ -274,10 +276,10 @@ await Promise.all([
     }),
 
     group('A-34: si al coach le falta, le llega; si tiene otra cosa de ese día, se suma', async (ok) => {
-        const l = await student(PLAN); l.p.net.api = false; await l.train(); await l.flush(); const old = await l.copy(); l.p.net.api = true;
+        const l = await student(PLAN); l.p.net.api = false; await l.train(); await l.flush(); const old = await l.copy();
         // Con lo que faltaba mandar borrado en el teléfono: solo está en la copia
-        await l.t.eval('saveCoachOutbox([])'); await l.restore(old); await l.t.until('!coachOutbox().length'); let d = await l.day();
-        ok('no lo tenía: le llega entero', !!d && d.day_name === 'Día A' && show(d.exercises) === 'Sentadilla 60x8 60x8 | Press de banca 60x8 60x8', show(d && d.exercises));
+        await l.forget(); l.p.net.api = true; const none = !await l.day(); await l.restore(old); await l.t.until('!coachOutbox().length'); let d = await l.day();
+        ok('no lo tenía: le llega entero', none && !!d && d.day_name === 'Día A' && show(d.exercises) === 'Sentadilla 60x8 60x8 | Press de banca 60x8 60x8', show(d && d.exercises));
         // Otro día de la rutina, registrado desde el link
         await l.post({ day_name: 'Día B', exercises: [{ name: 'Sentadilla', sets: [{ kg: 80, reps: 3 }] }, row, run(10)], rpe: 8, note: 'Desde el link' });
         await l.restore(old); await l.t.until('!coachOutbox().length'); d = await l.day();
@@ -294,7 +296,7 @@ await Promise.all([
     group('A-34: si no se puede saber qué tiene el coach, no se manda ni se pierde', async (ok) => {
         const l = await student(PLAN); l.p.net.api = false; await l.train(); await l.flush(); const today = await l.copy(), old = await l.copy(), gone = (status, body = {}) => (r, u) => u.pathname === l.path ? { status, body } : null;
         old.data['bm-coach-outbox'] = JSON.stringify(JSON.parse(today.data['bm-coach-outbox']).map((x) => { x.payload.date = new Date(Date.now() - 40 * 864e5).toLocaleDateString('sv'); return x; }));
-        l.p.net.api = true; await l.t.eval('saveCoachOutbox([])'); await l.post({ day_name: 'Día A + Día B', exercises: [press([[70, 5], [70, 5]]), row, { name: 'Sentadilla', sets: [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }, { kg: 60, reps: 8 }] }, press([[60, 8], [60, 8]])] }, 40); const his = await l.day(40);
+        await l.forget(); l.p.net.api = true; await l.post({ day_name: 'Día A + Día B', exercises: [press([[70, 5], [70, 5]]), row, { name: 'Sentadilla', sets: [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }, { kg: 60, reps: 8 }] }, press([[60, 8], [60, 8]])] }, 40); const his = await l.day(40);
         // Tiene más de 14 días: uno de siempre, sin señal, ya habría salido de la cola
         l.say.api = () => 'cut'; await l.restore(old); await l.flush(); const waits = async () => [await l.queue(), l.sent(), same(await l.day(40), his)].join();
         ok('sin señal espera, aunque sea de hace 40 días', await waits() === '1,0,true', await waits());
