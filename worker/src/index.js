@@ -1712,9 +1712,11 @@ async function getShare(env, token) {
     const videos = ((await kvGet(env, videosKey(r.id))) || { items: [] }).items.slice(0, 10);
     const review = await kvGet(env, reviewKey(r.id));
     const pf = r.profile || {};
+    // El Premium que le dio el coach cuenta mientras siga vigente. Si no se pudo leer, como si siguiera: la app igual lo pregunta
+    const seat = r.premium_seat ? await kvGet(env, `code:${r.premium_seat}`).catch(() => null) : null;
     return json({ routine: publicRoutine, edits, sessions, checkins, evals, videos, review, terms_v: (r.terms && r.terms.v) || '', chk_remind: chkRemindOf(r), intake: r.intake || null,
         intake_questions: Array.isArray(cfg.intake_questions) ? cfg.intake_questions : [],
-        guest: !!pf.guest, access_until: pf.access_until || '', premium_seat: !!r.premium_seat, announce: announceRecent(cfg.announce),
+        guest: !!pf.guest, access_until: pf.access_until || '', premium_seat: !!r.premium_seat && !(seat && (seat.revoked || seatExpired(seat))), announce: announceRecent(cfg.announce),
         targets: r.targets ? { kcal: r.targets.kcal || null, protein: r.targets.protein || null, note: r.targets.note || '' } : null, photos_link: r.photos_link || '', brand: brandOf(cfg), now: nowISO() });
 }
 

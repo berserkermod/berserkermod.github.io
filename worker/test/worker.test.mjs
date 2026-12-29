@@ -2123,6 +2123,10 @@ const oracleBody = (token) => ({ token, lang: 'es', goal: 'muscle', findings: [{
     ok('el panel muestra que ya lo activó', list1.body.find((x) => x.id === a.id).seat.status === 'active');
     const re = await call('POST', '/api/shares/' + a.share_token + '/premium-auto', { deviceId: 'devAnaUno01' });
     ok('mismo teléfono: vuelve a recibirla sin contar como cambio', re.status === 200 && JSON.parse(kv.get('code:' + gen.body.codes[0])).rebinds === undefined);
+    const kCode = 'code:' + gen.body.codes[0], saved = kv.get(kCode), says = async () => (await call('GET', '/api/shares/' + a.share_token)).body.premium_seat, withCode = async (change) => { kv.set(kCode, JSON.stringify({ ...JSON.parse(saved), ...change })); const r = await says(); kv.set(kCode, saved); return r; };
+    ok('el link dice que tiene Premium mientras le dure: activado sí, terminado o anulado no', await says() === true && await withCode({ expires_at: new Date(Date.now() - 1000).toISOString() }) === false && await withCode({ revoked: true }) === false && await says() === true);
+    kv.delete(kCode); const sinDato = await says(), get = env.BMOD_KV.get; env.BMOD_KV.get = (k, ...o) => (k === kCode ? Promise.reject(new Error('KV caído')) : get.call(env.BMOD_KV, k, ...o)); const caido = await call('GET', '/api/shares/' + a.share_token); env.BMOD_KV.get = get; kv.set(kCode, saved);
+    ok('  y si no se pudo leer, el link abre igual y contesta como antes', sinDato === true && caido.status === 200 && caido.body.premium_seat === true, [sinDato, caido.status, caido.body.premium_seat]);
     for (const d of ['devAnaDos02', 'devAnaTres3', 'devAnaCuat4']) await call('POST', '/api/shares/' + a.share_token + '/premium-auto', { deviceId: d });
     const tope = await call('POST', '/api/shares/' + a.share_token + '/premium-auto', { deviceId: 'devAnaCinc5' });
     const det2 = await call('GET', '/api/routines/' + a.id + '?coach_id=' + PANEL);

@@ -127,9 +127,9 @@ await Promise.all([
     }),
 
     group('El Premium que da el coach', async (ok) => {
-        const env = makeEnv(), coach = await makeCoach(b, env, 'Ana', ['Uno', 'Dos', 'Tres'], DAYS), id = await coach.t.eval('getCoachId()'), H = { 'x-coach-id': id };
-        await call(env, 'POST', '/api/admin/codes', { count: 4, product: 'premium', months: 1, coach_pack: true, coach_code: await coach.t.eval('backupLicenseCode()') }, ADM);
-        const seat = (s, how = 'POST') => call(env, how, `/api/routines/${s.id}/premium`, how === 'POST' ? {} : undefined, H), [one, two, three] = coach.shares;
+        const env = makeEnv(), coach = await makeCoach(b, env, 'Ana', ['Uno', 'Dos', 'Tres', 'Cuatro'], DAYS), id = await coach.t.eval('getCoachId()'), H = { 'x-coach-id': id };
+        await call(env, 'POST', '/api/admin/codes', { count: 5, product: 'premium', months: 1, coach_pack: true, coach_code: await coach.t.eval('backupLicenseCode()') }, ADM);
+        const seat = (s, how = 'POST') => call(env, how, `/api/routines/${s.id}/premium`, how === 'POST' ? {} : undefined, H), [one, two, three, four] = coach.shares;
         // El alumno con la rutina en su app. Las 6 horas entre una sincronización y otra pasan solas
         const student = async (s, before) => { const x = await phone({ env }); if (before) await before(x.t); await x.t.eval(`await (async()=>{const s=await apiGetShareByToken('${s.token}');linkCoachRoutine(Object.assign({share_token:'${s.token}'},s.routine),true,s)})()`); await x.t.until('!_coachSyncing'); await x.t.eval(IDLE); return x; };
         const hours = (t) => t.eval(`state.customRoutines.forEach(r=>{if(r.coach)r.coach.syncedAt=1});saveRoutines()`);
@@ -144,6 +144,9 @@ await Promise.all([
         await t.eval(`localStorage.removeItem('bm-coach-gone')`); ok('  ni después de cerrarlo', !await none(t)); clean(ok, t);
         // Pagó el suyo y además el coach le dio uno: cuando termina el suyo, sigue con ese
         await seat(two); const { t: u } = await student(two, async (x) => use(x, await code(env))); await until(env, u, 4); await hours(u); ok('con uno suyo y otro esperando: no avisa', !await none(u), await u.eval('__seen')); await until(env, u, -1); ok('  y al terminar el suyo entra el del coach, sin decir nada', !await none(u) && await plan(u) === 'premium', [await u.eval('__seen'), await plan(u)]);
+        // El del coach terminó, y después pagó el suyo: detrás ya no hay nada
+        await seat(four); const { t: w } = await student(four); await open(w); await until(env, w, -1); await hours(w); c = await open(w); const first = c; await shut(w); await use(w, await code(env)); await hours(w); await open(w); await until(env, w, 4); await hours(w); c = await open(w);
+        ok('el del coach terminó, y después pagó el suyo: avisa que termina el suyo', /^El Premium que te dio tu coach terminó/.test(first) && /^Tu Premium termina el /.test(c), [first, c]); await until(env, w, -1); c = await open(w); ok('  y cuando termina', /^Tu Premium terminó/.test(c), c); clean(ok, w);
         // Pagó el suyo y su coach no le dio ninguno
         const { p: q, t: v } = await student(three, async (x) => use(x, await code(env))); await until(env, v, 4); await hours(v); c = await open(v); ok('con uno suyo, y nada del coach: es "Tu Premium"', /^Tu Premium termina el /.test(c), c); await until(env, v, -1); c = await open(v); ok('  también al terminar', /^Tu Premium terminó/.test(c), c);
         q.net.api = false; ok('  y sin conexión no lo repite: su coach pudo darle uno', !await none(v), await v.eval('__seen')); q.net.api = true; await v.eval(`document.dispatchEvent(new Event('visibilitychange'))`); await v.until(`!!document.getElementById('plan-card')`); ok('  al volver con conexión, sí', /^Tu Premium terminó/.test(await card(v))); clean(ok, u, v);
