@@ -1,5 +1,5 @@
-// El Premium que un coach le da a su alumno: lo pide la app donde el alumno entrena, y no el link por abrirlo. Alumnos,
-// códigos y coach inventados.
+// El Premium que un coach le da a su alumno: lo pide la app donde el alumno entrena, y no el link por abrirlo. Si lo usa otro
+// teléfono, pasa a este solo si el alumno lo toca. Alumnos, códigos y coach inventados.
 import { APP, browser, call, makeCoach, makeEnv, ready, sleep, suite, visible } from './banco.mjs';
 
 const b = await browser();
@@ -20,7 +20,7 @@ async function scene(given = true) {
 }
 const linkOn = async (t, c) => { await t.go(c.url); await t.until(`!!${GO}`); await sleep(500); await t.eval(IDLE); };   // abrir el link, y un rato para que pida lo que quiera pedir
 const inApp = (t) => t.until(`state.viewMode!=='alumno'&&document.readyState==='complete'&&!!document.querySelector('#view-routines')`);
-const openApp = async (t) => { await t.go(); await sleep(1100); await t.until('!_coachSyncing'); await t.eval(IDLE); await sleep(100); };   // al abrir, la app pregunta a los 0,8 s
+const openApp = async (t) => { await t.go(); await t.until('!!_opening'); await t.eval('await _opening;0'); await t.until('!_coachSyncing'); await t.eval(IDLE); await sleep(100); };   // al abrir, la app pregunta a los 0,8 s
 // El alumno con la rutina en su app, que ya recibió el Premium desde el link
 async function student(c, opts = {}) {
     const { p, t } = await ready(b, { env: c.env, ...opts }, 0); await visible(t); await linkOn(t, c); await t.touch(GO); await inApp(t); await sleep(1100); await t.eval(IDLE); return { p, t };
@@ -28,6 +28,11 @@ async function student(c, opts = {}) {
 // Pasa una semana en ese teléfono: toca revisar la licencia y la rutina del coach
 const week = (t) => t.eval(`{const d=8*864e5;if(read('bm-license'))localStorage.setItem('bm-license-checked',Date.now()-d);state.customRoutines.forEach(r=>{if(r.coach)r.coach.syncedAt=Date.now()-d});saveRoutines()}`);
 const windowIs = async (t) => ({ text: await t.text('.fv-modal'), code: await t.eval(`!!document.querySelector('.fv-modal input')`), buttons: await t.eval(`[...document.querySelectorAll('.fv-modal button')].map(x=>x.textContent)`) });
+// Lo usa otro teléfono: lo que dice la ventana del link, y la tarjeta de Inicio
+const USED = 'Tu Premium está en uso en otro teléfono.', NOTE = 'En el otro deja de funcionar. Tus datos no se tocan.', USE = 'Usarlo en este teléfono', CARD = [USED, '✕', USE, NOTE].join(' | '), OURS = `document.querySelector('#view-home #plan-card')`;
+const card = (t) => t.eval(`(()=>{const c=${OURS};return c?[...c.querySelectorAll('p,button')].map((x)=>x.textContent).join(' | '):''})()`), use = async (t) => { await t.touch(`${OURS}.querySelector('.btn')`); await sleep(100); await t.eval(IDLE); await sleep(100); };
+const old = async (c, t) => { const r = await call(c.env, 'POST', c.path + '/premium-auto', { deviceId: typeof t === 'string' ? t : await t.eval('getDeviceId()') }); if (r.body.token && typeof t !== 'string') await t.eval(`takeLicense('${r.body.token}')`); return r; };   // una versión anterior se lo lleva sin preguntar
+const DATA = `JSON.stringify(Object.keys(localStorage).filter(k=>!/license|bm_plan|bm-tier|sync|push|errors/.test(k)).sort().map(k=>[k,localStorage.getItem(k)]))`;
 const clean = (ok, ...t) => ok('sin errores en la página', t.every((x) => !x.errors.length), t.flatMap((x) => x.errors));
 
 await Promise.all([
@@ -49,13 +54,52 @@ await Promise.all([
         ok('el link no lo pidió nunca', asked(o.p) === 0 && asked(a.p) === 1, [asked(o.p), asked(a.p)]); clean(ok, a.t, o.t);
     }),
 
-    group('Quien lo había perdido por abrir el link lo recupera solo en la app', async (ok) => {
+    group('Quien lo había perdido por abrir el link lo recupera en la app, con un toque', async (ok) => {
         // Como quedó con una versión anterior: lo tiene el otro navegador, y la app ya se quedó sin plan
-        const c = await scene(), a = await student(c), o = await ready(b, { env: c.env }, 0); await linkOn(o.t, c); await o.t.eval(`await autoPremiumFromSeat('${c.token}')`); await a.t.eval('await revalidateLicense(true)');
+        const c = await scene(), a = await student(c), o = await ready(b, { env: c.env }, 0); await linkOn(o.t, c); await old(c, o.t); await a.t.eval('await revalidateLicense(true)');
         ok('la app está sin Premium y el otro navegador lo tiene', await plan(a.t) === 'gratis' && await plan(o.t) === 'Premium' && (await c.seat()).moves === 1, await c.seat());
-        await openApp(a.t); ok('abre la app, aunque se haya sincronizado recién: lo tiene de nuevo', await plan(a.t) === 'Premium' && (await c.seat()).moves === 2, await c.seat()); const seen = [];
+        await openApp(a.t); ok('abre la app, aunque se haya sincronizado recién: le dice dónde está', await card(a.t) === CARD && await plan(a.t) === 'gratis' && (await c.seat()).moves === 1, [await card(a.t), await c.seat()]);
+        await use(a.t); ok('lo toca: lo tiene de nuevo, y la tarjeta se va', await plan(a.t) === 'Premium' && await a.t.until(`state.tier==='premium'`) && await card(a.t) === '' && (await c.seat()).moves === 2, [await card(a.t), await c.seat()]); const seen = [];
         for (let w = 0; w < 4; w++) { await week(o.t); await linkOn(o.t, c); await week(a.t); await openApp(a.t); const s = await c.seat(); seen.push([await plan(a.t), await plan(o.t), s.moves, s.blocked].join()); }
         ok('y no lo vuelve a perder en las semanas que siguen', seen.every((x) => x === 'Premium,gratis,2,false'), seen); clean(ok, a.t, o.t);
+    }),
+
+    group('Un alumno con la app en dos teléfonos: lo usa el que él toca, y ninguno se lo saca al otro', async (ok) => {
+        const c = await scene(), a = await student(c), o = await ready(b, { env: c.env }, 0), seen = []; await visible(o.t); await linkOn(o.t, c); await o.t.touch(GO); await o.t.until(`!!${SHEET}`); const w = await windowIs(o.t);
+        ok('en el segundo, el link le dice que está en uso y se lo ofrece', w.text.includes(USED) && w.text.includes(NOTE) && !w.code && w.buttons.join() === USE + ',Cancelar' && await plan(o.t) === 'gratis', w);
+        await o.t.tap('Cancelar'); await week(a.t); await openApp(a.t); ok('si cancela no cambia nada', await plan(a.t) === 'Premium' && (await c.seat()).moves === 0 && !(await c.seat()).blocked && await o.t.eval('state.customRoutines.length') === 0, await c.seat());
+        await o.t.touch(GO); await o.t.until(`!!${SHEET}`); await o.t.tap(USE); await inApp(o.t); await openApp(o.t);
+        ok('lo toca: entra a la app con el Premium y la rutina, y cuenta un cambio', await plan(o.t) === 'Premium' && (await c.seat()).moves === 1 && await o.t.eval('state.customRoutines.length') === 1 && await card(o.t) === '', await c.seat());
+        for (let i = 0; i < 6; i++) { await week(a.t); await openApp(a.t); await week(o.t); await openApp(o.t); const s = await c.seat(); seen.push([await plan(a.t), await card(a.t) === CARD ? 'tarjeta' : '', await plan(o.t), await card(o.t), s.moves, s.blocked].join()); }
+        ok('seis semanas abriendo los dos: el primero se entera en la misma apertura en que lo pierde, y no cambia nada más', seen.every((x) => x === 'gratis,tarjeta,Premium,,1,false'), seen);
+        await use(a.t); await week(o.t); await openApp(o.t); ok('vuelve al primero cuando lo toca ahí', await plan(a.t) === 'Premium' && await card(a.t) === '' && await plan(o.t) === 'gratis' && await card(o.t) === CARD && (await c.seat()).moves === 2, await c.seat()); clean(ok, a.t, o.t);
+    }),
+
+    group('La tarjeta de Inicio cuando lo usa otro teléfono', async (ok) => {
+        const c = await scene(), a = await student(c), { p, t } = a; await old(c, 'otro-telefono-01'); await t.eval(`state.sessions=[{id:'s1',date:todayStr(),type:'free',exercises:[]}];saveSessions()`); await week(t); await openApp(t);
+        await t.eval(`switchTab('routines');switchTab('home')`); ok('sigue al cambiar de pestaña', await card(t) === CARD, await card(t));
+        await t.touch(`${OURS}.querySelector('button')`); ok('la ✕ la saca', await card(t) === ''); await t.eval(`await syncCoachRoutines(true);switchTab('routines');switchTab('home')`); ok('y no vuelve en esa apertura, aunque sincronice', await card(t) === '', await card(t));
+        await openApp(t); ok('al abrir de nuevo, está', await card(t) === CARD && (await c.seat()).moves === 1, await card(t)); const data = await t.eval(DATA);
+        p.net.api = false; await use(t); let w = await windowIs(t); ok('sin señal: le dice que pruebe de nuevo', w.text.includes(await t.eval(`t('sp_no_answer')`)) && w.buttons.join() === 'Reintentar,Cancelar' && await plan(t) === 'gratis' && await card(t) === CARD, w);
+        await t.tap('Reintentar'); await sleep(200); w = await windowIs(t); ok('   todas las veces que haga falta', w.buttons.join() === 'Reintentar,Cancelar', w); p.net.api = true; await t.tap('Reintentar'); await t.until('!!licenseInfo()'); await t.eval(IDLE); await sleep(100);
+        ok('vuelve la señal: lo tiene, sin tocar nada de lo suyo', await plan(t) === 'Premium' && await card(t) === '' && !(await t.eval(`!!${SHEET}`)) && await t.eval(DATA) === data && (await c.seat()).moves === 2, await c.seat());
+        // Lo que puede cambiar mientras tanto
+        await old(c, 'otro-telefono-01'); await week(t); await openApp(t); const shown = await card(t); await call(c.env, 'DELETE', `/api/routines/${c.id}/premium?coach_id=${c.H['x-coach-id']}`, undefined, c.H); await use(t); w = await windowIs(t);
+        ok('el coach se lo quitó: se lo dice, y la tarjeta se va', shown === CARD && w.text.includes(await t.eval(`t('pln_seat_over')`)) && !w.code && w.buttons.join() === 'Cerrar' && await card(t) === '' && await plan(t) === 'gratis', [shown, w, await card(t)]); clean(ok, t);
+    }),
+
+    group('La tarjeta en los tres idiomas, en un teléfono angosto', async (ok) => {
+        const c = await scene(), { t } = await student(c); await old(c, 'otro-telefono-01'); await t.cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
+        for (const [lang, want] of [['es', CARD], ['en', 'Your Premium is in use on another phone. | ✕ | Use it on this phone | It will stop working on the other one. Your data stays as it is.'], ['pt', 'Seu Premium está em uso em outro celular. | ✕ | Usar neste celular | No outro ele deixa de funcionar. Seus dados não mudam.']]) {
+            await t.eval(`localStorage.setItem('bm-lang','${lang}')`); await week(t); await openApp(t); const x = await card(t), fits = await t.eval(`(()=>{const c=${OURS};return !!c&&c.scrollWidth<=c.clientWidth&&[...c.querySelectorAll('p,button')].every(x=>x.scrollWidth<=x.clientWidth&&x.getBoundingClientRect().right<=innerWidth)&&[...c.querySelectorAll('button')].every(x=>x.getBoundingClientRect().height>=40)})()`); ok(lang, x === want && fits, [x, fits]);
+        }
+        clean(ok, t);
+    }),
+
+    group('El tope: tres cambios en 30 días, y después lo pasa el coach', async (ok) => {
+        const c = await scene(), a = await student(c), { t } = a, k = c.coach.t; for (const d of ['otro-uno-0001', 'otro-dos-0002', 'otro-tres-0003']) await old(c, d); await week(t); await openApp(t); ok('lo usa otro: preguntar no lo traba', await card(t) === CARD && !(await c.seat()).blocked && (await c.seat()).moves === 3, await c.seat());
+        await use(t); const w = await windowIs(t); ok('lo toca y llegó al tope: le dice que hable con su coach', w.text.includes(await t.eval(`t('sp_moved_max')`)) && w.buttons.join() === 'Cerrar' && await plan(t) === 'gratis' && await card(t) === CARD, w);
+        await k.eval(`setRoutinesMode('students');switchTab('routines');await openStudentDetail('${c.id}')`); ok('y el coach lo ve en su ficha', (await k.text('#view-routines')).includes(await k.eval(`t('sp_blocked')`)) && (await c.seat()).blocked, await c.seat()); clean(ok, t, k);
     }),
 
     group('Quien lo tiene solo en el navegador del link no lo pierde al actualizar', async (ok) => {
@@ -65,10 +109,10 @@ await Promise.all([
     }),
 
     group('Un alumno trabado: lo recibe cuando el coach le habilita el cambio', async (ok) => {
-        const c = await scene(), a = await student(c), auto = (d) => call(c.env, 'POST', c.path + '/premium-auto', { deviceId: d }); for (const d of ['otro-uno-0001', 'otro-dos-0002', 'otro-tres-0003']) await auto(d);
+        const c = await scene(), a = await student(c); for (const d of ['otro-uno-0001', 'otro-dos-0002', 'otro-tres-0003']) await old(c, d);
         await a.t.eval('await revalidateLicense(true)'); a.p.log.length = 0; await openApp(a.t); for (let i = 0; i < 3; i++) { await a.t.eval(`switchTab('home');switchTab('routines')`); await a.t.until('!_coachSyncing'); }
-        ok('trabado: la app pregunta una vez por apertura, y el coach lo ve', await plan(a.t) === 'gratis' && asked(a.p) === 1 && (await c.seat()).blocked, [asked(a.p), await c.seat()]);
-        const o = await ready(b, { env: c.env }, 0); await visible(o.t); await linkOn(o.t, c); await o.t.touch(GO); await o.t.until(`!!${SHEET}`); const w = await windowIs(o.t);
+        ok('trabado: la app pregunta una vez por apertura', await plan(a.t) === 'gratis' && asked(a.p) === 1, [asked(a.p), await c.seat()]);
+        const o = await ready(b, { env: c.env }, 0); await visible(o.t); await linkOn(o.t, c); await o.t.touch(GO); await o.t.until(`!!${SHEET}`); await o.t.tap(USE); await o.t.until(`!!${SHEET}&&!${SHEET}.textContent.includes(t('sp_use_here'))`); const w = await windowIs(o.t);
         ok('desde el link se le dice por qué, sin pedirle un código', w.text.includes(await o.t.eval(`t('sp_moved_max')`)) && !w.code && w.buttons.join() === 'Cerrar' && await o.t.eval('state.customRoutines.length') === 0, w);
         // El coach se lo habilita desde la ficha
         const k = c.coach.t; await k.eval(`setRoutinesMode('students');switchTab('routines');await openStudentDetail('${c.id}')`); await k.tap('Pasarlo a su teléfono nuevo'); await k.until(`!!${SHEET}`); await k.until(`!document.querySelector('#view-routines').textContent.includes(t('sp_blocked'))`); const said = await windowIs(k); await sleep(2200);
@@ -99,11 +143,12 @@ await Promise.all([
     }),
 
     group('Un Premium comprado, o la prueba gratis, no se tocan', async (ok) => {
-        const c = await scene();
+        let c;
         for (const [what, get] of [['comprado', async (t) => { const code = (await call(c.env, 'POST', '/api/admin/codes', { count: 1, product: 'premium', months: 12 }, ADM)).body.codes[0]; await t.eval(`await activateCode('${code}')`); }], ['de prueba', (t) => t.eval(`await startTrialClient('premium')`)]]) {
-            const { p, t } = await ready(b, { env: c.env }, 0); await visible(t); await get(t); const was = await t.eval(`read('bm-license')`);
+            c = await scene(); const { p, t } = await ready(b, { env: c.env }, 0); await visible(t); await get(t); const was = await t.eval(`read('bm-license')`);
             await linkOn(t, c); await t.touch(GO); await inApp(t); await sleep(1100); await t.eval(IDLE);
             ok(`${what}: entra a la app con el suyo, y el del coach ni se pide`, !!was && await t.eval(`read('bm-license')`) === was && asked(p) === 0 && (await c.seat()).status === 'assigned' && await t.eval('state.customRoutines.length') === 1, [asked(p), await c.seat()]);
+            await old(c, 'otro-telefono-01'); await t.eval(`state.customRoutines.forEach(r=>{r.coach.syncedAt=0});saveRoutines()`); await openApp(t); ok('   y si el del coach lo usa otro teléfono, no le dice nada', await t.eval(`read('bm-license')`) === was && asked(p) === 0 && !(await card(t)).includes(USED) && (await c.seat()).moves === 0, [asked(p), await card(t), await c.seat()]);
             clean(ok, t);
         }
     }),

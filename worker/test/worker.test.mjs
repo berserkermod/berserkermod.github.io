@@ -2149,6 +2149,64 @@ const oracleBody = (token) => ({ token, lang: 'es', goal: 'muscle', findings: [{
     await call('DELETE', '/api/routines/' + b.id + '?coach_id=' + PANEL);
 }
 
+// ── El Premium que da el coach lo usa un teléfono: a otro pasa solo si el alumno lo toca ──
+{
+    console.log('\nEl Premium que da el coach, en otro teléfono');
+    const ADMIN = { 'x-admin-secret': 'test-admin' }, PANEL = 'panel-cupo-0002', kv = env.BMOD_KV._m, H = 3600000, D = 24 * H, RealDate = globalThis.Date, T0 = RealDate.now(), A = 'telefono-uno-1', B = 'telefono-dos-2', C = 'telefono-tres3';
+    let now = T0; const on = (days) => { now = T0 + days * D; }, is = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } };
+    try {
+        const cc = (await call('POST', '/api/admin/codes', { count: 1, product: 'coach' }, ADMIN)).body.codes[0]; await call('POST', '/api/license/activate', { code: cc, deviceId: 'coach-otro-tel1', coach_id: PANEL });
+        // Un alumno con un acceso recién dado: ask pide solo, use es el toque, old es una app anterior
+        const student = async () => {
+            const code = (await call('POST', '/api/admin/codes', { count: 1, product: 'premium', months: 6, coach_pack: true, coach_code: cc }, ADMIN)).body.codes[0], r = (await call('POST', '/api/routines', { coach_id: PANEL, name: 'Plan', plan: [{ name: 'A', exercises: [] }], alumno_name: 'Mar' })).body, path = '/api/shares/' + r.share_token + '/premium-auto';
+            await call('POST', '/api/routines/' + r.id + '/premium', { coach_id: PANEL });
+            const send = (deviceId, more) => call('POST', path, { deviceId, ...more }), rec = () => JSON.parse(kv.get('code:' + code));
+            return { r, code, rec, put: (x) => kv.set('code:' + code, JSON.stringify(x)), ask: (d) => send(d, { v: 2, move: false }), use: (d) => send(d, { v: 2, move: true }), old: (d) => send(d), free: () => call('POST', '/api/routines/' + r.id + '/premium', { coach_id: PANEL, reset: true }),
+                seat: async () => { const x = (await call('GET', '/api/routines/' + r.id + '?coach_id=' + PANEL)).body.routine.seat; return [x.status, x.moves, x.blocked].join(); } };
+        };
+        const valid = async (x) => (await call('POST', '/api/license/verify', { token: x.body.token })).body.valid === true, got = (x) => x.status === 200 && !!x.body.token, used = (x) => x.status === 409 && x.body.in_use === true && !x.body.token && !x.body.moved_max, full = (x) => x.status === 409 && x.body.moved_max === true && !x.body.token && !x.body.in_use;
+
+        const s = await student(), a = await s.ask(A), was = s.rec();
+        ok('sin usar: lo recibe el primero que lo pide', got(a) && await valid(a) && await s.seat() === 'active,0,false', [a.body, await s.seat()]);
+        const b1 = await s.ask(B), b2 = await s.ask(B);
+        ok('otro teléfono lo pide solo: le dice que está en uso, y no cambia nada', used(b1) && used(b2) && is(s.rec(), was) && await valid(a) && await s.seat() === 'active,0,false', [b1, await s.seat()]);
+        on(1); const b3 = await s.use(B);
+        ok('lo toca: pasa a ese, cuenta un cambio, y en el otro deja de servir', got(b3) && await valid(b3) && !(await valid(a)) && await s.seat() === 'active,1,false', [b3.body, await s.seat()]);
+        ok('el otro ya no se lo lleva solo', used(await s.ask(A)) && await valid(b3)); const same = s.rec();
+        ok('el que lo tiene lo vuelve a pedir, con el toque o sin él: no cuenta', got(await s.ask(B)) && got(await s.use(B)) && is(s.rec(), same) && await s.seat() === 'active,1,false', await s.seat());
+
+        on(2); const a2 = await s.use(A); on(3); const b4 = await s.use(B); on(4); const before = s.rec(), no = await s.use(A);
+        ok('3 cambios en un mes, y el cuarto no: le dice que hable con su coach, que lo ve', got(a2) && got(b4) && full(no) && await valid(b4) && is(s.rec(), before) && await s.seat() === 'active,3,true', [no, await s.seat()]);
+        on(31 - 1 / 24); const late = await s.use(A); on(31 + 1 / 24); const free = await s.use(A);
+        ok('a los 30 días del primero puede otra vez, y el aviso del coach se va', full(late) && got(free) && await s.seat() === 'active,4,false' && s.rec().moved.length === 3 && s.rec().rebinds === 3, [late, free.body, await s.seat(), s.rec()]);
+        on(31.5); ok('   y vuelve a esperar a que pasen 30 días del segundo', full(await s.use(B))); on(32.1); ok('   y ahí, sí', got(await s.use(B)) && await s.seat() === 'active,5,false', await s.seat());
+
+        // Lo que ya estaba guardado no dice cuándo fue cada cambio: cuentan con la hora del último
+        on(0); const o = await student(); await o.ask(A); for (const [day, d] of [[1, B], [2, A], [3, B]]) { on(day); await o.old(d); } const x = o.rec(); delete x.moved; o.put(x);
+        on(32); const wait = await o.use(A); on(33 + 1 / 24); const pass = await o.use(A);
+        ok('uno trabado desde antes: se destraba solo a los 30 días del último cambio', x.rebinds === 3 && full(wait) && got(pass) && o.rec().rebinds === 1 && await o.seat() === 'active,4,false', [x, wait, pass.body, o.rec(), await o.seat()]);
+
+        // Una app sin actualizar no sabe preguntar
+        on(0); const v = await student(); const v1 = await v.old(A), v2 = await v.old(B); ok('una app anterior se lo lleva sola, como hoy', got(v1) && got(v2) && !(await valid(v1)) && await v.seat() === 'active,1,false', await v.seat());
+        await v.old(A); await v.old(B); ok('   con el mismo tope', full(await v.old(A)) && await v.seat() === 'active,3,true', await v.seat());
+
+        // El coach lo destraba: lo recibe el primero que lo pide, sin tocar nada
+        ok('trabado, pedirlo sin tocar dice que está en uso', used(await v.ask(C))); await v.free(); const c1 = await v.ask(C);
+        ok('el coach lo destraba: lo recibe el teléfono nuevo, y empieza a contar de cero', got(c1) && await v.seat() === 'active,1,false' && v.rec().moved.length === 1, [c1.body, await v.seat(), v.rec()]); ok('   y desde ahí, de nuevo solo con el toque', used(await v.ask(A)) && got(await v.use(A)));
+
+        // Activar el código a mano (o con una copia) lo pasa como siempre, y cuenta para el tope
+        const h = await student(); await h.ask(A); const act = (d) => call('POST', '/api/license/activate', { code: h.code, deviceId: d }), h1 = await act(B); ok('con el código en otro teléfono, pasa como siempre', h1.status === 200 && used(await h.ask(A)) && h.rec().deviceId === B, h1.body);
+        await act(A); await act(B); ok('   y cuenta para el tope', full(await h.use(A))); on(31); ok('   de 30 días', got(await h.use(A)));
+
+        // Sin Premium para dar: no dice que está en uso
+        on(0); const z = await student(); await z.ask(A); on(200); ok('terminado: no hay nada para pasar', (await z.use(B)).body.none === true && (await z.ask(B)).body.none === true); on(0);
+        await call('DELETE', '/api/routines/' + z.r.id + '/premium?coach_id=' + PANEL); ok('el coach se lo quitó: tampoco', (await z.use(B)).body.none === true && (await z.ask(B)).body.none === true);
+        await call('PUT', '/api/routines/' + v.r.id, { coach_id: PANEL, profile: { guest: true, access_until: new RealDate(T0 - 3 * D).toISOString().slice(0, 10) } }); const shut = await v.use(B); ok('con el acceso terminado no se pasa', shut.status === 403 && shut.body.closed === true && v.rec().deviceId === A, shut);
+        for (const l of [s, o, v, h, z]) await call('DELETE', '/api/routines/' + l.r.id + '?coach_id=' + PANEL);
+    } finally { globalThis.Date = RealDate; }
+}
+
 // ── Los últimos 7 días del panel: hoy y los 6 anteriores, con la fecha del coach ──
 {
     console.log('\nLos últimos 7 días del panel');

@@ -1366,9 +1366,17 @@ async function postShareInterest(req, env, token) {
 // ── Accesos Premium del coach (cupo) ──
 // Los códigos de coach que se cargan a un panel (admin con coach_code) son su cupo. El coach
 // le da Premium a un alumno con un toque: el código se ata a su rutina y el alumno lo recibe
-// solo, al abrir su link o su app (premium-auto), sin ver ni tipear ningún código. Queda atado
-// al primer teléfono que lo usa; pasar a otro tiene un tope (SEAT_MOVES) y el coach lo ve.
-const SEAT_MOVES = 3;
+// al tocar "Entrenar en la app" en su link, o al abrir la app si ya entrena ahí (premium-auto), sin
+// ver ni tipear ningún código. Queda atado al primer teléfono que lo usa. A otro pasa solo si el
+// alumno lo toca, hasta SEAT_MOVES veces cada SEAT_DAYS días, y el coach lo ve.
+const SEAT_MOVES = 3, SEAT_DAYS = 30;
+// Cuándo cambió de teléfono en los últimos SEAT_DAYS días, lo más nuevo primero. rec.moved guarda la hora de cada cambio; los que no
+// la tienen (de antes, o por activar el código en otro teléfono) cuentan con la del último que se conoce
+function seatMoves(rec, st) {
+    const n = rec.rebinds || 0, at = (rec.moved || []).slice(0, n), last = Math.max(dateMs(st.moved_at) || 0, dateMs(rec.activated_at) || 0);
+    while (at.length < n) at.unshift(last);
+    return at.filter((t) => t > Date.now() - SEAT_DAYS * DAY_MS);
+}
 function seatCounts(cfg) {
     const live = (Array.isArray(cfg && cfg.seats) ? cfg.seats : []).filter((s) => s && !s.gone);
     return { total: live.length, free: live.filter((s) => !s.routine_id).length };
@@ -1395,7 +1403,7 @@ async function assignSeat(req, env, url, id) {
     if (r.premium_seat) {
         if (body.reset) {
             const rec = await kvGet(env, `code:${r.premium_seat}`);
-            if (rec && rec.routine_id === id) { rec.rebinds = 0; rec.deviceId = null; await kvPut(env, `code:${r.premium_seat}`, rec); }
+            if (rec && rec.routine_id === id) { rec.rebinds = 0; delete rec.moved; rec.deviceId = null; await kvPut(env, `code:${r.premium_seat}`, rec); }
             r.premium_state = Object.assign({}, r.premium_state || {}, { moves: 0, blocked: false, reset_at: now });
             await kvPut(env, routineKey(coachId, id), r);
         }
@@ -1464,7 +1472,9 @@ async function releaseSeat(env, coachId, r, reason) {
     return out;
 }
 // POST /api/shares/{token}/premium-auto — el teléfono del alumno recibe el Premium que le dio
-// su coach, sin código. Devuelve la misma licencia firmada que una activación normal.
+// su coach, sin código. Devuelve la misma licencia firmada que una activación normal. Si lo usa otro
+// teléfono contesta in_use y no cambia nada: se pasa a este con move, que la app manda cuando el alumno
+// lo toca. Una app anterior (sin v) no lo sabe preguntar: se le pasa solo.
 async function postSharePremiumAuto(req, env, token) {
     const secret = env.LICENSE_SECRET;
     if (!secret) return err('Server not configured (LICENSE_SECRET)', 500);
@@ -1487,15 +1497,17 @@ async function postSharePremiumAuto(req, env, token) {
         await kvPut(env, `code:${code}`, rec);
         st.activated_at = now; touched = true;
         track(env, req, 'activate', 'premium', { s: 'seat' });
-    } else if (rec.deviceId !== deviceId) {
-        if ((rec.rebinds || 0) >= SEAT_MOVES) {
+    } else if (!codeHasDevice(rec, deviceId)) {
+        if (rec.deviceId && body.v && body.move !== true) return json({ error: 'Este Premium ya se usa en otro teléfono', in_use: true }, 409);
+        const moves = seatMoves(rec, st);
+        if (moves.length >= SEAT_MOVES) {
             if (!st.blocked) { st.blocked = true; r.premium_state = st; await kvPut(env, routineKey(idx.coachId, idx.routineId), r); }
             return json({ error: 'Este Premium ya se usa en otro teléfono. Pedile a tu coach que lo pase a este.', moved_max: true }, 409);
         }
-        rec.rebinds = (rec.rebinds || 0) + 1;
-        rec.deviceId = deviceId;
+        rec.moved = [Date.now()].concat(moves); rec.rebinds = rec.moved.length;
+        rec.deviceId = deviceId; delete rec.also;
         await kvPut(env, `code:${code}`, rec);
-        st.moves = rec.rebinds; st.moved_at = now; st.activated_at = st.activated_at || now; touched = true;
+        st.moves = (st.moves || 0) + 1; st.moved_at = now; st.activated_at = st.activated_at || now; touched = true;
     }
     if (touched) { st.blocked = false; r.premium_state = st; await kvPut(env, routineKey(idx.coachId, idx.routineId), r); }
     const exp = rec.expires_at ? Date.parse(rec.expires_at) : null;
