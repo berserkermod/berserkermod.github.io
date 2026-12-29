@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-101', pt: 'app/i18n-pt.js?v=2-101', health: 'app/health.js?v=2-101', qr: 'app/qr.js?v=2-101' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-102', pt: 'app/i18n-pt.js?v=2-102', health: 'app/health.js?v=2-102', qr: 'app/qr.js?v=2-102' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-101" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-101" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-102" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-102" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2671,8 +2671,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-101"></script>
-    <script src="core/i18n-data.js?v=2-101"></script>
+    <script src="core/calc.js?v=2-102"></script>
+    <script src="core/i18n-data.js?v=2-102"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -4512,7 +4512,7 @@
         // Salió de la cola (le llegó, o el acceso terminó) con todo lo de ese día: si hay que recuperar el entreno, no se le
         // manda de nuevo
         function coachGot(token, payload) {
-            const c = (state.customRoutines || []).find(r => r && r.coach && r.coach.token === token);
+            const c = coachByToken(token);
             if (!c || JSON.stringify(coachDayPayload(c, payload.date)) !== JSON.stringify(payload)) return;
             eachDone(r => { const his = r.date === payload.date && isCoachRef(c, r.coach); if (his) r.coach = ''; return his; });
         }
@@ -15771,8 +15771,31 @@
         function saveCoachOutbox(q) { saveCoachBox({ out: q, gone: coachBox().gone }); }
         // Uno por link y fecha: el más nuevo reemplaza al que esperaba. before: cómo estaba el día antes del cambio
         function queueCoachSession(token, payload, before) {
+            const key = token + payload.date, now = Date.now(), box = boxChange(coachBox(), token, before, payload, now, _twin, _mine.get(key)), r = coachByToken(token);
             _coachSent.delete(JSON.stringify({ token, payload }));
-            saveCoachBox(boxChange(coachBox(), token, before, payload, Date.now()));
+            saveCoachBox(box);
+            if (r && JSON.stringify(coachDayPayload(r, payload.date)) === JSON.stringify(payload)) _mine.set(key, boxNote(box, token, payload, now)); else _mine.delete(key);
+        }
+        function coachByToken(token) { return (state.customRoutines || []).find(r => r && r.coach && r.coach.token === token); }
+        // Los días que esta copia dejó en la cola o mandó recién, por si otra copia abierta escribió la cola en el mismo instante y los pisó
+        // (boxMine, en core/calc.js). Alcanza con un rato: lo que guarda una se ve en la otra en milisegundos
+        const _mine = new Map();
+        let _twin = false;   // hay otra copia abierta: guardó algo
+        function queueMine(asked) {
+            const now = Date.now();
+            _mine.forEach((m, key) => { if (Math.abs(now - m.at) > 12e4 || !coachByToken(m.token)) _mine.delete(key); });
+            if (!_twin || !_mine.size || !pullAll()) return;
+            _mine.forEach(m => {
+                const r = coachByToken(m.token), box = coachBox();
+                if (!r || asked.includes(m.payload.date)) return;
+                const next = boxMine(box, m, coachDayPayload(r, m.payload.date), now);
+                if (next !== box) saveCoachBox(next);
+            });
+        }
+        // Le llegó. Si mientras tanto el día volvió a cambiar acá, sigue anotado como quedó
+        function mineSent({ token, payload }) {
+            const key = token + payload.date, box = coachBox(), m = _mine.get(key), more = m && box.out.concat(box.gone).some(x => x && x.token === token && (x.payload || x).date === payload.date);
+            _mine.set(key, boxNote(box, token, more ? m.payload : payload, Date.now(), payload));
         }
         // Saca de la cola uno que no se va a mandar (mientras tanto pudo entrar algo nuevo)
         function unqueueCoachSession(token, payload) {
@@ -15832,7 +15855,7 @@
         }
         // Los nombres de día que puede tener una sesión de ese link: los de la rutina y, si el coach los cambió, los del historial
         function coachDayNames(token, date) {
-            const r = (state.customRoutines || []).find(x => x && x.coach && x.coach.token === token), on = (list, f) => (list || []).filter(x => x && x.date === date).map(x => x[f]);
+            const r = coachByToken(token), on = (list, f) => (list || []).filter(x => x && x.date === date).map(x => x[f]);
             return ((r && r.plan) || []).map(d => d && d.name).concat(on(state.sessions, 'day'), on(state.cardioSessions, 'routineDay'));
         }
         // Uno de la cola. Antes de mandarlo se mira qué tiene el coach: el mismo día se puede cargar también desde el link. Si cambió justo
@@ -15855,19 +15878,20 @@
         }
         async function sendCoachOutbox() {
             const asked = await askedDates();
+            queueMine(asked);
             const q = coachOutbox().filter(it => it && it.payload && !asked.includes(it.payload.date)); if (!q.length || noBackendInProd() || !termsAccepted()) return;
             const cutoff = perfAddDays(todayStr(), -14);
             for (const it of q) {
                 const raw = JSON.stringify(it), waits = () => it.payload.date !== _coachAsking && coachOutbox().some(x => JSON.stringify(x) === raw);
                 if (!waits()) continue;   // falta que elija, ya se mandó o lo reemplazó uno más nuevo
                 const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);   // uno colgado no traba a los demás: queda en cola
-                const drop = () => { unqueueCoachSession(it.token, it.payload); coachGot(it.token, it.payload); };
+                const drop = () => { unqueueCoachSession(it.token, it.payload); _mine.delete(it.token + it.payload.date); coachGot(it.token, it.payload); };
                 try {
                     const how = await sendQueued(it, waits, ctl.signal);
                     if (how === 'none') drop();
                     if (how !== 'ok') continue;
                     _coachSent.add(JSON.stringify({ token: it.token, payload: it.payload }));
-                    saveCoachBox(boxSent(coachBox(), it)); coachGot(it.token, it.payload);
+                    saveCoachBox(boxSent(coachBox(), it)); mineSent(it); coachGot(it.token, it.payload);
                 } catch (e) {
                     // El acceso terminó, o hace más de 14 días que no puede salir (at: cuándo entró; uno de una versión anterior no lo
                     // dice, y se cuenta desde el entreno). Uno de una copia espera, salvo que el servidor lo rechace
@@ -19740,7 +19764,7 @@
         document.addEventListener('visibilitychange', () => { if (!document.hidden) { reread(); readAvatar(); } });
         document.addEventListener('resume', reread);
         ['focus', 'pageshow'].forEach(e => window.addEventListener(e, reread));
-        window.addEventListener('storage', () => heard(60));
+        window.addEventListener('storage', () => { _twin = true; heard(60); });
 
         // Ask the browser not to evict our storage under disk pressure —
         // localStorage is the only copy of the user's training history.

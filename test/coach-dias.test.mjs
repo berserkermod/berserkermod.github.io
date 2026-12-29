@@ -3,7 +3,7 @@
 // después, días armados al azar. BM_DIAS=cuántos y BM_SEMILLA=n para correr más.
 import { createRequire } from 'node:module';
 import { makeEnv, call } from './navegador/banco.mjs';
-const calc = createRequire(import.meta.url)('../core/calc.js'), { applyDay, boxBack, boxChange, boxTry, boxSent, boxNext, dayFar, logClean, logLimit, hasDayName, joinDayNames, splitDayNames } = calc;
+const calc = createRequire(import.meta.url)('../core/calc.js'), { applyDay, boxBack, boxChange, boxMine, boxNote, boxTry, boxSent, boxNext, dayFar, logClean, logLimit, hasDayName, joinDayNames, splitDayNames } = calc;
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra) => { if (cond) { pass++; console.log('  ✓ ' + name); } else { fail++; console.log('  ✗ ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra).slice(0, 900) : '')); } };
@@ -14,14 +14,18 @@ const show = (s) => (!s ? '(nada)' : `[${s.day_name}] ` + ((s.exercises || []).m
 // ── El teléfono, el link y el servidor ──
 // Mandar es como en la app (sendQueued): mirar, anotar el intento, mandar y sacar de la cola. how: 'sin señal', 'llegó' o 'no llegó'
 // (salió y no volvió la respuesta) · during: lo que el alumno cambia mientras el envío está saliendo · mid: lo que pasa del otro
-// lado entre que se miró y que llegó (una vez por intento)
+// lado entre que se miró y que llegó (una vez por intento). mine: los días que dejó en la cola, por si otra copia de la app los pisa
 function phone(srv, token = 'uno') {
-    const f = { box: { out: [], gone: [] }, days: {}, now: Date.now(), posts: [], hollow: 0, clash: 0 };
-    f.change = (next, date = next.date) => { const none = { date, day_name: '', exercises: [] }, before = f.days[date] || none; f.box = boxChange(f.box, token, before, next || none, f.now); if (next && next.exercises.length) f.days[date] = clone(next); else delete f.days[date]; return f; };
+    const f = { box: { out: [], gone: [] }, days: {}, now: Date.now(), posts: [], hollow: 0, clash: 0, mine: new Map() }, queued = (date) => f.box.out.concat(f.box.gone).find((x) => (x.payload || x).date === date);
+    f.change = (next, date = next.date) => { const none = { date, day_name: '', exercises: [] }, before = f.days[date] || none; f.box = boxChange(f.box, token, before, next || none, f.now, f.twin, f.mine.get(date)); if (next && next.exercises.length) f.days[date] = clone(next); else delete f.days[date]; f.mine.set(date, boxNote(f.box, token, clone(next) || none, f.now)); return f; };
     f.edit = (fn, date = T) => { const d = clone(f.days[date]) || { date, day_name: '', exercises: [] }; fn(d); return f.change(d, date); };
     f.empty = (date = T) => f.change(null, date);
-    f.restore = (days, pending) => { f.days = clone(days); f.box = { out: (pending || []).map((payload) => ({ token, payload, old: true })), gone: [] }; return f; };
+    f.again = (date = T) => { f.box = boxChange(f.box, token, undefined, f.days[date], f.now, f.twin, f.mine.get(date)); return f; };   // va de nuevo, sin decir cómo estaba antes
+    f.restore = (days, pending) => { f.days = clone(days); f.box = { out: (pending || []).map((payload) => ({ token, payload, old: true })), gone: [] }; f.mine.clear(); return f; };
+    f.sent = (it) => { const date = it.payload.date, m = f.mine.get(date); f.mine.set(date, boxNote(f.box, token, m && queued(date) ? m.payload : it.payload, f.now, it.payload)); };
     f.flush = async (how, during, mid) => {
+        if (f.see) f.see(true);
+        for (const [date, m] of f.twin ? f.mine : []) f.box = boxMine(f.box, m, f.days[date] || { date, day_name: '', exercises: [] }, f.now);
         for (const it of f.box.out.slice()) {
             if (how === 'sin señal' || !f.box.out.includes(it)) continue;
             const { list, now } = await srv.look(), date = it.payload.date; let one = now && dayFar(list, date) ? await srv.one(date) : null;
@@ -33,17 +37,25 @@ function phone(srv, token = 'uno') {
                     f.box = boxTry(f.box, it, r.was); f.posts.push(clone(r.send)); if (!f.days[date]) f.hollow++;
                     if (mid) await mid();
                     const got = how === 'no llegó' ? null : await srv.send(r.send, r.at);
-                    if (during) { during(); during = null; }
+                    if (during) { during(); during = null; } if (f.see) f.see();
                     if (how) break;
                     if (got.changed) { f.box = boxBack(f.box, it); one = got; f.clash++; continue; }
                 }
-                f.box = boxSent(f.box, it); break;
+                f.box = boxSent(f.box, it); f.sent(it); break;
             }
         }
         f.box = clone(f.box);   // como al pasar por localStorage
         return f;
     };
     return f;
+}
+// La app abierta en dos lados del mismo teléfono: el historial es uno, y la cola también, pero lo que escribe una tarda en verse en la otra
+// (see: ya se ve, salvo que estén escribiendo justo a la vez: late). Cada una la escribe entera: tapa lo que todavía no vio. alone: sin volver a
+// poner lo que le taparon
+function pair(srv, late, alone) {
+    let disk = { out: [], gone: [] }; const two = [phone(srv), phone(srv)];
+    two.forEach((f) => { let seen = disk; f.days = two[0].days; f.twin = !alone; f.see = (turn) => { if (turn || !late()) seen = disk; }; Object.defineProperty(f, 'box', { get: () => seen, set: (b) => { if (JSON.stringify(b) !== JSON.stringify(seen)) seen = disk = b; } }); });
+    return two;
 }
 // La hoja del link: base es lo que mostró al abrirse. Si se corta, sigue abierta y se guarda de nuevo
 function link(srv) {
@@ -295,6 +307,23 @@ console.log('\nLos días vacíos que se recuerdan');
     const two = phone(srv, 'dos'); two.box = q.box; two.change(A()); ok('lo que se recuerda para un coach no se usa con otro', !two.box.out[0].was && two.box.gone.length === 1, two.box);
 }
 
+console.log('\nLa app abierta en dos lados: escriben la cola a la vez');
+{
+    const C = (d) => { press(d).sets[0].kg = 65; }, D = (d) => { press(d).sets[2].kg = 75; }, both = '[Día A] Press 65/60/75 · Remo 50/50'; let srv, x, y, blind = false; const open = async () => { srv = await real(); blind = false; [x, y] = pair(srv, () => blind); x.change(A()); await x.flush(); y.see(true); blind = true; };
+    const done = async (name, want, posts) => { blind = false; for (const f of [x, y, x, y]) await f.flush(); const got = await srv.show(), n = x.posts.length + y.posts.length; ok(name, got === want && !x.box.out.length && (!posts || n === posts), [got, n, x.box]); };
+    await open(); await x.edit(C).flush('', () => y.edit(D)); await done('una corrige mientras está saliendo lo de la otra: van las dos', both, 3);
+    await open(); x.edit(C); y.edit(D); await done('corrigen a la vez, sin ver lo que dejó la otra: van las dos', both, 2);
+    await open(); y.edit(D); x.edit(C); await done('   al revés', both);
+    await open(); x.edit(C); y.see(true); y.edit(D); x.see(true); x.box = { out: [], gone: [] }; await done('la cola queda vacía: salen igual', both, 2);
+    await open(); x.edit(C); x.box = { out: [], gone: [] }; x.again(); await done('un envío que no dice cómo estaba antes: usa lo que anotó esta copia', '[Día A] Press 65/60/60 · Remo 50/50', 2);
+    await open(); x.edit(C); y.see(true); await y.flush(); await x.flush(); ok('ya la mandó la otra: no se repite', x.posts.length + y.posts.length === 2 && await srv.show() === '[Día A] Press 65/60/60 · Remo 50/50', [x.posts.length, y.posts.length]);
+    await open(); x.edit(C); y.see(true); await y.flush(); await (await link(srv).open()).save(extra); await x.flush(); let got = await srv.show(); ok('   ni pisa lo que después se cargó desde el link', got === '[Día A] Press 65/60/60/40x15 · Remo 50/50 · esfuerzo 8 · nota "cansado"', got);
+    await open(); x.edit(C); y.see(true); await y.flush(); x.edit((d) => { press(d).sets[0].kg = 66; }); await done('   y si la corrige otra vez antes de enterarse, va la última', '[Día A] Press 66/60/60 · Remo 50/50');
+    await open(); x.edit(C); y.see(true); y.empty(); await done('una corrige y la otra borra el día: no se manda nada', '[Día A] Press 60/60/60 · Remo 50/50', 1); ok('   y queda lo que tiene el coach, por si se vuelve a cargar', show(x.box.gone[0].was) === show(A()), x.box);
+    await open(); y.empty(); x.box = { out: [], gone: [] }; await y.flush(); ok('borra el día, y la otra le pisa la cola: se sigue recordando', y.box.gone.length === 1 && show(y.box.gone[0].was) === show(A()) && y.posts.length === 0, y.box);
+    srv = await real(); blind = true; [x, y] = pair(srv, () => blind); x.change(A()); y.edit(B); await done('dos entrenos del mismo día, uno en cada una', '[Día A + Día B] Press 60/60/60 · Remo 50/50 · Curl 15/15');
+}
+
 // ── Días al azar ──
 // El alumno entrena, corrige, borra (una serie, un ejercicio o todo), vuelve a cargar y cambia fechas, mientras usa el link, con cortes y
 // reintentos. Al final, con señal: el coach ve lo del teléfono más lo que se agregó desde el link; de un día vacío no se mandó nada.
@@ -353,6 +382,27 @@ async function dice(N, W, from, useLink, OFF, o = {}) {
     }
     return res;
 }
+// Dos copias de la app, sin link: cada una entrena, corrige y borra, con cortes, y a veces una justo cuando la otra está mandando y escribe la
+// cola. Al final, el coach ve lo del teléfono. Con el Worker que mira la versión y con el anterior. o.both: además, las dos tocan algo en el
+// mismo instante (a mano no pasa: lo que guarda una se ve en la otra en milisegundos). o.alone: como antes de esta corrección
+async function twins(N, from, o = {}) {
+    let seed = from * 7919; const rnd = (n) => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return Math.floor(((t ^ (t >>> 14)) >>> 0) / 4294967296 * n); };
+    const res = { bad: {}, first: null, posts: 0 };
+    for (let t = 0; t < N; t++) {
+        let blind = false, kg = 0; const srv = fake(!(t % 2)), two = pair(srv, () => blind && rnd(2), o.alone), log = []; const s = () => ({ kg: ++kg, reps: 8 });
+        const touch = (i) => { const f = two[i], k = rnd(9); f.see(); f.edit((d) => {
+            const e = d.exercises[rnd(d.exercises.length || 1)], dn = rnd(2) ? 'Día A' : 'Día B';
+            if (!e || (k < 2 && !hasDayName(d.day_name, dn))) { d.day_name = joinDayNames([d.day_name, dn]); for (const name of dn === 'Día A' ? ['Press', 'Remo'] : ['Curl', 'Press']) { const x = d.exercises.find((y) => y.name === name), l = [s(), s(), s()]; if (x) x.sets.push(...l); else d.exercises.push({ name, sets: l }); } }
+            else if (k < 6) e.sets[rnd(e.sets.length)] = s(); else if (k === 6) e.sets.splice(rnd(e.sets.length), 1); else if (k === 7) d.exercises.splice(d.exercises.indexOf(e), 1); else d.exercises = [];
+            d.exercises = d.exercises.filter((x) => x.sets.length); if (!d.exercises.length) d.day_name = '';
+        }); log.push(`copia ${i + 1}${blind ? ' (a la vez)' : ''} → ${show(two[0].days[T])}`); };
+        for (let n = 3 + rnd(9); n; n--) { const i = rnd(2); blind = false; if (rnd(5) < 3) { touch(i); if (o.both && rnd(2)) { blind = true; touch(1 - i); } } else { const how = [undefined, undefined, undefined, 'sin señal', 'llegó', 'no llegó'][rnd(6)]; blind = !how; await two[i].flush(how, rnd(2) ? () => touch(1 - i) : null); log.push(`envío de la ${i + 1} ${how || 'bien'} → coach ${show((await srv.list())[0])}`); } }
+        blind = false; for (const i of [0, 1, 0, 1]) await two[i].flush();
+        const m = two[0].days[T], c = (await srv.list())[0], bad = m && show(c) !== show(m) ? 'el coach ve algo distinto del teléfono' : two[0].box.out.length ? 'quedó algo en la cola' : two.some((f) => f.hollow) ? 'mandó un día borrado' : '';
+        res.posts += two[0].posts.length + two[1].posts.length; if (bad) { res.bad[bad] = (res.bad[bad] || 0) + 1; if (!res.first || log.length < res.first[1].length) res.first = [bad, log, 'app: ' + show(m), 'coach: ' + show(c)]; }
+    }
+    return res;
+}
 {
     const N = Number(process.env.BM_DIAS) || 6000, seed = Number(process.env.BM_SEMILLA) || 7, t0 = Date.now();
     console.log(`\nDías al azar (${N} de cada clase, semilla ${seed})`);
@@ -365,6 +415,7 @@ async function dice(N, W, from, useLink, OFF, o = {}) {
         console.log(`    ${how}, ${W || 'todos los'} pesos distintos: ${say(r)}, ${r.clash} cruzados · ${JSON.stringify(r.bad)}`); if (process.env.VER) console.log(JSON.stringify(r.first, null, 1));
         if (!o.old) ok(`${how}: menos de 3 de cada 1.000 días quedan distintos de lo ideal (${n} de ${N})`, n * 1000 < N * 3, [r.bad, r.first]);
     }
+    { const n = (r) => Object.values(r.bad).reduce((a, b) => a + b, 0), was = await twins(N, seed, { alone: true }), r = await twins(N, seed), x = await twins(N, seed, { both: true }); console.log(`    dos copias, sin volver a poner lo que se pisó: ${JSON.stringify(was.bad)}\n    dos copias que además cambian algo en el mismo instante: ${JSON.stringify(x.bad)}`); if (process.env.VER) console.log(JSON.stringify(r.first, null, 1)); ok(`dos copias de la app, y una cambia algo mientras la otra manda: menos de 1 de cada 1.000 días quedan distintos (${n(r)} de ${N}; antes, ${n(was)})`, n(r) * 1000 < N && n(was) * 50 > N, [r.bad, r.first]); }
     console.log(`    ${Math.round((Date.now() - t0) / 1000)} s`);
 }
 console.log(`\n=== ${pass} passed, ${fail} failed ===\n`); process.exit(fail ? 1 : 0);

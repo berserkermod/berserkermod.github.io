@@ -1541,7 +1541,8 @@
 
     // ── La cola de envíos al coach, y los días que se quedaron sin nada ──
     // out: un envío por link y fecha { token, payload (cómo quedó el día), was (cómo estaba antes de lo que falta mandar),
-    //   tried (el último envío sin respuesta), at (cuándo entró), old (vino en una copia restaurada) }.
+    //   tried (el último envío sin respuesta), at (cuándo entró), old (vino en una copia restaurada), maybe (con la app abierta en dos
+    //   lados: lo que estuvo en la cola desde was y quizás mandó la otra, de lo más nuevo a lo más viejo) }.
     // gone: de un día vacío no se manda nada, pero se recuerda cómo lo tiene el coach { token, date, was, tried, at }: si se
     //   vuelve a cargar, ese es el "antes". Va aparte de la cola: una versión anterior mandaría el día vacío.
     var GONE_MAX = 30, GONE_DAYS = 60;   // el coach ve los últimos 30 entrenos: unas 8 semanas de quien entrena 4 días
@@ -1549,34 +1550,74 @@
     function hasSets(day) { return !!day && (day.exercises || []).some(function (e) { return e.kind === 'cardio' || (e.sets || []).length > 0; }); }
     function dayOf(token, date) { return function (x) { return !!x && x.token === token && (x.payload || x).date === date; }; }
     function other(is) { return function (x) { return !is(x); }; }
-    // Cambió un día. before y after: cómo estaba y cómo quedó, para ese coach. Con varios cambios sin mandar vale el primer "antes"
-    function boxChange(box, token, before, after, now) {
+    // Cambió un día. before y after: cómo estaba y cómo quedó, para ese coach. Con varios cambios sin mandar vale el primer "antes".
+    // twin: la app está abierta también en otro lado, que puede estar mandando justo ahora lo que había en la cola · mine: lo que esta
+    // copia había anotado de ese día (boxNote)
+    function boxChange(box, token, before, after, now, twin, mine) {
+        if (twin && mine) { box = boxMine(box, mine, before || mine.payload, now); if (!hasSets(before) && !box.out.concat(box.gone).some(dayOf(token, after.date))) before = mine.was; }
         var is = dayOf(token, after.date), p = box.out.filter(is)[0], g = box.gone.filter(is)[0] || {};
-        var from = p ? { old: p.old, was: p.was || (p.old ? p.payload : undefined), tried: p.tried } : hasSets(before) ? { was: before } : { was: g.was, tried: g.tried };
+        var from = p ? { old: p.old, was: p.was || (p.old ? p.payload : undefined), tried: p.tried, maybe: twin ? boxSeen(p.payload, p.maybe) : p.maybe } : hasSets(before) ? { was: before } : { was: g.was, tried: g.tried, maybe: g.maybe };
         var out = box.out.filter(other(is)), gone = box.gone.filter(other(is));
         if (hasSets(after)) out.push(Object.assign({ token: token, payload: after, at: now }, from));
-        else if (from.was || from.tried) gone.push({ token: token, date: after.date, at: now, was: from.was, tried: from.tried });
+        else if (from.was || from.tried || from.maybe) gone.push({ token: token, date: after.date, at: now, was: from.was, tried: from.tried, maybe: from.maybe });
         return { out: out, gone: boxGone(gone, now) };
     }
     function boxGone(gone, now) { return gone.filter(function (x) { return x && now - x.at < GONE_DAYS * 864e5; }).slice(-GONE_MAX); }
     // Está por salir: se anota antes, por si la app se cierra en el medio o la respuesta no vuelve
     function boxTry(box, it, was) {
         var sent = JSON.stringify(it.payload), is = dayOf(it.token, it.payload.date);
-        return { out: box.out.map(function (x) { return is(x) && JSON.stringify(x.payload) === sent ? Object.assign({}, x, { was: was || undefined, tried: it.payload }) : x; }), gone: box.gone };
+        return { out: box.out.map(function (x) { return is(x) && JSON.stringify(x.payload) === sent ? Object.assign({}, x, { was: was || undefined, tried: it.payload, maybe: undefined }) : x; }), gone: box.gone };
     }
     // El servidor contestó que no lo guardó: ese intento no cuenta
     function boxBack(box, it) {
         var sent = JSON.stringify(it.payload), is = dayOf(it.token, it.payload.date);
-        var back = function (x) { return is(x) && JSON.stringify(x.tried) === sent ? Object.assign({}, x, { was: it.was || (it.old ? it.payload : undefined), tried: it.tried }) : x; };
+        var back = function (x) { return is(x) && JSON.stringify(x.tried) === sent ? Object.assign({}, x, { was: it.was || (it.old ? it.payload : undefined), tried: it.tried, maybe: it.maybe }) : x; };
         return { out: box.out.map(function (x) { return is(x) && JSON.stringify(x.payload) === sent ? it : back(x); }), gone: box.gone.map(back) };
     }
     // Le llegó: sale de la cola. Si mientras tanto el día volvió a cambiar, lo que sigue parte de lo que le llegó
     function boxSent(box, it) {
-        var sent = JSON.stringify(it.payload), is = dayOf(it.token, it.payload.date), got = { was: it.payload, tried: undefined, old: undefined };
+        var sent = JSON.stringify(it.payload), is = dayOf(it.token, it.payload.date), got = { was: it.payload, tried: undefined, old: undefined, maybe: undefined };
         return {
             out: box.out.filter(function (x) { return !is(x) || JSON.stringify(x.payload) !== sent; }).map(function (x) { return is(x) ? Object.assign({}, x, got) : x; }),
             gone: box.gone.map(function (x) { return is(x) ? Object.assign({}, x, got) : x; })
         };
+    }
+    function boxSeen() {
+        var seen = {}, l = Array.prototype.concat.apply([], arguments).filter(function (d) { var k = JSON.stringify(d), n = hasSets(d) && !seen[k]; seen[k] = true; return n; }).slice(0, 6);
+        return l.length ? l : undefined;
+    }
+    // Con la app abierta en dos lados la cola es una sola, y cada copia la escribe entera: si escriben las dos en el mismo instante,
+    // queda lo de una. Por eso cada copia anota aparte cada día que dejó en la cola o que mandó (boxNote: payload, cómo lo dejó, y was,
+    // lo que se sabe que le llegó). Antes de mandar o de volver a cambiarlo, si el día ya no está así (day: cómo está ahora) y en la cola
+    // no figura, boxMine lo pone. Si la otra ya lo mandó no se repite: se mira qué tiene el coach. Que un día falte no dice que se borró:
+    // eso lo repone solo la copia donde se borró
+    function boxNote(box, token, day, now, sent) {
+        var it = box.out.concat(box.gone).filter(dayOf(token, day.date))[0] || {};
+        return Object.assign({ token: token, payload: day, at: now }, sent ? { was: sent } : { was: it.was, tried: it.tried, old: it.old, maybe: it.maybe });
+    }
+    function boxMine(box, mine, day, now) {
+        var is = dayOf(mine.token, day.date), it = box.out.filter(is)[0], sig = JSON.stringify, from = { was: mine.was, tried: mine.tried }, had = [mine.payload].concat(mine.maybe || []);
+        if (!it && sig(day) === sig(mine.was)) return box;
+        if (it) {
+            var knows = it.tried || sig(it.was) === sig(mine.was) || (it.maybe || []).some(function (v) { return sig(v) === sig(mine.payload); });
+            if (knows || !hasSets(day)) return sig(it.payload) === sig(day) ? box : boxChange(box, mine.token, null, day, now, true);
+            had = [it.payload, it.was].concat(it.maybe || [], had);
+        }
+        if (hasSets(day)) return { out: box.out.filter(other(is)).concat(Object.assign({ token: mine.token, payload: day, at: now, old: mine.old, maybe: boxSeen(day, had) }, from)), gone: box.gone.filter(other(is)) };
+        if (hasSets(mine.payload) || box.gone.some(is) || !(mine.was || mine.tried || mine.maybe)) return box;
+        return { out: box.out, gone: boxGone(box.gone.concat(Object.assign({ token: mine.token, date: day.date, at: mine.at, maybe: mine.maybe }, from)), now) };
+    }
+    // Cuál de esas versiones le llegó: la más parecida a lo que tiene el coach, y si da lo mismo, la más vieja. Esa es el "antes". La de
+    // ahora, solo si el coach la tiene entera: si le falta algo, es lo que hay que mandar.
+    function boxSure(it, his, known) {
+        if (!his || !it.maybe) return it;
+        var days = function (d) { return splitDayNames(d && d.day_name, known); }, c = logRound(his), C = days(his), best, min = Infinity;
+        [it.was].concat(it.tried || [], it.maybe.slice().reverse()).forEach(function (v) {
+            var a = logRound(v), A = days(v), less = A.filter(function (x) { return C.indexOf(x) < 0; }).length, more = C.filter(function (x) { return A.indexOf(x) < 0; }).length;
+            a.concat(c).map(logKey).filter(function (k, i, all) { return all.indexOf(k) === i; }).forEach(function (k) { var x = logSets(a, k), y = logSets(c, k); less += lessSets(x, y).length; more += lessSets(y, x).length; });
+            if (less + more < min && !(less && JSON.stringify(v) === JSON.stringify(it.payload))) { min = less + more; best = v; }
+        });
+        return Object.assign({}, it, { was: best, tried: undefined, old: undefined, maybe: undefined });
     }
     // Lo que el coach tiene y lo que falta de un día guardado en una copia: ahí no se sabe qué le llegó después
     function logUnion(his, mine) {
@@ -1601,6 +1642,7 @@
         var day = it.payload, seen = one ? one.session : list.filter(function (s) { return s.date === day.date; })[0], his = seen, at = (seen && seen.at) || null;
         if (dayFar(list, day.date)) his = one ? dayWhole(one, [it.was, it.tried, day]) : undefined;
         if (his === undefined && dayFar(list, day.date)) return it.old ? { wait: true } : { none: true };
+        it = boxSure(it, his, known);
         var got = logArrived(it.was, it.tried, his, known), was = got ? it.tried : it.was, base = it.old && his && !got ? logUnion(his, was || day) : his;
         var r = it.old && !was ? { send: his ? base : day, was: null } : applyDay(was, day, base, { tried: it.tried, known: known });
         if (base !== his && !r.send) r.send = base;
@@ -1795,6 +1837,8 @@
         boxTry: boxTry,
         boxBack: boxBack,
         boxSent: boxSent,
+        boxMine: boxMine,
+        boxNote: boxNote,
         dayFar: dayFar,
         dayWhole: dayWhole,
         boxNext: boxNext,

@@ -259,6 +259,22 @@ await Promise.all([
         ok('dos copias corrigen el mismo entreno: van las dos correcciones', d === '[Día B + Día A] Curl 15/15 · Press 65/70/75 · Remo 50/50 · nota "desde el link"' && await l.queue() === 0, d); await calm(l, ok); await calm(z, ok);
     }),
 
+    // Las dos copias escriben la cola entera, y puede quedar lo de la otra: acá se la pisa a mano, sin señal para que no salga antes
+    group('Lo que una copia deja para mandar no lo pisa la otra', async (ok) => {
+        const l = await start(), z = { ...l, t: await l.p.tab() }, day = async (n = 0) => show(await l.day(n)), box = (l) => l.t.eval(`localStorage.getItem('bm-coach-outbox')`); await z.t.go(); await finish(l, 0, DAY_A); await settle(l); await settle(z);
+        const over = async (text) => { await settle(z); await l.t.eval(`localStorage.setItem('bm-coach-outbox',${JSON.stringify(text)})`); await z.t.until(`localStorage.getItem('bm-coach-outbox')===${JSON.stringify(text)}`); l.p.net.api = true; await settle(z); };
+        l.p.net.api = false; await fix(z, [[4, 75]]); await over('[]'); let d = await day(), n = l.sent(); ok('corrigió un peso: le llega', d === '[Día A] Press 60/60/75 · Remo 50/50' && await l.queue() === 0, d);
+        await settle(z); await settle(l); ok('y no se manda otra vez', l.sent() === n, l.sent() - n);
+        l.p.net.api = false; await fix(l, [[0, 65]]); await settle(l); const older = await box(l); await z.t.until('state.sessions[0].exercises[0].sets[0].kg===65||(pullAll(),false)'); await fix(z, [[2, 70]]); await over(older); d = await day();
+        ok('queda la corrección anterior de la otra copia: van las dos', d === '[Día A] Press 65/70/75 · Remo 50/50' && await l.queue() === 0, d);
+        l.p.net.api = false; await finish(z, 1, [15, 15], { ago: 1 }); await over('[]'); d = await day(1); ok('un entreno recién terminado: le llega', d === '[Día B] Curl 15/15', d);
+        // La otra copia lo mandó por esta: no se repite, y lo que vino después desde el link queda
+        n = l.sent(); await l.t.eval(`navigator.locks.request('bm-coach',()=>new Promise(r=>{window.__free=r}));0`); await l.t.until(`!!window.__free`); await fix(z, [[0, 66]]); await l.t.until(`coachOutbox().length===1`); await l.t.eval('await sendCoachOutbox()');
+        const his = await l.day(); await l.post({ day_name: his.day_name, exercises: his.exercises, note: 'desde el link' }); await l.t.eval('__free()'); await settle(z); d = await day();
+        ok('si ya la mandó la otra, no se manda de nuevo', d === '[Día A] Press 66/70/75 · Remo 50/50 · nota "desde el link"' && l.sent() === n + 1 && await l.queue() === 0, [d, l.sent() - n]);
+        await calm(l, ok); await calm(z, ok);
+    }),
+
     group('Un corte justo después de sumar o corregir', async (ok) => {
         const wait = async (l, fn) => { for (const till = Date.now() + PATIENCE; Date.now() < till && !fn((await l.t.eval(KEPT)).filter((r) => r.done));) await sleep(20); };
         const l = await start(); await visible(l.t); await finish(l, 0, DAY_A); await settle(l); let snap = await l.t.eval(SNAP); l.p.net.api = false; await free(l, 'Dominadas', 20, 10); await settle(l);
