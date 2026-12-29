@@ -693,30 +693,43 @@ function setScore(s) {
     if (!reps) return 0;
     return kg > 0 ? kg * (1 + reps / 30) : reps;
 }
+// Los ejercicios de fuerza de un entreno, cada uno una vez y con su mejor serie. Uno que está dos veces en el día (pesado y
+// liviano) llega en dos entradas desde el link y en una sola desde la app: para los números es el mismo.
+const exKey = (name) => String(name || '').trim().toLowerCase();
+function dayLifts(s) {
+    const by = new Map();
+    for (const e of (s && Array.isArray(s.exercises) ? s.exercises : [])) {
+        if (!e || e.kind === 'cardio' || !Array.isArray(e.sets)) continue;
+        const key = exKey(e.name);
+        for (const x of e.sets) {
+            const score = setScore(x), top = by.get(key);
+            if (score > (top ? top.score : 0)) by.set(key, { key, name: top ? top.name : e.name, kg: Number(x.kg) || 0, reps: Number(x.reps) || 0, score });
+        }
+    }
+    return [...by.values()];
+}
 // Ejercicios con las cargas para revisar: en sus últimas 3 sesiones bajó (dos caídas
 // seguidas o más de 8 % en total) o se estancó (las dos últimas no superan a la anterior).
 function loadsReview(items) {
     const by = new Map();
     for (const s of items) {
-        if (!Array.isArray(s.exercises)) continue;
-        for (const e of s.exercises) {
-            if (!e || e.kind === 'cardio' || !Array.isArray(e.sets) || !e.sets.length) continue;
-            const best = Math.max(...e.sets.map(setScore));
-            if (!(best > 0)) continue;
-            const arr = by.get(e.name) || [];
-            if (arr.length < 3 && !arr.some((x) => x.date === s.date)) { arr.push({ best, date: s.date, at: s.at }); by.set(e.name, arr); }
+        for (const x of dayLifts(s)) {
+            const arr = by.get(x.key) || [];
+            if (arr.length < 3) { arr.push({ name: x.name, best: x.score, date: s.date, at: s.at }); by.set(x.key, arr); }
         }
     }
     const out = [];
-    for (const [name, arr] of by) {
+    for (const arr of by.values()) {
         if (arr.length < 3) continue;
         const [a, b, c] = arr.map((x) => x.best);   // a = la más nueva
-        const base = { name, date: arr[0].date, at: arr[0].at || null };
+        const base = { name: arr[0].name, date: arr[0].date, at: arr[0].at || null };
         if ((a < b * 0.97 && b < c * 0.97) || a < c * 0.92) out.push(Object.assign({ trend: 'drop' }, base));
         else if (a <= c * 1.005 && b <= c * 1.005) out.push(Object.assign({ trend: 'stall' }, base));
     }
     return out.slice(0, 8);
 }
+// La primera marca de un ejercicio (ex_first: por nombre, como se escribió esa vez)
+function markOf(first, key) { const name = Object.keys(first || {}).find((n) => exKey(n) === key); return name === undefined ? null : first[name]; }
 // Resúmenes que guarda el registro (los recalculan las sesiones, los controles y el detalle).
 function deriveFromSessions(r, items) {
     r.recent_session_dates = items.slice(0, 14).map((s) => s.date);
@@ -732,13 +745,8 @@ function deriveFromSessions(r, items) {
         const s = items[i];
         if (!s || !Array.isArray(s.exercises) || !s.exercises.length) continue;
         let v = 0, n = 0;
-        for (const e of s.exercises) {
-            if (!e || !Array.isArray(e.sets)) continue;
-            for (const x of e.sets) { n++; v += (Number(x.kg) || 0) * (Number(x.reps) || 0); }
-            if (e.kind === 'cardio' || !e.sets.length || first[e.name] || Object.keys(first).length >= 30) continue;
-            const best = e.sets.reduce((m, x) => (setScore(x) > setScore(m) ? x : m), e.sets[0]);
-            if (setScore(best) > 0) first[e.name] = { kg: Number(best.kg) || 0, reps: Number(best.reps) || 0, date: s.date };
-        }
+        for (const e of s.exercises) for (const x of (e && Array.isArray(e.sets) ? e.sets : [])) { n++; v += (Number(x.kg) || 0) * (Number(x.reps) || 0); }
+        for (const x of dayLifts(s)) if (!markOf(first, x.key) && Object.keys(first).length < 30) first[x.name] = { kg: x.kg, reps: x.reps, date: s.date };
         vol[s.date] = [Math.round(v), n];
     }
     const dates = Object.keys(vol).sort();
@@ -918,17 +926,9 @@ function evalStats(r, sessions, checkins, from, to, today) {
     // Ejercicios principales: los que más se repitieron; mejor serie la primera y la última vez
     const by = new Map();
     for (const s of ss) {
-        for (const e of (Array.isArray(s.exercises) ? s.exercises : [])) {
-            if (!e || e.kind === 'cardio' || !Array.isArray(e.sets) || !e.sets.length) continue;
-            const best = e.sets.reduce((m, x) => (setScore(x) > setScore(m) ? x : m), e.sets[0]);
-            const score = setScore(best);
-            if (!(score > 0)) continue;
-            const o = by.get(e.name) || { name: e.name, n: 0 };
-            o.n++;
-            const pt = { kg: Number(best.kg) || 0, reps: Number(best.reps) || 0, score };
-            if (!o.first) o.first = pt;
-            o.last = pt;
-            by.set(e.name, o);
+        for (const x of dayLifts(s)) {
+            const o = by.get(x.key) || { n: 0, first: x };
+            by.set(x.key, Object.assign(o, { name: x.name, n: o.n + 1, last: x }));
         }
     }
     st.exercises = [...by.values()].filter((o) => o.n >= 2).sort((a, b) => b.n - a.n).slice(0, 6).map((o) => ({
@@ -1000,22 +1000,13 @@ function programStats(r, sessions, checkins, from, to, today) {
     // Progresión: desde la primera marca registrada (aunque esa sesión ya no guarde el detalle)
     const by = new Map();
     for (const s of sessions.filter((x) => x && x.date >= from && x.date <= to).sort((a, b) => (a.date < b.date ? -1 : 1))) {
-        for (const e of (Array.isArray(s.exercises) ? s.exercises : [])) {
-            if (!e || e.kind === 'cardio' || !Array.isArray(e.sets) || !e.sets.length) continue;
-            const best = e.sets.reduce((m, x) => (setScore(x) > setScore(m) ? x : m), e.sets[0]);
-            const score = setScore(best);
-            if (!(score > 0)) continue;
-            const o = by.get(e.name) || { name: e.name, n: 0 };
-            o.n++;
-            const pt = { kg: Number(best.kg) || 0, reps: Number(best.reps) || 0, score, date: s.date };
-            if (!o.first) o.first = pt;
-            o.last = pt;
-            by.set(e.name, o);
+        for (const x of dayLifts(s)) {
+            const pt = Object.assign(x, { date: s.date }), o = by.get(x.key) || { n: 0, first: pt };
+            by.set(x.key, Object.assign(o, { key: x.key, name: x.name, n: o.n + 1, last: pt }));
         }
     }
-    const base = r.ex_first || {};
     st.exercises = [...by.values()].map((o) => {
-        const b = base[o.name];
+        const b = markOf(r.ex_first, o.key);
         if (b && b.date >= from && b.date < o.first.date) { o.first = { kg: b.kg, reps: b.reps, score: setScore(b), date: b.date }; o.n++; }
         return o;
     }).filter((o) => o.n >= 2 && o.first.date < o.last.date).sort((a, b) => b.n - a.n).slice(0, 8).map((o) => ({
@@ -1311,17 +1302,9 @@ function stayStats(r, sessions, from, to) {
     for (const [d, x] of Object.entries(r.vol_log || {})) { if (d >= from && d <= to) { vol += x[0] || 0; sets += x[1] || 0; } }
     const by = new Map();
     for (const s of ss.slice().sort((a, b) => (a.date < b.date ? -1 : 1))) {
-        for (const e of (Array.isArray(s.exercises) ? s.exercises : [])) {
-            if (!e || e.kind === 'cardio' || !Array.isArray(e.sets) || !e.sets.length) continue;
-            const best = e.sets.reduce((m, x) => (setScore(x) > setScore(m) ? x : m), e.sets[0]);
-            const score = setScore(best);
-            if (!(score > 0)) continue;
-            const o = by.get(e.name) || { name: e.name, n: 0, first: null, best: null };
-            o.n++;
-            const pt = { kg: Number(best.kg) || 0, reps: Number(best.reps) || 0, score };
-            if (!o.first) o.first = pt;
-            if (!o.best || score > o.best.score) o.best = pt;
-            by.set(e.name, o);
+        for (const x of dayLifts(s)) {
+            const o = by.get(x.key) || { n: 0, first: x, best: x };
+            by.set(x.key, Object.assign(o, { name: x.name, n: o.n + 1, best: x.score > o.best.score ? x : o.best }));
         }
     }
     const exercises = [...by.values()].sort((a, b) => b.n - a.n || b.best.score - a.best.score).slice(0, 6).map((o) => ({

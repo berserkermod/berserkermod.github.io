@@ -1853,6 +1853,37 @@ const oracleBody = (token) => ({ token, lang: 'es', goal: 'muscle', findings: [{
     ok('dar de baja borra el balance', !env.BMOD_KV._m.has('review:' + r.id));
 }
 
+// ── El mismo ejercicio dos veces en el día ──
+// Desde el link llega una entrada por tarjeta (pesado y liviano) y desde la app una sola con todas las series: los números
+// del coach tienen que ser los mismos.
+{
+    console.log('\nEl mismo ejercicio dos veces en el día');
+    const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10), C = 'coachREP';
+    const S = (kg, reps) => [{ kg, reps }, { kg, reps }], P = (sets, name = 'Press') => ({ name, sets });
+    const see = async (cards, guest) => {
+        const r = (await call('POST', '/api/routines', { coach_id: C, name: 'Plan', plan: [{ name: 'A', exercises: [] }], alumno_name: 'Leo' })).body;
+        await call('PUT', '/api/routines/' + r.id, { coach_id: C, profile: { start_date: day(35), status: 'activo', guest: !!guest } });
+        const days = [33, 26, 19, 12, 5];
+        for (let i = 0; i < days.length; i++) await call('POST', '/api/shares/' + r.share_token + '/sessions', { date: day(days[i]), day_name: 'A', exercises: cards(i) });
+        const v = (await call('GET', '/api/routines/' + r.id + '?coach_id=' + C)).body;
+        await call('DELETE', '/api/routines/' + r.id + '?coach_id=' + C);
+        return { loads: v.routine.loads_review.map((x) => [x.name, x.trend, x.date]), first: v.routine.ex_first, vol: v.routine.vol_log, review: v.review_draft.stats.exercises, ev: v.eval_draft.stats.exercises, stay: v.stay && v.stay.exercises, cards: v.sessions[0].exercises.length };
+    };
+    const same = async (what, cards, guest) => {
+        const link = await see(cards, guest), app = await see((i) => [P(cards(i).flatMap((e) => e.sets))], guest), { cards: n, ...a } = link, { cards: one, ...b } = app;
+        ok(what + ': los mismos números que desde la app', JSON.stringify(a) === JSON.stringify(b) && n === cards(0).length && one === 1, { link, app });
+        return link;
+    };
+    const flat = await same('pesado y liviano, sin cambios', () => [P(S(80, 5)), P(S(50, 12))]);
+    ok('sin cambios es 0 %, y cinco entrenos son cinco veces', flat.review[0].change === 0 && flat.review[0].n === 5 && flat.ev[0].change === 0 && flat.ev[0].n === 4, flat);
+    const up = await same('el liviano primero y quieto, el pesado sube', (i) => [P(S(50, 12)), P(S(80 + i * 5, 5))]);
+    ok('sube 25 % y no figura estancado', up.review[0].change === 25 && !up.loads.length && up.first.Press.kg === 80, up);
+    await same('tres tarjetas', () => [P(S(80, 5)), P(S(50, 12)), P(S(60, 8))]);
+    const caps = await same('escrito con otra mayúscula', () => [P(S(80, 5)), P(S(50, 12), 'press ')]);
+    ok('es un solo ejercicio', caps.review.length === 1 && Object.keys(caps.first).length === 1, caps);
+    await same('un huésped', () => [P(S(80, 5)), P(S(50, 12))], true);
+}
+
 // ── El alumno deja a su coach y borra sus datos ──
 {
     console.log('\nEl alumno deja a su coach');
