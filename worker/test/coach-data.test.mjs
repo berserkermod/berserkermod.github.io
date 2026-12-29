@@ -121,6 +121,17 @@ console.log('\n=== Datos del Coach en Durable Objects ===\n');
     ok('el mismo día desde dos lados a la vez: se guarda uno, y al otro le contesta cómo quedó', !!won && !!late && JSON.stringify(late.body.session) === JSON.stringify(won.body.session) && JSON.stringify(stays) === JSON.stringify(won.body.session), pair);
     ok('sin decir qué vieron (una app anterior), entran los dos y queda el último', (await both()).every((o) => o.status === 201));
 
+    // Borra el día en la app y al mismo tiempo lo guarda desde el link, los dos habiendo visto lo mismo: vale uno, y el otro se entera
+    const dayUrl = '/api/shares/' + twoTk + '/sessions/' + today(), day = async () => (await call('GET', dayUrl)).body.session, press = (kg, base_at) => call('POST', '/api/shares/' + twoTk + '/sessions', { date: today(), exercises: [{ name: 'Press', sets: [{ kg, reps: 8 }] }], base_at });
+    const copies = () => (JSON.parse(coachDO(env, C).storage._m.get('sessions:' + studs[0].id)).deleted || []).map((x) => kvRec(env, 'deleted:' + studs[0].id + ':' + x)), total = async () => (await call('GET', '/api/routines/' + studs[0].id + '?coach_id=' + C)).body.routine.session_count;
+    const odd = []; for (let n = 0; n < 6; n++) {
+        await press(50 + n); const was = await day(), had = copies().length, acts = [() => call('DELETE', dayUrl + '?base_at=' + encodeURIComponent(was.at)), () => press(70, was.at)]; if (n % 2) acts.reverse();
+        const outs = await Promise.all(acts.map((go) => go())), late = outs.filter((o) => o.status === 409), left = await day(), kept = copies();
+        if (outs.filter((o) => o.status < 300).length !== 1 || late.length !== 1 || JSON.stringify(late[0].body.session) !== JSON.stringify(left) || await total() !== (left ? 1 : 0)) odd.push([outs, left]);
+        if (left ? kept.length !== had : kept.length !== had + 1 || JSON.stringify(kept[0].session) !== JSON.stringify(was)) odd.push(['la copia', left, kept, was]);
+    }
+    ok('borrar y guardar el mismo día a la vez: vale uno, al otro le contesta cómo quedó, y si se borró queda la copia', !odd.length, odd);
+
     // Cupo Premium: dos asignaciones a la vez con un solo acceso libre
     const cc = (await call('POST', '/api/admin/codes', { count: 1, product: 'coach', months: 1 }, { 'x-admin-secret': 'test-admin' })).body.codes[0];
     await call('POST', '/api/license/activate', { code: cc, deviceId: 'dev-coach-race', coach_id: C });
@@ -272,10 +283,15 @@ console.log('\n=== Datos del Coach en Durable Objects ===\n');
     const crea = await call('POST', '/api/routines', { coach_id: C, name: 'Nuevo', plan: [{ name: 'A', exercises: [] }], alumno_name: 'Nuevo' });
     const doRows = [...coachDO(env, C).storage._m.keys()].filter((k) => k.startsWith('routine:'));
     ok('crear un alumno sí necesita KV (el link vive ahí): falla entero, sin dejar nada a medias', crea.status === 500 && doRows.length === 1, [crea.status, doRows.length]);
+    // Borrar un entreno guarda antes una copia, y esa va a KV: sin copia no se borra
+    const dayUrl = '/api/shares/' + tk + '/sessions/' + today(), del = () => call('DELETE', dayUrl + '?base_at=' + encodeURIComponent(sh.sessions[0].at)), no = await del(), still = (await call('GET', '/api/shares/' + tk)).body;
+    ok('borrar un entreno cuando no se puede guardar la copia: falla entero, y no se borra nada', no.status === 500 && JSON.stringify(still.sessions) === JSON.stringify(sh.sessions) && (await call('GET', '/api/routines/' + r.id + '?coach_id=' + C)).body.routine.session_count === 1, [no.status, still.sessions]);
     kv.failPut = false;
     await fireAlarm(env, 'coach:' + C);
     const k = kvRec(env, 'routine:' + C + ':' + r.id);
     ok('cuando KV vuelve, la copia se pone al día sola', k.plan[0].name === 'B' && k.session_count === 1 && pendingMirror(env, C).length === 0 && !!kvRec(env, 'videos:' + r.id), pendingMirror(env, C));
+
+    const yes = await del(); ok('   y ahí sí se puede borrar, con su copia', yes.status === 200 && (await call('GET', '/api/shares/' + tk)).body.sessions.length === 0 && [...kv._m.keys()].filter((x) => x.startsWith('deleted:' + r.id)).length === 1, [yes.status]);
 
     // Lecturas de KV que fallan durante la migración: no queda un alumno a medio traer
     const kv2 = makeKV();

@@ -11,11 +11,11 @@ const RUN_DO = process.argv.includes('--do');
 
 // ── KV mock (Map) con get/put/delete/list(prefix,cursor) ──
 function makeKV() {
-    const m = new Map(), meta = new Map();
+    const m = new Map(), meta = new Map(), ttl = new Map();
     return {
-        _m: m,
+        _m: m, _ttl: ttl,   // _ttl: a cuántos segundos vence cada una
         async get(k) { return m.has(k) ? m.get(k) : null; },
-        async put(k, v, opts) { m.set(k, v); if (opts && opts.metadata) meta.set(k, opts.metadata); else meta.delete(k); },
+        async put(k, v, opts) { m.set(k, v); if (opts && opts.expirationTtl) ttl.set(k, opts.expirationTtl); else ttl.delete(k); if (opts && opts.metadata) meta.set(k, opts.metadata); else meta.delete(k); },
         async delete(k) { m.delete(k); meta.delete(k); },
         async list({ prefix = '', cursor, limit = 1000 } = {}) {
             // Como el KV real: páginas de hasta `limit` y un cursor mientras queden más
@@ -1990,6 +1990,65 @@ const oracleBody = (token) => ({ token, lang: 'es', goal: 'muscle', findings: [{
     const shut = await call('GET', path + '/sessions/' + day(1));
     ok('con el acceso terminado, no se ve', shut.status === 403 && shut.body.closed === true && shut.body.session === undefined, shut);
     await call('DELETE', '/api/routines/' + r.id + '?coach_id=' + C);
+}
+
+// ── El alumno borró un entreno: su coach deja de verlo ──
+{
+    console.log('\nEl alumno borra un entreno');
+    const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10), C = 'coachDEL', is = (a, b) => JSON.stringify(a) === JSON.stringify(b), kv = env.BMOD_KV;
+    const E = (name, ...kgs) => ({ name, sets: kgs.map((kg) => ({ kg, reps: 8 })) });
+    const r = (await call('POST', '/api/routines', { coach_id: C, name: 'Plan', plan: [{ name: 'A', exercises: [] }], alumno_name: 'Mar' })).body, path = '/api/shares/' + r.share_token;
+    const send = (n, exercises, more) => call('POST', path + '/sessions', Object.assign({ date: day(n), day_name: 'A', exercises }, more)), see = async (n) => (await call('GET', path + '/sessions/' + day(n))).body.session;
+    const del = async (n, base) => call('DELETE', path + '/sessions/' + day(n) + (base === undefined ? '' : '?base_at=' + encodeURIComponent(base))), share = async () => (await call('GET', path)).body;
+    const panel = async () => (await call('GET', '/api/routines/' + r.id + '?coach_id=' + C)).body, rec = () => JSON.parse(kv._m.get('routine:' + C + ':' + r.id)), kept = () => [...kv._m.keys()].filter((k) => k.startsWith('deleted:' + r.id + ':'));
+    const nums = () => { const x = rec(); return { count: x.session_count, vol: x.vol_log, first: x.ex_first, last: x.last_session_at, dates: x.recent_session_dates, loads: x.loads_review }; };
+    for (const [n, kg] of [[9, 60], [6, 62], [3, 64]]) await send(n, [E('Press', kg, kg)]);
+    const before = nums();
+    await send(12, [E('Press', 60)]); const first = await see(12); await send(12, [E('Press', 600, 600), E('Remo', 50), { name: 'Cinta', kind: 'cardio', min: 20 }], { rpe: 8, note: 'cansado' });
+    const wrong = await see(12);
+    ok('antes: cuenta el entreno, y la primera marca es esa', rec().session_count === 4 && rec().ex_first.Press.kg === 600 && rec().vol_log[day(12)][0] === 10000, nums());
+
+    const blind = await del(12), stale = await del(12, first.at);
+    ok('sin decir qué versión vio, o si cambió: no se borra, y dice cómo está', [blind, stale].every((x) => x.status === 409 && x.body.changed === true && is(x.body.session, wrong)) && is(await see(12), wrong) && !kept().length, [blind, stale]);
+    const gone = await del(12, wrong.at);
+    ok('con la versión que tiene: su coach deja de verlo', gone.status === 200 && gone.body.ok === true && await see(12) === null && !(await share()).sessions.some((x) => x.date === day(12)) && !(await panel()).sessions.some((x) => x.date === day(12)), gone);
+    ok('y los números quedan como si no hubiera estado', is(nums(), before), [nums(), before]);
+
+    const copy = kept(), saved = JSON.parse(kv._m.get(copy[0]) || '{}'), shown = JSON.stringify([await share(), await panel(), (await call('GET', '/api/routines?coach_id=' + C)).body, (await call('GET', '/api/routines/' + r.id + '?coach_id=' + C + '&export=1')).body]);
+    ok('queda aparte, entero, y vence solo a los 30 días', copy.length === 1 && kv._ttl.get(copy[0]) === 30 * 86400 && is(saved.session, wrong) && saved.coach_id === C && saved.routine_id === r.id, saved);
+    ok('y no lo muestra ninguna ruta', !shown.includes('deleted') && !shown.includes('cansado') && !shown.includes(day(12)), shown.length);
+    ok('pedirlo de nuevo, porque no llegó la respuesta: está bien, y no hay otra copia', (await del(12, wrong.at)).status === 200 && (await del(20, wrong.at)).status === 200 && kept().length === 1 && is(nums(), before), kept());
+
+    // Reponerlo: se manda de nuevo lo que quedó aparte
+    const { date, day_name, exercises, rpe, note } = saved.session, back = await call('POST', path + '/sessions', { date, day_name, exercises, rpe, note });
+    ok('lo que quedó aparte alcanza para reponerlo como estaba', back.status === 201 && is(Object.assign(await see(12), { at: '' }), Object.assign({}, wrong, { at: '' })) && rec().session_count === 4 && rec().ex_first.Press.kg === 600 && rec().vol_log[day(12)][0] === 10000, await see(12));
+    ok('repuesto, un pedido de borrar de antes ya no lo borra', (await del(12, wrong.at)).status === 409 && !!(await see(12)));
+
+    // Uno solo marcado, uno sin el detalle y otro repetido en el mismo instante
+    await send(1, []); const mark = await see(1); await del(1, mark.at);
+    ok('uno solo marcado también', await see(1) === null && rec().session_count === 4 && is(JSON.parse(kv._m.get(kept().pop())).session, mark), kept());
+    const real = globalThis.Date, stop = Date.now() + 5000; globalThis.Date = class extends real { constructor(...x) { super(...(x.length ? x : [stop])); } static now() { return stop; } };
+    let two; try { await send(1, [E('Curl', 10)]); await send(2, [E('Curl', 12)]); two = [await see(1), await see(2)]; await del(1, two[0].at); await del(2, two[1].at); } finally { globalThis.Date = real; }
+    ok('dos borrados en el mismo instante: una copia de cada uno', is(kept().slice(-2).map((k) => JSON.parse(kv._m.get(k)).session), two), kept());
+    for (let n = 13; n < 55; n++) await send(n, [E('Press', 50)]);
+    const old = (await call('GET', path + '/sessions/' + day(54))).body; await del(54, old.session.at);
+    ok('de uno que ya no guarda el detalle, la copia dice lo que quedaba', !old.session.exercises && is(JSON.parse(kv._m.get(kept().pop())).total, [400, 1]) && rec().vol_log[day(54)] === undefined, old);
+
+    // Con muchos, quedan los últimos 120
+    const key = 'sessions:' + r.id, agg = JSON.parse(kv._m.get(key)), now = Date.now(), list = Array.from({ length: 125 }, (_, i) => now - 1000 - i); list[124] = now - 31 * 86400000; agg.deleted = list;
+    for (const at of list) kv._m.set('deleted:' + r.id + ':' + at, '{}');
+    if (coachData()) await env.NOTIFIER._dos.get('coach:' + C).storage.put({ [key]: JSON.stringify(agg) }); kv._m.set(key, JSON.stringify(agg));
+    await del(13, (await see(13)).at); const left = JSON.parse(kv._m.get(key)).deleted;
+    ok('quedan como mucho las últimas 120, y las vencidas no se cuentan', left.length === 120 && left[1] === list[0] && !kv._m.has('deleted:' + r.id + ':' + list[121]) && kv._m.has('deleted:' + r.id + ':' + list[118]), left.length);
+
+    ok('un link que no existe: 404', (await call('DELETE', '/api/shares/badtoken00/sessions/' + day(0) + '?base_at=')).status === 404);
+    const s9 = await see(9); await call('PUT', '/api/routines/' + r.id, { coach_id: C, profile: { guest: true, access_until: day(2) } });
+    const shut = await del(9, s9.at);
+    ok('con el acceso terminado, no se borra', shut.status === 403 && shut.body.closed === true && JSON.parse(kv._m.get(key)).items.some((x) => x.date === day(9)), shut);
+    await call('PUT', '/api/routines/' + r.id, { coach_id: C, profile: { guest: false, access_until: '' } });
+    const live = JSON.parse(kv._m.get(key)).deleted.map((at) => 'deleted:' + r.id + ':' + at), had = live.every((k) => kv._m.has(k));
+    await call('POST', path + '/leave', { confirm: true });
+    ok('si deja a su coach, se borra también lo que había quedado aparte', had && !live.some((k) => kv._m.has(k)), live.length);
 }
 
 // ── El alumno deja a su coach y borra sus datos ──

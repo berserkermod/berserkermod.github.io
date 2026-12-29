@@ -286,11 +286,12 @@ export async function openLink(b, env, token, opts = {}) {
         addSet: (i) => t.eval(`${rows}[${i}].querySelector('button').click()`)
     };
 }
-// El alumno con la rutina del coach en su app. say.api puede contestar en lugar del servidor, y bodies es lo que se mandó. restore: como
-// una persona, y hasta que la app volvió a abrir
-export async function makeStudent(b, plan) {
+// Restaurar una copia como una persona, y hasta que la app volvió a abrir
+export async function restoreCopy(t, c) { await t.eval(`window.__old=1;openBackup(${JSON.stringify(c)});[...document.querySelectorAll('.fv-modal button')].find(x=>x.textContent.trim()===t('imp_confirm')).click()`); await t.until(`!window.__old&&document.readyState==='complete'&&!!state.user`); }
+// El alumno con la rutina del coach en su app. say.api puede contestar en lugar del servidor, y bodies es lo que se mandó
+export async function makeStudent(b, plan, opts = {}) {
     const env = makeEnv(), { shares: [s] } = await makeCoach(b, env, 'Ana', ['Prueba'], plan), say = {}, bodies = [], path = '/api/shares/' + s.token, POST = 'POST ' + path + '/sessions';
-    const { p, t } = await ready(b, { env, onApi: (r, u) => { if (r.method + ' ' + u.pathname === POST) bodies.push(r.postData); return say.api && say.api(r, u); } }, 0);
+    const { p, t } = await ready(b, { ...opts, env, onApi: (r, u) => { if (r.method + ' ' + u.pathname === POST) bodies.push(r.postData); return say.api && say.api(r, u); } }, 0);
     await t.eval(`{const s=await apiGetShareByToken('${s.token}');linkCoachRoutine(Object.assign({share_token:'${s.token}'},s.routine),true,s)}`); await t.go();
     const all = async () => (await call(env, 'GET', path)).body.sessions || [];
     return {
@@ -300,7 +301,7 @@ export async function makeStudent(b, plan) {
         // forget: vacía la cola y deja terminar el envío en curso. Con la señal todavía cortada: si vuelve antes, ese envío sale
         forget: () => t.eval('saveCoachOutbox([]);await flushCoachOutbox()'),
         copy: () => t.eval('buildBackup()'), flush: () => t.eval('await flushCoachOutbox()'), queue: () => t.eval('coachOutbox().length'), sent: () => p.log.filter((x) => x === POST).length,
-        restore: async (c) => { await t.eval(`window.__old=1;openBackup(${JSON.stringify(c)});[...document.querySelectorAll('.fv-modal button')].find(x=>x.textContent.trim()===t('imp_confirm')).click()`); await t.until(`!window.__old&&document.readyState==='complete'&&!!state.user`); }
+        restore: (c) => restoreCopy(t, c)
     };
 }
 

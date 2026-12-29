@@ -3,7 +3,7 @@
 // después, días armados al azar. BM_DIAS=cuántos y BM_SEMILLA=n para correr más.
 import { createRequire } from 'node:module';
 import { makeEnv, call } from './navegador/banco.mjs';
-const calc = createRequire(import.meta.url)('../core/calc.js'), { applyDay, boxBack, boxChange, boxMine, boxNote, boxTry, boxSent, boxNext, dayFar, logClean, logLimit, hasDayName, joinDayNames, splitDayNames } = calc;
+const calc = createRequire(import.meta.url)('../core/calc.js'), { applyDay, boxBack, boxChange, boxMine, boxNote, boxTry, boxSent, boxNext, dayFar, goneBack, goneDone, goneNext, goneTry, logClean, logLimit, hasDayName, joinDayNames, splitDayNames } = calc;
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra) => { if (cond) { pass++; console.log('  ✓ ' + name); } else { fail++; console.log('  ✗ ' + name + (extra !== undefined ? '  → ' + JSON.stringify(extra).slice(0, 900) : '')); } };
@@ -15,14 +15,20 @@ const show = (s) => (!s ? '(nada)' : `[${s.day_name}] ` + ((s.exercises || []).m
 // Mandar es como en la app (sendQueued): mirar, anotar el intento, mandar y sacar de la cola. how: 'sin señal', 'llegó' o 'no llegó'
 // (salió y no volvió la respuesta) · during: lo que el alumno cambia mientras el envío está saliendo · mid: lo que pasa del otro
 // lado entre que se miró y que llegó (una vez por intento). mine: los días que dejó en la cola, por si otra copia de la app los pisa
+// Después, lo que se borró acá (sendGone): dels son los borrados que se pidieron, y wrong los de un día que el teléfono todavía tiene
 function phone(srv, token = 'uno') {
-    const f = { box: { out: [], gone: [] }, days: {}, now: Date.now(), posts: [], hollow: 0, clash: 0, mine: new Map() }, queued = (date) => f.box.out.concat(f.box.gone).find((x) => (x.payload || x).date === date);
-    f.change = (next, date = next.date) => { const none = { date, day_name: '', exercises: [] }, before = f.days[date] || none; f.box = boxChange(f.box, token, before, next || none, f.now, f.twin, f.mine.get(date)); if (next && next.exercises.length) f.days[date] = clone(next); else delete f.days[date]; f.mine.set(date, boxNote(f.box, token, clone(next) || none, f.now)); return f; };
+    const f = { box: { out: [], gone: [] }, days: {}, born: {}, now: Date.now(), posts: [], dels: [], hollow: 0, wrong: 0, clash: 0, mine: new Map() }, queued = (date) => f.box.out.concat(f.box.gone).find((x) => (x.payload || x).date === date);
+    f.change = (next, date = next.date) => {
+        const none = { date, day_name: '', exercises: [] }, before = f.days[date] || none, full = next && next.exercises.length; if (full && !f.days[date]) f.born[date] = f.now;
+        f.box = boxChange(f.box, token, before, next || none, f.now, { born: f.born[date], twin: f.twin, mine: f.mine.get(date) }); if (full) f.days[date] = clone(next); else { delete f.days[date]; delete f.born[date]; }
+        f.mine.set(date, boxNote(f.box, token, clone(next) || none, f.now)); return f;
+    };
     f.edit = (fn, date = T) => { const d = clone(f.days[date]) || { date, day_name: '', exercises: [] }; fn(d); return f.change(d, date); };
     f.empty = (date = T) => f.change(null, date);
-    f.again = (date = T) => { f.box = boxChange(f.box, token, undefined, f.days[date], f.now, f.twin, f.mine.get(date)); return f; };   // va de nuevo, sin decir cómo estaba antes
+    f.again = (date = T) => { f.box = boxChange(f.box, token, undefined, f.days[date], f.now, { twin: f.twin, mine: f.mine.get(date) }); return f; };   // va de nuevo, sin decir cómo estaba antes
     f.restore = (days, pending) => { f.days = clone(days); f.box = { out: (pending || []).map((payload) => ({ token, payload, old: true })), gone: [] }; f.mine.clear(); return f; };
     f.sent = (it) => { const date = it.payload.date, m = f.mine.get(date); f.mine.set(date, boxNote(f.box, token, m && queued(date) ? m.payload : it.payload, f.now, it.payload)); };
+    f.over = (g, how) => { f.box = goneDone(f.box, g, how); if (how) f.mine.set(g.date, boxNote(f.box, token, { date: g.date, day_name: '', exercises: [] }, f.now)); else f.mine.delete(g.date); };
     f.flush = async (how, during, mid) => {
         if (f.see) f.see(true);
         for (const [date, m] of f.twin ? f.mine : []) f.box = boxMine(f.box, m, f.days[date] || { date, day_name: '', exercises: [] }, f.now);
@@ -44,6 +50,21 @@ function phone(srv, token = 'uno') {
                 f.box = boxSent(f.box, it); f.sent(it); break;
             }
         }
+        for (const g of how === 'sin señal' ? [] : f.box.gone.slice()) {
+            const now = f.now, s = g.off ? {} : await srv.look(), still = () => !f.days[g.date] && f.box.gone.some((x) => x.date === g.date && x.at === g.at); let one = s.now && dayFar(s.list, g.date) ? await srv.one(g.date) : null;
+            for (let left = 3; left && s.now && still(); left--) {
+                const r = goneNext(g, s.list, KNOWN, one, { now, skew: now - Date.parse(s.now) });
+                if (r.wait) break;
+                if (r.keep || r.drop) { f.over(g, r.keep && 'keep'); break; }
+                f.box = goneTry(f.box, g, r.was); if (r.send) f.posts.push(clone(r.send)); else f.dels.push(g.date); if (f.days[g.date]) f.wrong++;
+                if (mid) await mid();
+                const got = how === 'no llegó' ? null : r.send ? await srv.send(r.send, r.at) : await srv.del(g.date, r.at);
+                if (during) { during(); during = null; }
+                if (how) break;
+                if (got.changed) { f.box = goneBack(f.box, g); one = got; f.clash++; continue; }
+                f.over(g, r.send && 'rest'); break;
+            }
+        }
         f.box = clone(f.box);   // como al pasar por localStorage
         return f;
     };
@@ -54,9 +75,11 @@ function phone(srv, token = 'uno') {
 // poner lo que le taparon
 function pair(srv, late, alone) {
     let disk = { out: [], gone: [] }; const two = [phone(srv), phone(srv)];
-    two.forEach((f) => { let seen = disk; f.days = two[0].days; f.twin = !alone; f.see = (turn) => { if (turn || !late()) seen = disk; }; Object.defineProperty(f, 'box', { get: () => seen, set: (b) => { if (JSON.stringify(b) !== JSON.stringify(seen)) seen = disk = b; } }); });
+    two.forEach((f) => { let seen = disk; f.days = two[0].days; f.born = two[0].born; f.twin = !alone; f.see = (turn) => { if (turn || !late()) seen = disk; }; Object.defineProperty(f, 'box', { get: () => seen, set: (b) => { if (JSON.stringify(b) !== JSON.stringify(seen)) seen = disk = b; } }); });
     return two;
 }
+// Con el Worker anterior: no dice la hora, ni sabe mirar un día suelto ni borrarlo
+const older = (srv) => { const look = srv.look; srv.look = async () => ({ list: (await look()).list }); srv.one = srv.del = () => { throw new Error('no lo conoce'); }; return srv; };
 // La hoja del link: base es lo que mostró al abrirse. Si se corta, sigue abierta y se guarda de nuevo
 function link(srv) {
     const l = { base: null, tried: null, clash: 0 };
@@ -83,18 +106,22 @@ async function real() {
         look: async () => { const { sessions: list, now } = (await call(env, 'GET', path)).body; return { list, now }; }, list: async () => (await srv.look()).list, one: async (date) => (await call(env, 'GET', path + '/sessions/' + date)).body,
         // send: con la versión que se miró; si cambió, dice cómo está. post: sin decirla, como una app anterior: entra siempre
         send: async (p, at) => { const r = await call(env, 'POST', path + '/sessions', { ...p, exercises: logLimit(p.exercises), base_at: at || null }); if (r.status !== 201 && r.status !== 409) throw new Error(JSON.stringify(r)); return r.body.session && r.status === 201 ? r.body.session : r.body; },
-        post: async (p) => { const r = await call(env, 'POST', path + '/sessions', { ...p, exercises: logLimit(p.exercises) }); if (r.status !== 201) throw new Error(JSON.stringify(r)); return r.body.session; }
+        post: async (p) => { const r = await call(env, 'POST', path + '/sessions', { ...p, exercises: logLimit(p.exercises) }); if (r.status !== 201) throw new Error(JSON.stringify(r)); return r.body.session; },
+        del: async (date, at) => { const r = await call(env, 'DELETE', path + '/sessions/' + date + '?base_at=' + encodeURIComponent(at || '')); if (r.status !== 200 && r.status !== 409) throw new Error(JSON.stringify(r)); return r.body; }
     };
     srv.day = async (date = T) => (await srv.list()).find((s) => s.date === date); srv.show = async (date) => show(await srv.day(date));
     return srv;
 }
-// Lo mismo que guarda el Worker (se compara más abajo), para los días al azar. old: el anterior, que no mira la versión ni dice la hora
+// Lo mismo que guarda el Worker (se compara más abajo), para los días al azar. old: el anterior, que no mira la versión, no dice la hora ni
+// sabe borrar. srv.t: su hora
 function fake(old) {
-    let list = [], n = 0;
+    let list = [];
     const srv = {
-        list: async () => list, look: async () => ({ list, now: old ? undefined : 'x' }), one: async (date) => ({ session: list.find((x) => x.date === date) || null, total: null }),
+        t: Date.now(), dels: [],
+        list: async () => list, look: async () => ({ list, now: old ? undefined : new Date(srv.t).toISOString() }),
+        del: async (date, at) => { const { session } = await srv.one(date); if (session && (at || null) !== session.at) return { changed: true, session, total: null }; list = list.filter((x) => x.date !== date); return { ok: true }; }, one: async (date) => ({ session: list.find((x) => x.date === date) || null, total: null }),
         send: async (p, at) => { const { session } = await srv.one(p.date); return !old && (at || null) !== (session && session.at) ? { changed: true, session, total: null } : srv.post(p); },
-        post: async (p) => { const s = { date: p.date, day_name: String(p.day_name || '').trim().slice(0, 60), at: 'v' + ++n }, l = logClean(logLimit(p.exercises)); if (l.length) s.exercises = l; if (p.rpe) s.rpe = p.rpe; if (p.note) s.note = p.note; list = [s].concat(list.filter((x) => x.date !== s.date)).sort((a, b) => (a.date < b.date ? 1 : -1)); return s; }
+        post: async (p) => { const s = { date: p.date, day_name: String(p.day_name || '').trim().slice(0, 60), at: new Date(++srv.t).toISOString() }, l = logClean(logLimit(p.exercises)); if (l.length) s.exercises = l; if (p.rpe) s.rpe = p.rpe; if (p.note) s.note = p.note; list = [s].concat(list.filter((x) => x.date !== s.date)).sort((a, b) => (a.date < b.date ? 1 : -1)); return s; }
     };
     return srv;
 }
@@ -162,6 +189,8 @@ console.log('\nEl mismo día en el link y en la app');
     ok('y si la app guarda última, también', got === '[Día A] Press 65/60/60 · Remo 50/50', got);
     srv = await real(); const w = await phone(srv).change(A()).flush(); await (await link(srv).open()).save((d) => { press(d).sets.pop(); return d; }); await w.edit((d) => { press(d).sets[0].kg = 65; }).flush(); got = await srv.show();
     ok('una sacada en el link y otra corregida en la app: valen las dos cosas', got === '[Día A] Press 65/60 · Remo 50/50', got);
+    srv = await real(); await srv.post({ date: T }); const z = await link(srv).open(); await phone(srv).change({ date: T, day_name: 'Día A', exercises: [ex('Press', 62.5, 62.5, 65), ex('Remo', 50, 50)] }).flush(); await z.save(() => ({ ...A(), note: 'cansado' })); got = await srv.show();
+    ok('el link se abrió con el día marcado y sin nada, y anotan lo mismo en los dos: no se suma dos veces', got === '[Día A] Press 62.5/62.5/65 · Remo 50/50 · nota "cansado"', got);
 }
 
 console.log('\nDos entrenos el mismo día');
@@ -185,12 +214,15 @@ console.log('\nDos entrenos el mismo día');
 console.log('\nBorrar el día y volver a cargarlo');
 {
     const heavy = () => ({ date: T, day_name: 'Día A', exercises: [ex('Press', 600, 60, 60)] }), light = () => ({ date: T, day_name: 'Día A', exercises: [ex('Press', 60, 60)] }), onlyB = () => ({ date: T, day_name: 'Día B', exercises: [ex('Curl', 15, 15)] });
-    let srv = await real(), p = await phone(srv).change(heavy()).flush(); const first = await srv.show(); await p.empty().flush();
-    ok('al quedar vacío no se manda nada, y el coach sigue viendo lo que tenía', p.posts.length === 1 && await srv.show() === first && !p.box.out.length && p.box.gone.length === 1, p.box);
-    await p.change(light()).flush(); let got = await srv.show(); ok('lo carga de nuevo, corregido: el coach ve solo lo nuevo', got === '[Día A] Press 60/60' && !p.box.gone.length, [got, p.box]);
+    let srv = older(await real()), p = await phone(srv).change(heavy()).flush(); const first = await srv.show(); await p.empty().flush();
+    ok('con el Worker anterior, al quedar vacío no se manda nada, y el coach sigue viendo lo que tenía', p.posts.length === 1 && await srv.show() === first && !p.box.out.length && p.box.gone.length === 1, p.box);
+    await p.change(light()).flush(); let got = await srv.show(); ok('   lo carga de nuevo, corregido: el coach ve solo lo nuevo', got === '[Día A] Press 60/60' && !p.box.gone.length, [got, p.box]);
+    srv = older(await real()); p = await phone(srv).change(A()).flush(); await (await link(srv).open()).save(extra); await p.empty().flush(); await p.change(onlyB()).flush(); got = await srv.show(); ok('   con algo cargado en el link: eso queda', got === '[Día B] Press 40x15 · Curl 15/15 · esfuerzo 8 · nota "cansado"', got);
     srv = await real(); p = await phone(srv).change(A()).flush(); await p.empty().flush(); await p.change(onlyB()).flush(); got = await srv.show(); ok('borra el Día A y hace el Día B: el coach ve solo el B', got === '[Día B] Curl 15/15', got);
     srv = await real(); p = await phone(srv).change(A()).flush(); await (await link(srv).open()).save(extra); await p.empty().flush(); await p.change(onlyB()).flush(); got = await srv.show();
-    ok('con algo cargado en el link: eso queda', got === '[Día B] Press 40x15 · Curl 15/15 · esfuerzo 8 · nota "cansado"', got);
+    ok('con algo cargado en el link: eso queda', got === '[Día A + Día B] Press 40x15 · Curl 15/15 · esfuerzo 8 · nota "cansado"', got);
+    srv = await real(); p = await phone(srv).change(A()).flush(); await (await link(srv).open()).save(extra); await p.empty().flush(); await p.change(light()).flush(); got = await srv.show(); ok('   también si carga de nuevo el mismo día', got === '[Día A] Press 40x15/60/60 · esfuerzo 8 · nota "cansado"', got);
+    await p.edit((d) => { press(d).sets[0].kg = 65; }).flush(); await p.empty().flush(); got = await srv.show(); ok('   y si lo corrige y lo vuelve a borrar', got === '[Día A] Press 40x15 · esfuerzo 8 · nota "cansado"', got);
     srv = await real(); p = await phone(srv).change(heavy()).flush(); p.edit((d) => { press(d).sets.pop(); }).edit((d) => { press(d).sets.pop(); }).edit((d) => { d.exercises = []; }); await p.flush(); await p.change(light()).flush(); got = await srv.show();
     ok('borrando serie por serie hasta la última, igual', got === '[Día A] Press 60/60', got);
     srv = await real(); p = phone(srv).change(A()); p.empty(); await p.flush(); ok('entrena sin señal y lo borra antes de que salga: no se manda, y no queda nada que recordar', !await srv.day() && !p.posts.length && !p.box.out.length && !p.box.gone.length, p.box);
@@ -200,7 +232,8 @@ console.log('\nBorrar el día y volver a cargarlo');
         srv = await real(); p = await phone(srv).change(heavy()).flush(); await p.edit((d) => { press(d).sets.pop(); }).flush(how); await p.empty().flush(); await p.change(light()).flush(); got = await srv.show(); ok(`una corrección ${how} y no volvió la respuesta`, got === '[Día A] Press 60/60', got);
     }
     srv = await real(); p = await phone(srv).change(heavy()).flush('', () => p.empty()); await p.flush(); await p.change(light()).flush(); got = await srv.show(); ok('lo borra justo mientras está saliendo', got === '[Día A] Press 60/60', got);
-    srv = await real(); p = await phone(srv).change(A()).flush(); await p.empty().flush(); await p.change(A()).flush(); ok('lo borra y lo carga igual: no hay nada que mandar', p.posts.length === 1 && !p.box.out.length && await srv.show() === show(A()), p.posts);
+    srv = older(await real()); p = await phone(srv).change(A()).flush(); await p.empty().flush(); await p.change(A()).flush(); ok('lo borra y lo carga igual: con el Worker anterior no hay nada que mandar', p.posts.length === 1 && !p.box.out.length && await srv.show() === show(A()), p.posts);
+    srv = await real(); p = await phone(srv).change(A()).flush(); await p.empty().change(A()).flush(); ok('   y si lo carga igual antes de que salga el borrado, tampoco', p.posts.length === 1 && !p.dels.length && !p.box.out.length && await srv.show() === show(A()), p.posts);
     srv = await real(); p = await phone(srv).change(A()).flush(); for (let i = 0; i < 3; i++) { await p.empty().flush(); await p.edit(i % 2 ? (d) => Object.assign(d, A()) : (d) => Object.assign(d, onlyB())).flush(); } got = await srv.show(); ok('tres veces seguidas', got === '[Día B] Curl 15/15', got);
 }
 
@@ -208,7 +241,7 @@ console.log('\nCambiar la fecha de un cardio');
 {
     const Y = day(1), only = (date, ...m) => ({ date, day_name: 'Día A', exercises: m.map(run) }), srv = await real(), p = await phone(srv).change(only(T, 10)).change(A(Y)).flush();
     p.empty(T).edit((d) => { d.exercises.push(run(10)); }, Y); await p.flush(); let got = [await srv.show(Y), await srv.show(T)];
-    ok('a otro día: aparece en el nuevo; el que quedó vacío no se manda', got[0] === '[Día A] Press 60/60/60 · Remo 50/50 · Cinta 10 min' && got[1] === '[Día A] Cinta 10 min' && p.box.gone.length === 1, got);
+    ok('a otro día: aparece en el nuevo, y el que quedó vacío se borra', got[0] === '[Día A] Press 60/60/60 · Remo 50/50 · Cinta 10 min' && got[1] === '(nada)' && !p.box.gone.length, got);
     p.edit((d) => { d.exercises.pop(); }, Y).change(only(T, 12)); await p.flush(); got = [await srv.show(Y), await srv.show(T)];
     ok('y de vuelta, corregido: los dos días como en el teléfono', got[0] === '[Día A] Press 60/60/60 · Remo 50/50' && got[1] === '[Día A] Cinta 12 min' && !p.box.gone.length, got);
 }
@@ -239,8 +272,8 @@ console.log('\nEl link y la app guardan a la vez');
     // El alumno sigue cambiando cosas mientras el envío choca
     srv = await real(); p = await phone(srv).change(A()).flush(); l = await link(srv).open(); await p.edit(heavier).flush('', () => p.edit((d) => { press(d).sets[1].kg = 70; }), once(() => l.save(extra))); await p.flush(); got = await srv.show();
     ok('y si corrige otra vez justo ahí, sale lo último', got === '[Día A] Press 65/70/60/40x15 · Remo 50/50 · esfuerzo 8 · nota "cansado"' && !p.box.out.length, got);
-    srv = await real(); p = await phone(srv).change(A()).flush(); l = await link(srv).open(); await p.edit(heavier).flush('', () => p.empty(), once(() => l.save(extra))); ok('   o borra el día: se recuerda lo que le había llegado, no lo que chocó', show(p.box.gone[0].was) === show(A()) && !p.box.gone[0].tried, p.box);
-    await p.change({ date: T, day_name: 'Día B', exercises: [ex('Curl', 15, 15)] }).flush(); got = await srv.show(); ok('   y al cargar otra cosa, lo del link queda', got === '[Día B] Press 40x15 · Curl 15/15 · esfuerzo 8 · nota "cansado"', got);
+    srv = await real(); p = await phone(srv).change(A()).flush(); l = await link(srv).open(); await p.edit(heavier).flush('', () => p.empty(), once(() => l.save(extra))); got = await srv.show(); ok('   o borra el día: se va lo que le había llegado, y lo del link queda', got === '[Día A] Press 40x15 · esfuerzo 8 · nota "cansado"' && !p.box.out.length, [got, p.box]);
+    await p.change({ date: T, day_name: 'Día B', exercises: [ex('Curl', 15, 15)] }).flush(); got = await srv.show(); ok('   y al cargar otra cosa, también', got === '[Día A + Día B] Press 40x15 · Curl 15/15 · esfuerzo 8 · nota "cansado"', got);
     // Un reintento del navegador: el servidor lo recibe dos veces, y contesta que cambió con lo que ya mandó este teléfono
     srv = await real(); p = await phone(srv).change(A()).flush(); await p.edit(heavier).flush('', null, once(() => srv.post(p.days[T]))); ok('si lo que cambió es lo mismo que mandaba, no lo repite', p.posts.length === 2 && p.clash === 1 && !p.box.out.length && await srv.show() === show(p.days[T]), p.posts.length);
 }
@@ -254,7 +287,64 @@ console.log('\nUna versión anterior, una copia restaurada y un día que ya no s
     srv = await real(); p = await phone(srv).change(full()).flush(); await p.restore(was, [A()]).edit((d) => { d.exercises[1].sets[0].kg = 55; }).flush(); got = await srv.show(); ok('   y si antes corrige algo: entra la corrección y lo demás queda', got === '[Día A + Día B] Press 65/60/60 · Remo 55/50 · Curl 15/15', got);
     srv = await real(); p = await phone(srv).change(full()).flush(); await p.restore(was).edit((d) => { press(d).sets[1].kg = 62.5; }).flush(); got = await srv.show(); ok('copia sin nada pendiente, y corrige otra serie', got === '[Día A + Día B] Press 65/62.5/60 · Remo 50/50 · Curl 15/15', got);
     srv = await real(); p = await phone(srv).restore(was, [A()]).flush(); got = await srv.show(); ok('copia con un envío que el coach nunca recibió: le llega', got === show(A()), got);
-    srv = await real(); p = phone(srv).restore(was, [A()]); await p.empty().flush(); ok('copia con un envío pendiente, y borra el día: no se manda nada', !p.posts.length && p.box.gone.length === 1, p.box);
+    srv = await real(); p = phone(srv).restore(was, [A()]); await p.empty().flush(); ok('copia con un envío pendiente que el coach no tiene, y borra el día: no se manda nada', !p.posts.length && !p.dels.length && !p.box.gone.length, p.box);
+}
+
+console.log('\nBorrar un día: su coach deja de verlo');
+{
+    const once = (fn, n = 1) => async () => { if (n-- > 0) await fn(n); }, onlyB = () => ({ day_name: 'Día B', exercises: [ex('Curl', 15, 15)] }), clean = (p) => !p.box.out.length && !p.box.gone.some((g) => !g.off);
+    let srv = await real(), p = await phone(srv).change(A()).flush(); await p.empty().flush(); ok('lo borra: el coach deja de verlo, y no queda nada pendiente', !await srv.day() && p.dels.length === 1 && p.posts.length === 1 && !p.box.gone.length, [p.dels, p.box]);
+    await p.flush(); ok('   y no se pide de nuevo', p.dels.length === 1); await p.change(A()).flush(); ok('   lo carga otra vez: lo vuelve a ver', await srv.show() === show(A()));
+    srv = await real(); p = await phone(srv).change(A()).flush(); for (let i = 0; i < 5; i++) p.edit((d) => { d.exercises[0].sets.pop(); d.exercises = d.exercises.filter((e) => e.sets.length); if (!d.exercises.length) d.day_name = ''; }); await p.flush('sin señal'); const still = await srv.show(); await p.flush(); ok('lo vacía serie por serie, sin señal: sale cuando vuelve', still === show(A()) && !await srv.day() && p.posts.length === 1 && clean(p), [still, p.box]);
+    for (const how of ['llegó', 'no llegó']) {
+        srv = await real(); p = await phone(srv).change(A()).flush(); await p.empty().flush(how); await p.flush(); ok(`el borrado ${how} y no volvió la respuesta`, !await srv.day() && p.dels.length === (how === 'llegó' ? 1 : 2) && clean(p), [p.dels, p.box]);
+        srv = await real(); p = await phone(srv).change(A()).flush(how); await p.empty().flush(); ok(`el entreno ${how} sin respuesta, y lo borra`, !await srv.day() && p.dels.length === (how === 'llegó' ? 1 : 0) && p.box.gone.length === (how === 'llegó' ? 0 : 1), [p.dels, p.box]);
+        p.now += 2 * 36e5; await p.flush(); ok('   y a la hora ya no se espera nada', clean(p) && !p.box.gone.length, p.box);
+        srv = await real(); p = await phone(srv).change(A()).flush(); await (await link(srv).open()).save(extra); await p.empty().flush(how); await p.flush(); const got = await srv.show(); ok(`   con algo del link: queda eso, una sola vez (${how})`, got === '[Día A] Press 40x15 · esfuerzo 8 · nota "cansado"' && clean(p), [got, p.box]);
+    }
+    const left = async (what, fn, want) => { const s = await real(), q = await phone(s).change(A()).flush(); await (await link(s).open()).save(fn); await q.empty().flush(); const got = await s.show(); ok('del link había ' + what + (want === '(nada)' ? ': se va con lo demás' : ': queda'), got === want && clean(q), [got, q.box]); await q.flush(); ok('   y no se repite', await s.show() === got && q.posts.length + q.dels.length === 2, [q.posts.length, q.dels]); };
+    await left('una serie más, esfuerzo y nota', extra, '[Día A] Press 40x15 · esfuerzo 8 · nota "cansado"'); await left('solo una nota', (d) => { d.note = 'cansado'; return d; }, '[Día A] (sin detalle) · nota "cansado"');
+    await left('otro día de la rutina', (d) => ({ day_name: 'Día A + Día B', exercises: d.exercises.concat(ex('Curl', 15, 15)) }), '[Día B] Curl 15/15'); await left('un cardio', (d) => { d.exercises.push(run(20)); return d; }, '[Día A] Cinta 20 min');
+    await left('un peso corregido', (d) => { press(d).sets[0].kg = 70; return d; }, '(nada)');
+    srv = await real(); await (await link(srv).open()).save(onlyB); p = await phone(srv).change({ ...A(), exercises: A().exercises.concat(ex('Curl', 15, 15)) }).flush(); await p.empty().flush(); let got = await srv.show(); ok('el mismo ejercicio en los dos, de días distintos: queda el del link', got === '[Día B] Curl 15/15', got);
+
+    // Mientras sale el borrado
+    srv = await real(); p = await phone(srv).change(A()).flush(); await p.empty().flush('', () => p.change({ date: T, ...onlyB() })); await p.flush(); got = await srv.show(); ok('carga otra cosa mientras sale: el coach ve eso', got === '[Día B] Curl 15/15' && clean(p), [got, p.box]);
+    srv = await real(); p = await phone(srv).change(A()).flush(); let l = await link(srv).open(); await p.empty().flush('', null, once(() => l.save(extra))); got = await srv.show(); ok('el link guarda justo antes de que llegue: queda lo suyo', got === '[Día A] Press 40x15 · esfuerzo 8 · nota "cansado"' && p.clash === 1 && clean(p), [got, p.box]);
+    srv = await real(); p = await phone(srv).change(A()).flush(); let i = 0; await p.empty().flush('', null, once(async () => { i++; await (await link(srv).open()).save((d) => { press(d).sets.push({ kg: 20 + i, reps: 15 }); return d; }); }, 3)); const waits = !clean(p); await p.flush(); got = await srv.show(); ok('   tres veces: queda para después, y sale', waits && got === '[Día A] Press 21x15/22x15/23x15' && clean(p), [waits, got]);
+
+    // Uno de hace mucho
+    const D = day(30), OLD = day(44), full = async (X = {}) => { const s = await real(); for (let n = 44; n >= 0; n--) await s.post(X[n] || { date: day(n), day_name: 'Día B', exercises: [ex('Curl', 15)] }); return s; }, had = (q, d) => { q.days[d.date] = clone(d); q.born[d.date] = q.now - 44 * DAY; return q; };
+    srv = await full({ 30: A(D) }); p = had(phone(srv), A(D)); await p.empty(D).flush(); ok('uno que ya no está entre los últimos 30: se borra', !(await srv.one(D)).session && p.dels.length === 1 && clean(p), p.box);
+    srv = await full({ 44: A(OLD) }); p = had(phone(srv), A(OLD)); await p.empty(OLD).flush(); ok('uno del que el servidor ya no guarda qué se hizo: no se toca', !!(await srv.one(OLD)).session && !p.dels.length && p.box.gone[0].off === true, p.box);
+}
+
+console.log('\nLo que no se borra nunca del lado del coach');
+{
+    // La hora pasa igual para todos; el reloj de cada teléfono puede estar corrido
+    const world = (skew = 0) => { const srv = fake(), all = []; return { srv, phone: () => { const p = phone(srv); p.now = srv.t + skew; all.push(p); return p; }, tick: (min) => { srv.t += min * 6e4; all.forEach((p) => { p.now += min * 6e4; }); }, show: async (date = T) => show((await srv.one(date)).session) }; };
+    const safe = async (w, q, name) => { await q.flush(); await q.flush(); const got = await w.show(); ok(name, got === show(A()) && !q.dels.length && !q.posts.length && !q.wrong, [got, q.dels, q.posts, q.box]); };
+    for (const [name, days] of [['un teléfono nuevo, o uno reseteado o al que el navegador le limpió los datos', {}], ['una copia vieja, sin ese día', { [day(3)]: A(day(3)) }], ['una copia nueva, con ese día', { [T]: A() }]]) { const w = world(), p = w.phone(); await p.change(A()).change(A(day(3))).flush(); w.tick(600); const q = w.phone().restore(days); await safe(w, q, name); }
+    let w = world(), p = w.phone(); await p.change(A()).flush(); w.tick(60); p.empty(); w.tick(60); p.restore({ [T]: A() }); await safe(w, Object.assign(p, { posts: [] }), 'lo borró sin señal y después restauró una copia que lo tiene');
+
+    w = world(); p = w.phone(); await p.change(A()).flush(); w.tick(60); p.empty(); p.days[T] = A(); p.posts = []; await safe(w, p, 'dos copias abiertas: una lo borró y la otra lo volvió a cargar, pero en la cola quedó el borrado');
+
+    // Dos teléfonos con la misma rutina
+    w = world(); p = w.phone(); let q = w.phone(); await p.change(A()).flush(); w.tick(30); await q.change(A()).flush(); w.tick(30); q.empty(); await safe(w, q, 'dos teléfonos: en el segundo cargó lo mismo, y lo borra ahí');
+    w = world(); p = w.phone(); q = w.phone(); await p.change(A()).flush(); w.tick(30); await q.change({ date: T, day_name: 'Día B', exercises: [ex('Curl', 15), ex('Press', 60)] }).flush(); const two = await w.show(); w.tick(30); await q.empty().flush(); let got = await w.show(); ok('   en el segundo cargó otro día, y lo borra: queda el del primero', two === '[Día A + Día B] Press 60/60/60/60 · Remo 50/50 · Curl 15' && got === show(A()) && !q.dels.length, [two, got]);
+    w = world(); p = w.phone(); q = w.phone(); await p.change(A()).flush(); w.tick(30); p.empty(); w.tick(30); await q.change(A()).edit((d) => { press(d).sets[0].kg = 62; }).edit((d) => { press(d).sets[0].kg = 60; }).flush(); await w.srv.post(A()); w.tick(5); await safe(w, Object.assign(p, { posts: [] }), '   en el primero lo borró sin señal, y en el segundo lo guardó después');
+    w = world(); p = w.phone(); q = w.phone(); await p.change(A()).flush(); w.tick(30); await safe(w, q, '   el segundo no lo tiene');
+
+    // El link lo guardó después de que lo borrara en la app
+    w = world(); p = w.phone(); await p.change(A()).flush(); w.tick(30); p.empty(); w.tick(30); await w.srv.post(A()); w.tick(5); await safe(w, Object.assign(p, { posts: [] }), 'lo borró sin señal, y después lo guardó desde el link');
+    for (const [name, h] of [['adelantado', 5], ['atrasado', -5]]) {
+        w = world(h * 36e5); p = w.phone(); await p.change(A()).flush(); w.tick(30); p.empty(); w.tick(30); await w.srv.post(A()); await safe(w, Object.assign(p, { posts: [] }), `   con el reloj del teléfono ${name} 5 horas`);
+        w = world(h * 36e5); p = w.phone(); await p.change(A()).flush(); w.tick(30); await p.empty().flush(); ok('   y ahí mismo, borrar anda igual', await w.show() === '(nada)' && p.dels.length === 1, p.box);
+    }
+    // Solo se saca lo que es de este teléfono
+    w = world(); p = w.phone(); await p.change(A()).flush(); await w.srv.post({ date: T, day_name: 'Día A' }); p.empty(); await p.flush(); ok('si lo pisó un "Solo marcar" de un link sin actualizar, la marca queda', await w.show() === '[Día A] (sin detalle)' && !p.dels.length && p.box.gone[0].off === true, [await w.show(), p.box]);
+    w = world(); p = w.phone(); await p.change(A()).flush(); w.tick(9); p.empty(); p.box.gone[0].born = undefined; await p.flush(); ok('lo que borró con la versión anterior también sale', await w.show() === '(nada)', p.box);
+    w = world(); p = w.phone(); await p.change(A()).flush(); w.tick(9); p.empty().change({ date: T, day_name: 'Día B', exercises: [ex('Curl', 15)] }); w.tick(9); await p.empty().flush(); ok('lo borra, carga otra cosa sin señal y también la borra: se va lo primero', await w.show() === '(nada)' && p.dels.length === 1, p.box);
 }
 
 console.log('\nUn día que ya no está entre los últimos 30 entrenos');
@@ -300,10 +390,10 @@ console.log('\nLo que el servidor no guarda (0 o más de 200 repeticiones o segu
 
 console.log('\nLos días vacíos que se recuerdan');
 {
-    const srv = fake(), p = phone(srv); for (let n = 0; n < 40; n++) { await p.change(A(day(n))).flush(); p.now += 1000; p.empty(day(n)); }
+    const srv = fake(true), p = phone(srv); for (let n = 0; n < 40; n++) { await p.change(A(day(n))).flush(); p.now += 1000; p.empty(day(n)); }
     ok('hasta 30, los más nuevos, y sin ocupar lugar en la cola', p.box.gone.length === 30 && p.box.gone[29].date === day(39) && !p.box.out.length, p.box.gone.length);
     p.now += 59 * DAY; p.change(A(day(50))); ok('siguen a los 59 días', p.box.gone.length === 30); p.now += 2 * DAY; p.change(A(day(51))); ok('se olvidan a los 60', p.box.gone.length === 0, p.box.gone.length);
-    const q = phone(srv); await q.change(A()).flush(); q.empty(); const g = q.box.gone[0]; ok('cada uno dice de qué link y qué día es, y qué tiene el coach', g.token === 'uno' && g.date === T && show(g.was) === show(A()) && !('payload' in g), g);
+    const q = phone(srv); await q.change(A()).flush(); q.now += 5000; q.empty(); const g = q.box.gone[0]; ok('cada uno dice de qué link y qué día es, qué tiene el coach, y cuándo se cargó y se borró', g.token === 'uno' && g.date === T && show(g.was) === show(A()) && g.at - g.born === 5000 && !('payload' in g), g);
     const two = phone(srv, 'dos'); two.box = q.box; two.change(A()); ok('lo que se recuerda para un coach no se usa con otro', !two.box.out[0].was && two.box.gone.length === 1, two.box);
 }
 
@@ -319,8 +409,8 @@ console.log('\nLa app abierta en dos lados: escriben la cola a la vez');
     await open(); x.edit(C); y.see(true); await y.flush(); await x.flush(); ok('ya la mandó la otra: no se repite', x.posts.length + y.posts.length === 2 && await srv.show() === '[Día A] Press 65/60/60 · Remo 50/50', [x.posts.length, y.posts.length]);
     await open(); x.edit(C); y.see(true); await y.flush(); await (await link(srv).open()).save(extra); await x.flush(); let got = await srv.show(); ok('   ni pisa lo que después se cargó desde el link', got === '[Día A] Press 65/60/60/40x15 · Remo 50/50 · esfuerzo 8 · nota "cansado"', got);
     await open(); x.edit(C); y.see(true); await y.flush(); x.edit((d) => { press(d).sets[0].kg = 66; }); await done('   y si la corrige otra vez antes de enterarse, va la última', '[Día A] Press 66/60/60 · Remo 50/50');
-    await open(); x.edit(C); y.see(true); y.empty(); await done('una corrige y la otra borra el día: no se manda nada', '[Día A] Press 60/60/60 · Remo 50/50', 1); ok('   y queda lo que tiene el coach, por si se vuelve a cargar', show(x.box.gone[0].was) === show(A()), x.box);
-    await open(); y.empty(); x.box = { out: [], gone: [] }; await y.flush(); ok('borra el día, y la otra le pisa la cola: se sigue recordando', y.box.gone.length === 1 && show(y.box.gone[0].was) === show(A()) && y.posts.length === 0, y.box);
+    await open(); x.edit(C); y.see(true); y.empty(); await done('una corrige y la otra borra el día: el coach deja de verlo, y no se manda nada', '(nada)', 1); x.now = y.now += 2 * 36e5; await y.flush(); ok('   se pide una sola vez, y cuando ya no puede llegar nada se olvida', !y.box.gone.length && x.dels.length + y.dels.length === 1, [y.box, x.dels, y.dels]);
+    await open(); y.empty(); x.box = { out: [], gone: [] }; await y.flush(); ok('borra el día, y la otra le pisa la cola: deja de verlo igual', await srv.show() === '(nada)' && !y.box.gone.length && !y.posts.length && y.dels.length === 1, [y.box, y.dels]);
     srv = await real(); blind = true; [x, y] = pair(srv, () => blind); x.change(A()); y.edit(B); await done('dos entrenos del mismo día, uno en cada una', '[Día A + Día B] Press 60/60/60 · Remo 50/50 · Curl 15/15');
 }
 
@@ -328,15 +418,17 @@ console.log('\nLa app abierta en dos lados: escriben la cola a la vez');
 // El alumno entrena, corrige, borra (una serie, un ejercicio o todo), vuelve a cargar y cambia fechas, mientras usa el link, con cortes y
 // reintentos. Al final, con señal: el coach ve lo del teléfono más lo que se agregó desde el link; de un día vacío no se mandó nada.
 // o.both: además, uno de los dos lados guarda justo entre que el otro miró y mandó. o.old: con el Worker anterior
+// sheet: guardó en la hoja del link, abierta desde antes, algo que en la app ya había borrado (el día entero, o la serie que corrige ahí). Al
+// coach le vuelve lo que esa hoja mostraba, porque lo guardó el alumno
 async function dice(N, W, from, useLink, OFF, o = {}) {
     let seed = from * 1000003; const rnd = (n) => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return Math.floor(((t ^ (t >>> 14)) >>> 0) / 4294967296 * n); };   // mulberry32
-    const Y = day(1), PLAN = { 'Día A': ['Press', 'Remo'], 'Día B': ['Curl', 'Press'] }, res = { bad: {}, first: null, posts: 0, cuts: 0, empties: 0, again: 0, moves: 0, clash: 0 }, vals = (l) => l.map((r) => r.kg);
-    const sets = (d, name) => ((d && d.exercises) || []).filter((e) => e.name === name).flatMap((e) => (e.sets ? e.sets : [{ kg: 'm' + e.min }]));
+    const Y = day(1), PLAN = { 'Día A': ['Press', 'Remo'], 'Día B': ['Curl', 'Press'] }, res = { bad: {}, first: null, posts: 0, dels: 0, sheet: 0, cuts: 0, empties: 0, again: 0, moves: 0, clash: 0 }, vals = (l) => l.map((r) => r.kg);
+    const sets = (d, name) => ((d && d.exercises) || []).filter((e) => e.name === name).flatMap((e) => (e.sets ? e.sets : [{ kg: 'm' + e.min }])), all = (d) => ((d && d.exercises) || []).flatMap((e) => sets({ exercises: [e] }, e.name).map((s) => s.kg));
     for (let t = 0; t < N; t++) {
-        const srv = fake(o.old), p = phone(srv), l = link(srv), log = [], added = [], swapped = {}, count = {}; let kg = 0, opened = false, retry = null, rpe, note, min = 1;
+        const srv = fake(o.old), p = phone(srv), l = link(srv), log = [], added = [], swapped = {}, count = {}; let kg = 0, opened = false, retry = null, sheet = false, dead = [], rpe, note, min = 1;
         const fresh = () => ({ kg: W ? 60 + 5 * rnd(W) : ++kg, reps: OFF && !rnd(6) ? 240 : 8 }), at = () => srv.list().then((x) => x.find((s) => s.date === T)), says = (d) => show(d), stored = (d) => ({ ...d, exercises: logClean(logLimit(d.exercises)) }), sent = (d) => show(stored(d));   // más de 12 series van en dos entradas
-        const change = (fn, what, date = T) => { const had = !!p.days[date], was = JSON.stringify(p.days[date]); p.edit((d) => { fn(d); d.exercises = d.exercises.filter((e) => !e.sets || e.sets.length); if (!d.exercises.length) d.day_name = ''; }, date); if (JSON.stringify(p.days[date]) === was) return; if (had && !p.days[date]) res.empties++; if (!had) { res.again += count[date] ? 1 : 0; count[date] = 1; } log.push(`app ${date === T ? '' : 'ayer '}${what} → ${says(p.days[date])}`); };
-        const saveLink = async (fn, what, how, done, mid) => { if (!opened) return; const m = clone(l.base) || { day_name: 'Día A', exercises: [] }; m.exercises = m.exercises || []; if (fn(m) === false) return; const go = (h, x) => l.save(() => clone(m), h, x).then(async () => log.push(`link ${what} ${h || (l.shut ? 'bien' : 'cambió tres veces')} → coach ${says(await at())}`)); await go(how, mid); if (!l.shut) retry = async () => { retry = null; await go(); done(); }; else done(); };
+        const change = (fn, what, date = T) => { const had = !!p.days[date], was = JSON.stringify(p.days[date]); p.edit((d) => { fn(d); d.exercises = d.exercises.filter((e) => !e.sets || e.sets.length); if (!d.exercises.length) d.day_name = ''; }, date); if (JSON.stringify(p.days[date]) === was) return; if (had && !p.days[date]) { res.empties++; if (date === T) dead = dead.concat(all(JSON.parse(was))); } if (!had) { res.again += count[date] ? 1 : 0; count[date] = 1; } log.push(`app ${date === T ? '' : 'ayer '}${what} → ${says(p.days[date])}`); };
+        const saveLink = async (fn, what, how, done, mid) => { if (!opened) return; const m = clone(l.base) || { day_name: 'Día A', exercises: [] }; m.exercises = m.exercises || []; const name = fn(m); if (name === false) return; const mine = all(p.days[T]), left = (d) => sets(d, name).length; if (all(l.base).some((v) => dead.includes(v) && !mine.includes(v)) || left(l.base) > left(p.days[T]) + added.filter((a) => a[0] === name).length) sheet = true; const go = (h, x) => l.save(() => clone(m), h, x).then(async () => log.push(`link ${what} ${h || (l.shut ? 'bien' : 'cambió tres veces')} → coach ${says(await at())}`)); await go(how, mid); if (!l.shut) retry = async () => { retry = null; await go(); done(); }; else done(); };
         const one = (d) => { const e = d.exercises.filter((e) => e.sets); return e[0] && e[rnd(e.length)]; };
         // Una vez, dos o tres seguidas (tres: no alcanza, y queda para después)
         const meanwhile = (fn) => { let n = 1 + rnd(3); return async () => { if (n-- > 0) { log.push('  mientras tanto:'); await fn(); } }; };
@@ -344,7 +436,7 @@ async function dice(N, W, from, useLink, OFF, o = {}) {
             let r, name, a, c, x, y;
             if (k <= 13) await saveLink((m) => { const e = one(m); if (!e) return false; r = fresh(); name = e.name; r.reps = 8; e.sets.push(r); }, 'agrega una serie', cut, () => added.push([name, r.kg]), mid);
             else if (k === 14) await saveLink((m) => { m.rpe = a = 6 + rnd(5); m.note = c = 'n' + i; }, 'esfuerzo y nota', cut, () => { rpe = a; note = c; }, mid);
-            else await saveLink((m) => { const e = one(m); if (!e) return false; name = e.name; const j = rnd(e.sets.length); x = e.sets[j].kg; e.sets[j] = fresh(); e.sets[j].reps = 8; y = e.sets[j].kg; }, 'corrige una serie', cut, () => { (swapped[name] = swapped[name] || []).push([x, y]); }, mid);
+            else await saveLink((m) => { const e = one(m); if (!e) return false; name = e.name; const j = rnd(e.sets.length); x = e.sets[j].kg; e.sets[j] = fresh(); e.sets[j].reps = 8; y = e.sets[j].kg; return name; }, 'corrige una serie', cut, () => { (swapped[name] = swapped[name] || []).push([x, y]); }, mid);
         };
         for (let i = 0, n = 3 + rnd(11); i < n; i++) {
             const k = rnd(useLink ? 17 : 11), M = p.days[T], dn = rnd(2) ? 'Día A' : 'Día B', cut = [, , , 'llegó', 'no llegó'][rnd(5)];
@@ -367,7 +459,15 @@ async function dice(N, W, from, useLink, OFF, o = {}) {
         await p.flush(); await p.flush(); const n1 = p.posts.length, bad = new Set(); await p.flush(); if (p.posts.length > n1 || p.box.out.length) bad.add('repetir el envío cambió algo');
         if (p.hollow) bad.add('mandó un día vacío');
         for (const date of [T, Y]) {
-            const m = p.days[date], c = (await srv.list()).find((s) => s.date === date); if (!m) continue;
+            const m = p.days[date], c = (await srv.list()).find((s) => s.date === date);
+            // Un día que quedó vacío: el coach ve solo lo del link (con el Worker anterior sigue viendo lo que tenía)
+            if (!m) {
+                if (o.old || !c) { if (!o.old && date === T && (added.length || rpe || note)) bad.add('se fue algo del link con el día borrado'); continue; }
+                const mine = date === T ? added.map((a) => a.join()) : [], fixed = Object.values(swapped).flat().map((s) => s[1]), rest = (c.exercises || []).flatMap((e) => sets({ exercises: [e] }, e.name).map((s) => [e.name, s.kg].join())), more = rest.filter((v) => { const i = mine.indexOf(v); if (i >= 0) mine.splice(i, 1); return i < 0; });
+                if (more.some((v) => !fixed.includes(+v.split(',')[1]))) bad.add('quedó algo de un día borrado'); if (mine.length && !Object.keys(swapped).length) bad.add('se fue algo del link con el día borrado');
+                if (!rest.length && !(date === T && (rpe || note)) && !p.box.gone.some((g) => g.date === date)) bad.add('quedó algo de un día borrado');
+                if (date === T && ((c.rpe || 0) !== (rpe || 0) || (c.note || '') !== (note || ''))) bad.add('se perdió el esfuerzo o la nota'); continue;
+            }
             if (!useLink || date === Y) { if (show(c) !== sent(m)) bad.add(useLink ? 'el otro día quedó distinto' : 'el coach ve algo distinto del teléfono'); continue; }
             for (const name of new Set(m.exercises.concat((c && c.exercises) || []).map((e) => e.name))) {
                 const x = vals(sets(c, name)), left = vals(sets(stored(m), name)).filter((v) => { const i = x.indexOf(v); if (i >= 0) x.splice(i, 1); return i < 0; }), mine = added.filter((a) => a[0] === name).map((a) => a[1]), sw = swapped[name] || [];
@@ -377,6 +477,8 @@ async function dice(N, W, from, useLink, OFF, o = {}) {
             }
             if (c && ((c.rpe || 0) !== (rpe || 0) || (c.note || '') !== (note || ''))) bad.add('se perdió el esfuerzo o la nota');
         }
+        if (sheet) { res.sheet++; for (const b of bad) if (/^(sobran|quedó algo)/.test(b)) bad.delete(b); }
+        if (p.wrong) bad.add('borró un día que el teléfono tenía'); res.dels += p.dels.length;
         res.posts += p.posts.length; res.clash += p.clash + l.clash;
         for (const b of bad) { res.bad[b] = (res.bad[b] || 0) + 1; if ((process.env.VER ? b.includes(process.env.VER) : true) && (!res.first || log.length < res.first[1].length)) res.first = [b, log, 'app: ' + says(p.days[T]), 'coach: ' + says(await at()), { added, swapped }]; }
     }
@@ -389,7 +491,7 @@ async function twins(N, from, o = {}) {
     let seed = from * 7919; const rnd = (n) => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return Math.floor(((t ^ (t >>> 14)) >>> 0) / 4294967296 * n); };
     const res = { bad: {}, first: null, posts: 0 };
     for (let t = 0; t < N; t++) {
-        let blind = false, kg = 0; const srv = fake(!(t % 2)), two = pair(srv, () => blind && rnd(2), o.alone), log = []; const s = () => ({ kg: ++kg, reps: 8 });
+        let blind = false, kg = 0; const old = !(t % 2), srv = fake(old), two = pair(srv, () => blind && rnd(2), o.alone), log = []; const s = () => ({ kg: ++kg, reps: 8 });
         const touch = (i) => { const f = two[i], k = rnd(9); f.see(); f.edit((d) => {
             const e = d.exercises[rnd(d.exercises.length || 1)], dn = rnd(2) ? 'Día A' : 'Día B';
             if (!e || (k < 2 && !hasDayName(d.day_name, dn))) { d.day_name = joinDayNames([d.day_name, dn]); for (const name of dn === 'Día A' ? ['Press', 'Remo'] : ['Curl', 'Press']) { const x = d.exercises.find((y) => y.name === name), l = [s(), s(), s()]; if (x) x.sets.push(...l); else d.exercises.push({ name, sets: l }); } }
@@ -398,7 +500,7 @@ async function twins(N, from, o = {}) {
         }); log.push(`copia ${i + 1}${blind ? ' (a la vez)' : ''} → ${show(two[0].days[T])}`); };
         for (let n = 3 + rnd(9); n; n--) { const i = rnd(2); blind = false; if (rnd(5) < 3) { touch(i); if (o.both && rnd(2)) { blind = true; touch(1 - i); } } else { const how = [undefined, undefined, undefined, 'sin señal', 'llegó', 'no llegó'][rnd(6)]; blind = !how; await two[i].flush(how, rnd(2) ? () => touch(1 - i) : null); log.push(`envío de la ${i + 1} ${how || 'bien'} → coach ${show((await srv.list())[0])}`); } }
         blind = false; for (const i of [0, 1, 0, 1]) await two[i].flush();
-        const m = two[0].days[T], c = (await srv.list())[0], bad = m && show(c) !== show(m) ? 'el coach ve algo distinto del teléfono' : two[0].box.out.length ? 'quedó algo en la cola' : two.some((f) => f.hollow) ? 'mandó un día borrado' : '';
+        const m = two[0].days[T], c = (await srv.list())[0], bad = (m || !old) && show(c) !== show(m) ? (m ? 'el coach ve algo distinto del teléfono' : 'el coach sigue viendo un día borrado') : two.some((f) => f.wrong) ? 'se borró un día que el teléfono tenía' : two[0].box.out.length ? 'quedó algo en la cola' : two.some((f) => f.hollow) ? 'mandó un día borrado' : '';
         res.posts += two[0].posts.length + two[1].posts.length; if (bad) { res.bad[bad] = (res.bad[bad] || 0) + 1; if (!res.first || log.length < res.first[1].length) res.first = [bad, log, 'app: ' + show(m), 'coach: ' + show(c)]; }
     }
     return res;
@@ -406,13 +508,13 @@ async function twins(N, from, o = {}) {
 {
     const N = Number(process.env.BM_DIAS) || 6000, seed = Number(process.env.BM_SEMILLA) || 7, t0 = Date.now();
     console.log(`\nDías al azar (${N} de cada clase, semilla ${seed})`);
-    const say = (r) => `${r.posts} envíos, ${r.cuts} cortados, ${r.empties} días vaciados, ${r.again} vueltos a cargar, ${r.moves} cambios de fecha`;
+    const say = (r) => `${r.posts} envíos, ${r.cuts} cortados, ${r.empties} días vaciados, ${r.dels} borrados del lado del coach, ${r.again} vueltos a cargar, ${r.moves} cambios de fecha`;
     for (const W of [3, 0]) { const r = await dice(N, W, seed, false); ok(`sin link, ${W || 'todos los'} pesos distintos: el coach ve lo mismo que el teléfono (${say(r)})`, !r.first, [r.bad, r.first]); }
     { const r = await dice(N, 0, seed, false, true); ok(`sin link, con series que el servidor no guarda: igual (${say(r)})`, !r.first, [r.bad, r.first]); }
     // Con el link: solo, los dos lados a la vez, y lo mismo con el Worker anterior (que no mira la versión: ahí se pierde algo, y no se exige)
     for (const o of [{}, { both: true }, { both: true, old: true }]) for (const W of [3, 0]) {
         const r = await dice(N, W, seed, true, false, o), n = Object.values(r.bad).reduce((a, b) => a + b, 0), how = 'con link' + (o.both ? ', los dos a la vez' : '') + (o.old ? ', con el Worker anterior' : '');
-        console.log(`    ${how}, ${W || 'todos los'} pesos distintos: ${say(r)}, ${r.clash} cruzados · ${JSON.stringify(r.bad)}`); if (process.env.VER) console.log(JSON.stringify(r.first, null, 1));
+        console.log(`    ${how}, ${W || 'todos los'} pesos distintos: ${say(r)}, ${r.clash} cruzados, ${r.sheet} guardados desde una hoja vieja · ${JSON.stringify(r.bad)}`); if (process.env.VER) console.log(JSON.stringify(r.first, null, 1));
         if (!o.old) ok(`${how}: menos de 3 de cada 1.000 días quedan distintos de lo ideal (${n} de ${N})`, n * 1000 < N * 3, [r.bad, r.first]);
     }
     { const n = (r) => Object.values(r.bad).reduce((a, b) => a + b, 0), was = await twins(N, seed, { alone: true }), r = await twins(N, seed), x = await twins(N, seed, { both: true }); console.log(`    dos copias, sin volver a poner lo que se pisó: ${JSON.stringify(was.bad)}\n    dos copias que además cambian algo en el mismo instante: ${JSON.stringify(x.bad)}`); if (process.env.VER) console.log(JSON.stringify(r.first, null, 1)); ok(`dos copias de la app, y una cambia algo mientras la otra manda: menos de 1 de cada 1.000 días quedan distintos (${n(r)} de ${N}; antes, ${n(was)})`, n(r) * 1000 < N && n(was) * 50 > N, [r.bad, r.first]); }

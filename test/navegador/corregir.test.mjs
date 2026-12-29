@@ -1,50 +1,12 @@
 // Lo que el alumno entrena en la app y desde el link el mismo día, lo que corrige y lo que borra: qué ve su coach. La regla, con todos
-// los casos, está en test/coach-dias.test.mjs; acá, en la app de verdad.
-import { browser, call, crash, KEPT, makeCoach, makeStudent, oldWorker, openLink, PATIENCE, sleep, SNAP, suite, visible } from './banco.mjs';
+// los casos, está en test/coach-dias.test.mjs; acá, en la app de verdad. Lo que pasa cuando borra un día entero está en borrar.test.mjs.
+import { browser, call, crash, KEPT, makeCoach, oldWorker, openLink, PATIENCE, sleep, SNAP, suite, visible } from './banco.mjs';
+import { A, bare, calm, cardio, DAY_A, day, erase, ERASED, ex, EXTRA, finish, fix, FIXED, free, history, isPost, listen, lostAnswer, meanwhile, ON, PLAN, said, seenAt, settle, show, starter } from './dias.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
 const { group, end } = suite('lo que ve el coach');
-const day = (name, ...ex) => ({ name, exercises: ex.map(([n, sets]) => ({ name: n, kind: 'strength', sets, reps: '8', kg: 50 })) });
-const PLAN = [day('Día A', ['Press', 3], ['Remo', 2]), day('Día B', ['Curl', 2]), { name: 'Día C', exercises: [...day('', ['Curl', 2]).exercises, { name: 'Cinta', kind: 'cardio', duration_min: 20 }] }, day('Largo', ['Press', 14])];
-const S = (...l) => l.map((x) => (Array.isArray(x) ? { kg: x[0], reps: x[1] } : { kg: x, reps: 8 })), ex = (name, ...l) => ({ name, sets: S(...l) });
-const show = (s) => (!s ? '(nada)' : `[${s.day_name}] ` + (s.exercises || []).map((e) => e.name + ' ' + (e.sets ? e.sets.map((x) => x.kg + (x.reps === 8 ? '' : 'x' + x.reps)).join('/') : e.min + ' min')).join(' · ') + (s.rpe ? ` · esfuerzo ${s.rpe}` : '') + (s.note ? ` · nota "${s.note}"` : ''));
-const A = '[Día A] Press 60/60/60 · Remo 50/50', EXTRA = ' · esfuerzo 8 · nota "cansado"';
-
-// Termina en la app el día i de la rutina del coach con esos pesos (uno por serie, en orden; [kg, reps]; null: no la hizo). o: { ago: hace cuántos
-// días, min: minutos de cinta, plan: cuál de sus rutinas, more: lo que se toca si ya había otro entreno ("aparte") }
-const CLOSE = `document.querySelectorAll('[id$=modal],.fv-modal').forEach(x=>x.style.display='none')`, ON = (ago) => `perfAddDays(todayStr(),-${ago || 0})`, type = `const type=(e,v)=>{e.value=String(v);e.dispatchEvent(new Event('input',{bubbles:true}))}`;
-const finish = async (l, i, kgs, o = {}) => {
-    await l.t.eval(`${CLOSE};${o.plan === undefined ? '' : `state.activeRoutinePlanIdx=planIdxOfCustom(${o.plan});`}state.activeRoutineIdx=${i};state.routineDayPicked=true;state.routineSession={};switchTab('routines');renderRoutines()`);
-    await l.t.eval(`{${type};${JSON.stringify(kgs)}.forEach((kg,n)=>{if(kg===null)return;const [a,z]=[...document.querySelectorAll('#view-routines .rt-set-row')][n].querySelectorAll('input');const [w,r]=[].concat(kg,8);type(a,w);type(z,r)});const rs=state.routineSession;rs.date=${ON(o.ago)};${o.min ? `rs.cardio={Cinta:{min:'${o.min}',km:'',sport:'running'}};` : ''}finishRoutineSession()}`);
-    await l.t.tap(o.more || 'aparte');
-};
-// En Historial: abre un entreno, escribe (write: [número de campo, valor]), borra series (del: cuál ✖, una por una) y guarda; o lo elimina
-const open = (l, { ago, name = 'Día A' }) => l.t.eval(`${CLOSE};state.histLimit=99;state.histExpanded=state.sessions.find(x=>x.date===${ON(ago)}&&x.day==='${name}').id;switchTab('stats');renderStats();{const f=[...document.querySelectorAll('#view-stats .fold-btn')].find(x=>x.textContent.includes(t('stats_hist')));if(f.getAttribute('aria-expanded')!=='true')f.click();[...document.querySelectorAll('#view-stats button')].find(x=>x.textContent.trim()===t('stats_edit_btn')).click()}`);
-const fix = async (l, write, o = {}) => {
-    await open(l, o); await l.t.eval(`{${type};${JSON.stringify(write)}.forEach(([n,v])=>type([...document.querySelectorAll('#view-stats input')][n],v));${JSON.stringify(o.del || [])}.forEach(n=>[...document.querySelectorAll('#view-stats button')].filter(x=>x.textContent==='✖')[n].click())}`);
-    await l.t.eval(`[...document.querySelectorAll('#view-stats button')].find(x=>x.textContent.trim()===t('btn_save')).click()`);
-};
-const erase = async (l, o = {}) => { await open(l, o); await l.t.eval(`[...document.querySelectorAll('#view-stats button')].find(x=>x.textContent.trim()===t('stats_del_btn')).click()`); await l.t.eval(`document.querySelector('.bm-confirm .btn-danger').click()`); await l.t.until('!state.editSessId'); };
-// Una serie hecha en Libre, y sumada (o no) a lo de ese día
-const free = async (l, name, kg, reps, o = {}) => { await l.t.eval(`${CLOSE};switchTab('train');state.sessionDate=${ON(o.ago)};state.selEx='${name}';renderTrain();$('inp-kg').value='${kg}';$('inp-reps').value='${reps}';addSet();stopRestTimer();state.sessionDate=${ON(o.ago)};finishSession()`); await l.t.tap(o.more || 'Sumar'); };
-// El cardio de la rutina: minutos, a qué fecha pasa, o borrarlo
-const cardio = async (l, ago, min, to) => { await l.t.eval(`${CLOSE};openCardioSheet(state.cardioSessions.find(x=>x.date===${ON(ago)}),'edit');{${type};const [m,d]=[...document.querySelectorAll('.fv-modal')].pop().querySelectorAll('input');${min ? `type(m,${min});` : ''}${to === undefined ? '' : `type(d,${ON(to)});`}}`); await l.t.tap(min || to !== undefined ? 'Guardar' : 'Borrar'); if (!min && to === undefined) { await l.t.eval(`document.querySelector('.bm-confirm .btn-danger').click()`); await sleep(50); } };
-// Lo que dice la app en pantalla
-const listen = (l) => l.t.eval(`window.__said=[];{const f=flash;flash=(m,c)=>{__said.push(m);f(m,c)}};0`), said = (l, msg) => l.t.eval(`__said.filter(x=>x===${JSON.stringify(msg)}).length`), FIXED = 'Tu coach ya ve el entreno corregido';
-const DAY_A = [60, 60, 60, 50, 50];
-// Todo lo que había en la cola salió, o se intentó: nada depende de cuánto tarda
-const settle = (l) => l.t.eval(`await (async()=>{while(_coachSyncing)await new Promise(r=>setTimeout(r,20));await flushCoachOutbox()})()`);
-const start = async (plan = PLAN) => { const l = await makeStudent(b, plan); await settle(l); return l; };
-const history = (l) => l.t.eval(`localStorage.getItem('bm-sessions')+localStorage.getItem('bm-cardio')`);
-const calm = async (l, ok) => ok('sin errores en la página', l.t.errors.length === 0, l.t.errors);
-// Contesta en lugar del servidor. Llegó y se cortó la respuesta: el servidor lo guarda, y desde ahí no hay señal
-const isPost = (r) => r.method === 'POST' && r.url.endsWith('/sessions');
-// Lo que se mandó, sin la versión que se había mirado (base_at)
-const bare = (b) => { const { base_at, ...d } = JSON.parse(b); return JSON.stringify(d); }, seenAt = (b) => JSON.parse(b).base_at;
-// Las primeras n veces, algo pasa del otro lado justo antes de que llegue lo que se manda
-const meanwhile = (n, fn) => async (r) => { if (isPost(r) && n > 0) { n--; await fn(n); } return null; };
-const lostAnswer = (l) => { let lost = false; return async (r, u) => { if (isPost(r)) { await call(l.env, 'POST', u.pathname, JSON.parse(r.postData)); lost = true; } return lost ? 'cut' : null; }; };
+const start = starter(b);
 
 await Promise.all([
     group('Un entreno común le llega igual que siempre', async (ok) => {
@@ -189,14 +151,14 @@ await Promise.all([
         const l = await start(), WRONG = [600, 60, 60, 50, 50], TWO = [60, 60, null, 50, 50], seen = async (ago) => show(await l.day(ago)); await listen(l);
         for (const ago of [1, 2, 3, 4]) await finish(l, 0, WRONG, { ago }); await settle(l); let n = l.sent();
         await l.post({ day_name: 'Día A', exercises: [ex('Press', 600, 60, 60, [40, 15]), ex('Remo', 50, 50)], rpe: 8, note: 'cansado' }, 3);
-        for (const ago of [1, 2, 3]) await erase(l, { ago }); await fix(l, [], { ago: 4, del: [0, 0, 0, 0, 0] }); await settle(l);
-        ok('no se manda nada, y el coach lo sigue viendo', l.sent() === n && await l.queue() === 0 && await seen(1) === '[Día A] Press 600/60/60 · Remo 50/50' && await seen(4) === await seen(1), [l.sent() - n, await seen(1)]);
-        ok('el teléfono recuerda los cuatro días', (await l.t.eval('coachBox().gone')).map((x) => x.was.exercises[0].sets[0].kg).join() === '600,600,600,600');
+        for (const ago of [1, 2, 3]) await erase(l, { ago }); await fix(l, [], { ago: 4, del: [0, 0, 0, 0, 0] }); await settle(l); const now = async () => Promise.all([1, 2, 3, 4].map(seen));
+        ok('el coach deja de verlo, y del que tenía algo del link queda eso', (await now()).join() === ['(nada)', '(nada)', '[Día A] Press 40x15' + EXTRA, '(nada)'].join() && l.sent() === n + 1 && await l.queue() === 0, [l.sent() - n, await now()]);
+        await l.t.until(`__said.filter(x=>[${JSON.stringify(ERASED)},${JSON.stringify(FIXED)}].includes(x)).length===4`); ok('y la app lo dice', await said(l, ERASED) === 3 && await said(l, FIXED) === 1);
         await finish(l, 0, TWO, { ago: 1 }); await settle(l); ok('lo carga bien: queda como en el teléfono', await seen(1) === '[Día A] Press 60/60 · Remo 50/50', await seen(1));
         await finish(l, 1, [15, 15], { ago: 2 }); await settle(l); ok('hace otro día de la rutina: queda solo ese', await seen(2) === '[Día B] Curl 15/15', await seen(2));
-        await finish(l, 0, TWO, { ago: 3 }); await settle(l); ok('lo que había cargado en el link no se pierde', await seen(3) === '[Día A] Press 60/60/40x15 · Remo 50/50' + EXTRA, await seen(3));
+        await finish(l, 0, TWO, { ago: 3 }); await settle(l); ok('lo que había cargado en el link no se pierde', await seen(3) === '[Día A] Press 40x15/60/60 · Remo 50/50' + EXTRA, await seen(3));
         await finish(l, 0, TWO, { ago: 4 }); await settle(l); ok('después de borrarle la última serie, igual', await seen(4) === '[Día A] Press 60/60 · Remo 50/50', await seen(4));
-        await sleep(2400); ok('sin avisos de que se corrigió', await said(l, FIXED) === 0 && (await l.t.eval('coachBox().gone')).length === 0); await calm(l, ok);
+        await sleep(2400); ok('sin más avisos de que se corrigió, y nada queda recordado', await said(l, FIXED) === 1 && await said(l, ERASED) === 3 && (await l.t.eval('coachBox().gone')).length === 0); await calm(l, ok);
     }),
 
     group('Sin señal: corregir, borrar y volver a cargar', async (ok) => {
@@ -224,7 +186,7 @@ await Promise.all([
         ok('le llegó', await seen(1) === '[Día C] Curl 15/15 · Cinta 20 min' && await seen(3) === '[Día C] Cinta 20 min', [await seen(1), await seen(3)]);
         await cardio(l, 1, 25); await settle(l); ok('corrige los minutos', await seen(1) === '[Día C] Curl 15/15 · Cinta 25 min', await seen(1));
         await cardio(l, 1, 0, 2); await settle(l); ok('le cambia la fecha: sale de un día y entra en el otro', await seen(1) === '[Día C] Curl 15/15' && await seen(2) === '[Día C] Cinta 25 min', [await seen(1), await seen(2)]);
-        await cardio(l, 2, 0, 1); await settle(l); ok('y lo vuelve a poner', await seen(1) === '[Día C] Curl 15/15 · Cinta 25 min', await seen(1)); ok('el día que quedó sin nada se recuerda', (await l.t.eval('coachBox().gone')).length === 1);
+        await cardio(l, 2, 0, 1); await settle(l); ok('y lo vuelve a poner', await seen(1) === '[Día C] Curl 15/15 · Cinta 25 min', await seen(1)); ok('y el día que quedó sin nada no lo ve más', await seen(2) === '(nada)' && (await l.t.eval('coachBox().gone')).length === 0, await seen(2));
         await cardio(l, 1); await settle(l); ok('lo borra', await seen(1) === '[Día C] Curl 15/15', await seen(1));
         const n = l.sent(); await l.t.eval(`state.cardioSessions.unshift({id:5,date:todayStr(),sport:'running',duration:600,calories:9,met:9,level:1,customName:'Cinta',fromRoutine:true});saveCardio()`); await cardio(l, 0, 30); await settle(l);
         ok('uno de una versión anterior, que no dice de qué rutina es, no se manda', l.sent() === n && await seen(0) === '(nada)', await seen(0)); await calm(l, ok);

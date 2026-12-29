@@ -9,7 +9,7 @@
 //                     GET                 /api/shares/{token}
 //                     POST                /api/shares/{token}/edits
 //                     POST                /api/shares/{token}/sessions  (adherencia + kg/reps del alumno)
-//                     GET                 /api/shares/{token}/sessions/{fecha} (cómo está un día)
+//                     GET, DELETE         /api/shares/{token}/sessions/{fecha} (cómo está un día / el alumno lo borró)
 //                     POST                /api/shares/{token}/checkins  (control semanal del alumno)
 //                     POST                /api/shares/{token}/premium-claim (ata un código de coach al alumno)
 //                     POST                /api/shares/{token}/intake    (cuestionario inicial del alumno)
@@ -92,6 +92,7 @@ const MAX_EDIT_JSON = 4 * 1024;         // changes_json de un edit del alumno
 const EDITS_MAX = 50;                   // edits guardados por rutina (los viejos se pisan)
 const SESSIONS_MAX = 120;               // sesiones de adherencia guardadas por rutina
 const SESSIONS_DETAIL_MAX = 40;         // las más nuevas guardan kg/reps; las viejas quedan solo con fecha
+const DELETED_DAYS = 30;                // lo que el alumno borra queda aparte estos días, por si hay que reponerlo
 const SESSION_EX_MAX = 20;              // ejercicios por sesión registrada
 const SESSION_SETS_MAX = 12;            // series por ejercicio
 const MAX_SESSION_JSON = 10 * 1024;     // red de seguridad: el peor caso válido (20 × 12 + nota) ronda 8 KB
@@ -298,6 +299,9 @@ function routineKey(coachId, id) { return `routine:${coachId}:${id}`; }
 // registro de la rutina (edit_count, unreviewed_count, session_count, ...).
 function editsKey(routineId) { return `edits:${routineId}`; }
 function sessionsKey(routineId) { return `sessions:${routineId}`; }
+//   deleted:{routineId}:{cuándo} = un entreno que el alumno borró. Vence sola a los DELETED_DAYS días y no la muestra ninguna
+//   ruta; cuáles hay lo dice sessions:{routineId} (deleted: [cuándo, ...]), para borrarlas con la baja.
+function deletedKey(routineId, at) { return `deleted:${routineId}:${at}`; }
 function checkinsKey(routineId) { return `checkins:${routineId}`; }
 //   evals:{routineId}    = { items: [ev, ...] }     ciclo desc, una por ciclo, tope EVALS_MAX
 function evalsKey(routineId) { return `evals:${routineId}`; }
@@ -1265,6 +1269,7 @@ async function deleteRoutine(req, env, url, id) {
 async function purgeRoutine(env, coachId, r, reason) {
     const id = r.id;
     let revoked = 0;
+    for (const at of ((await kvGet(env, sessionsKey(id))) || {}).deleted || []) await env.BMOD_KV.delete(deletedKey(id, at));
     if (r.premium_seat && (await releaseSeat(env, coachId, r, reason)) === 'revoked') revoked++;   // sin usar, vuelve al cupo
     for (const code of (Array.isArray(r.premium_codes) ? r.premium_codes : [])) {
         if (code === r.premium_seat) continue;
@@ -1766,6 +1771,28 @@ async function postShareSession(req, env, token) {
         if (isNew || derivedSig(r) !== before) await kvPut(env, routineKey(idx.coachId, idx.routineId), r);
     }
     return json({ ok: true, session: sess }, 201);
+}
+
+// DELETE /api/shares/{token}/sessions/{fecha}?base_at= — el alumno borró ese entreno en su app: su coach deja de verlo. Queda
+// aparte DELETED_DAYS días. base_at va siempre: si el día cambió desde que la app lo vio, no se borra y contesta cómo está.
+async function deleteShareSession(env, url, token, date) {
+    const idx = await kvGet(env, `token:${token}`), key = idx && routineKey(idx.coachId, idx.routineId), r = idx && await kvGetRoutine(env, key);
+    if (!r) return err('Routine not found', 404);
+    if (closedAt(idx.until)) return closedErr();
+    const agg = (await kvGet(env, sessionsKey(r.id))) || { items: [] }, had = agg.items.find((s) => s.date === date);
+    if (!had) return json({ ok: true });   // ya no está: la respuesta anterior pudo no llegar
+    if (dayMoved(url.searchParams.get('base_at'), had)) return dayChanged(r, agg.items, date);
+    // Primero la copia: si no se puede guardar, no se borra nada
+    const list = agg.deleted || [], at = Math.max(Date.now(), (list[0] || 0) + 1);
+    await kvPut(env, deletedKey(r.id, at), Object.assign({ coach_id: idx.coachId, routine_id: r.id, deleted_at: nowISO() }, dayState(r, agg.items, date)), { expirationTtl: DELETED_DAYS * 86400, metadata: { date } });
+    agg.deleted = [at].concat(list.filter((x) => x > at - DELETED_DAYS * DAY_MS));
+    for (const old of agg.deleted.splice(SESSIONS_MAX)) await env.BMOD_KV.delete(deletedKey(r.id, old));
+    agg.items = agg.items.filter((s) => s !== had);
+    await kvPut(env, sessionsKey(r.id), agg);
+    r.session_count = Math.max(0, (r.session_count || 0) - 1);
+    deriveFromSessions(r, agg.items, { date });
+    await kvPut(env, key, r);
+    return json({ ok: true });
 }
 
 // base: la versión que vio quien manda. Sin eso (una app anterior), no se compara
@@ -5075,6 +5102,7 @@ async function coachRoutes(req, env, url, p, m) {
     if ((mt = p.match(/^\/api\/shares\/([a-z0-9]+)\/edits$/)) && m === 'POST') return await postEdit(req, env, mt[1]);
     if ((mt = p.match(/^\/api\/shares\/([a-z0-9]+)\/sessions$/)) && m === 'POST') return await postShareSession(req, env, mt[1]);
     if ((mt = p.match(/^\/api\/shares\/([a-z0-9]+)\/sessions\/(\d{4}-\d{2}-\d{2})$/)) && m === 'GET') return await getShareSession(env, mt[1], mt[2]);
+    if ((mt = p.match(/^\/api\/shares\/([a-z0-9]+)\/sessions\/(\d{4}-\d{2}-\d{2})$/)) && m === 'DELETE') return await deleteShareSession(env, url, mt[1], mt[2]);
     if ((mt = p.match(/^\/api\/shares\/([a-z0-9]+)\/checkins$/)) && m === 'POST') return await postCheckin(req, env, mt[1]);
     if ((mt = p.match(/^\/api\/shares\/([a-z0-9]+)\/videos$/)) && m === 'POST') return await postVideo(req, env, mt[1]);
     if ((mt = p.match(/^\/api\/shares\/([a-z0-9]+)\/terms$/)) && m === 'POST') return await postShareTerms(req, env, mt[1]);

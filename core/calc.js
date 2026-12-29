@@ -1519,6 +1519,7 @@
         if (A.length && A.every(not(C))) { was = null; A = []; }       // no tiene ninguno de esos días: nunca le llegó, o se lo pisaron
         var newM = M.filter(not(A)), newC = C.filter(not(A)), same = newM.length || newC.length ? !newM.every(not(newC)) : true;
         var a = logRound(was), m = logRound(mine), c = his.exercises || [], out = [], seen = {};
+        if (!o.link && was && !A.length && !a.length) same = false;    // de lo de acá no quedaba nada (se había borrado): lo que hay se sumó desde el link
         var calm = !!was && !newC.length && A.every(function (n) { return C.indexOf(n) >= 0; });   // del otro lado no se tocó nada
         c.concat(m, a).forEach(function (e) {
             var k = logKey(e);
@@ -1543,23 +1544,28 @@
     // out: un envío por link y fecha { token, payload (cómo quedó el día), was (cómo estaba antes de lo que falta mandar),
     //   tried (el último envío sin respuesta), at (cuándo entró), old (vino en una copia restaurada), maybe (con la app abierta en dos
     //   lados: lo que estuvo en la cola desde was y quizás mandó la otra, de lo más nuevo a lo más viejo) }.
-    // gone: de un día vacío no se manda nada, pero se recuerda cómo lo tiene el coach { token, date, was, tried, at }: si se
-    //   vuelve a cargar, ese es el "antes". Va aparte de la cola: una versión anterior mandaría el día vacío.
+    // gone: los días que el alumno borró o vació, y cómo los tiene el coach { token, date, was, tried, maybe, at (cuándo se borró), off
+    //   (ya se vio qué hacer del lado del coach: goneNext) }. Si se vuelve a cargar, ese es el "antes". Va aparte de la cola: una
+    //   versión anterior mandaría el día vacío.
+    // born, en las dos: cuándo se cargó acá lo primero de ese día.
     var GONE_MAX = 30, GONE_DAYS = 60;   // el coach ve los últimos 30 entrenos: unas 8 semanas de quien entrena 4 días
     // ¿Hay algo anotado ese día? Cuenta también lo que el servidor no guarda (0 o más de 200 repeticiones): el día le llega igual
     function hasSets(day) { return !!day && (day.exercises || []).some(function (e) { return e.kind === 'cardio' || (e.sets || []).length > 0; }); }
     function dayOf(token, date) { return function (x) { return !!x && x.token === token && (x.payload || x).date === date; }; }
     function other(is) { return function (x) { return !is(x); }; }
+    function emptyDay(date) { return { date: date, day_name: '', exercises: [] }; }
     // Cambió un día. before y after: cómo estaba y cómo quedó, para ese coach. Con varios cambios sin mandar vale el primer "antes".
-    // twin: la app está abierta también en otro lado, que puede estar mandando justo ahora lo que había en la cola · mine: lo que esta
-    // copia había anotado de ese día (boxNote)
-    function boxChange(box, token, before, after, now, twin, mine) {
-        if (twin && mine) { box = boxMine(box, mine, before || mine.payload, now); if (!hasSets(before) && !box.out.concat(box.gone).some(dayOf(token, after.date))) before = mine.was; }
+    // o.born: cuándo se cargó acá lo primero de ese día · o.twin: la app está abierta también en otro lado, que puede estar mandando justo
+    // ahora lo que había en la cola · o.mine: lo que esta copia había anotado de ese día (boxNote)
+    function boxChange(box, token, before, after, now, o) {
+        o = o || {};
+        if (o.twin && o.mine) { box = boxMine(box, o.mine, before || o.mine.payload, now); if (!hasSets(before) && !box.out.concat(box.gone).some(dayOf(token, after.date))) before = o.mine.was; }
         var is = dayOf(token, after.date), p = box.out.filter(is)[0], g = box.gone.filter(is)[0] || {};
-        var from = p ? { old: p.old, was: p.was || (p.old ? p.payload : undefined), tried: p.tried, maybe: twin ? boxSeen(p.payload, p.maybe) : p.maybe } : hasSets(before) ? { was: before } : { was: g.was, tried: g.tried, maybe: g.maybe };
-        var out = box.out.filter(other(is)), gone = box.gone.filter(other(is));
+        var from = p ? { old: p.old, was: p.was || (p.old ? p.payload : undefined), tried: p.tried, maybe: o.twin ? boxSeen(p.payload, p.maybe) : p.maybe } : hasSets(before) ? { was: before } : { was: g.was, tried: g.tried, maybe: g.maybe };
+        var out = box.out.filter(other(is)), gone = box.gone.filter(other(is)), first = Math.min.apply(null, [(p || g).born, o.born].filter(Boolean));
+        if (isFinite(first)) from.born = first;
         if (hasSets(after)) out.push(Object.assign({ token: token, payload: after, at: now }, from));
-        else if (from.was || from.tried || from.maybe) gone.push({ token: token, date: after.date, at: now, was: from.was, tried: from.tried, maybe: from.maybe });
+        else if (from.was || from.tried || from.maybe) gone.push(Object.assign({ token: token, date: after.date, at: now }, from, { old: undefined }));
         return { out: out, gone: boxGone(gone, now) };
     }
     function boxGone(gone, now) { return gone.filter(function (x) { return x && now - x.at < GONE_DAYS * 864e5; }).slice(-GONE_MAX); }
@@ -1593,14 +1599,14 @@
     // eso lo repone solo la copia donde se borró
     function boxNote(box, token, day, now, sent) {
         var it = box.out.concat(box.gone).filter(dayOf(token, day.date))[0] || {};
-        return Object.assign({ token: token, payload: day, at: now }, sent ? { was: sent } : { was: it.was, tried: it.tried, old: it.old, maybe: it.maybe });
+        return Object.assign({ token: token, payload: day, at: now }, sent ? { was: sent } : { was: it.was, tried: it.tried, old: it.old, maybe: it.maybe }, { born: it.born });
     }
     function boxMine(box, mine, day, now) {
-        var is = dayOf(mine.token, day.date), it = box.out.filter(is)[0], sig = JSON.stringify, from = { was: mine.was, tried: mine.tried }, had = [mine.payload].concat(mine.maybe || []);
+        var is = dayOf(mine.token, day.date), it = box.out.filter(is)[0], sig = JSON.stringify, from = { was: mine.was, tried: mine.tried, born: mine.born }, had = [mine.payload].concat(mine.maybe || []);
         if (!it && sig(day) === sig(mine.was)) return box;
         if (it) {
             var knows = it.tried || sig(it.was) === sig(mine.was) || (it.maybe || []).some(function (v) { return sig(v) === sig(mine.payload); });
-            if (knows || !hasSets(day)) return sig(it.payload) === sig(day) ? box : boxChange(box, mine.token, null, day, now, true);
+            if (knows || !hasSets(day)) return sig(it.payload) === sig(day) ? box : boxChange(box, mine.token, null, day, now, { twin: true });
             had = [it.payload, it.was].concat(it.maybe || [], had);
         }
         if (hasSets(day)) return { out: box.out.filter(other(is)).concat(Object.assign({ token: mine.token, payload: day, at: now, old: mine.old, maybe: boxSeen(day, had) }, from)), gone: box.gone.filter(other(is)) };
@@ -1648,6 +1654,36 @@
         if (base !== his && !r.send) r.send = base;
         return { send: r.send === his ? null : r.send, was: r.was, at: at };
     }
+
+    // ── Un día que acá se borró o se vació: su coach deja de verlo ──
+    // Sale solo de gone, que nace de lo que el alumno borró (boxChange); nunca de que un día falte. De lo que tiene el coach se saca lo
+    // que le había llegado de este teléfono: si no queda nada, se borra (erase), y si queda algo del link se manda eso (send). Si no:
+    //   drop: el coach no tiene nada, se olvida · wait: hay un envío sin respuesta que todavía puede llegar.
+    //   keep: no se toca, y se sigue recordando por si se vuelve a cargar. Es así si del otro lado se guardó después de borrarlo, si
+    //   estaba desde antes de que acá se cargara (born: lo cargó otro teléfono), si nada de lo que hay es de este teléfono, o si el
+    //   servidor ya no guarda qué se hizo ese día y no se puede saber.
+    // clock: { now: la hora del teléfono, skew: cuánto adelanta a la del servidor }
+    var SLACK = 60e3, LATE = 36e5;
+    function goneNext(g, list, known, one, clock) {
+        var seen = one ? one.session : list.filter(function (s) { return s.date === g.date; })[0], flying = (hasSets(g.tried) || g.maybe) && clock.now - g.at <= LATE;
+        if (!seen && !(one && one.total)) return flying ? { wait: true } : { drop: true };
+        var at = seen ? Date.parse(seen.at) + clock.skew : 0;
+        if (!seen || one && one.total || at > g.at + SLACK || (g.born && at < g.born - SLACK)) return { keep: true };
+        g = boxSure(g, seen, known);
+        var r = applyDay(g.was, emptyDay(g.date), seen, { tried: g.tried, known: known }), left = r.send, rest = !!left && (logRound(left).length || left.rpe || left.note);
+        if (rest) left.day_name = left.day_name || seen.day_name;
+        // ¿Salió algo de lo que había? Un día sin ninguna serie de las que guarda el servidor (0 o más de 200 repeticiones) se conoce por el nombre
+        var same = !!left && JSON.stringify(logRound(left)) === JSON.stringify(logRound(seen));
+        if (!left || same && (logRound(r.was).length || rest && left.day_name === seen.day_name)) return flying ? { wait: true } : { keep: true };
+        return Object.assign({ was: r.was, at: seen.at || null }, rest ? { send: left } : { erase: true });
+    }
+    // Está por salir (try), el servidor contestó que cambió en el medio y no lo hizo (back), o quedó resuelto (done): how, 'keep' o 'rest'
+    // (el coach se quedó solo con lo del link); si no, el coach no tiene nada de ese día y se olvida
+    function goneTry(box, g, was) { return goneMap(box, g, { was: was || undefined, tried: emptyDay(g.date), maybe: undefined }); }
+    function goneBack(box, g) { return goneMap(box, g, { was: g.was, tried: g.tried, maybe: g.maybe }); }
+    function goneDone(box, g, how) { return how ? goneMap(box, g, Object.assign({ off: true }, how === 'rest' ? { was: emptyDay(g.date), tried: undefined, maybe: undefined } : {})) : { out: box.out, gone: box.gone.filter(other(sameGone(g))) }; }
+    function sameGone(g) { var is = dayOf(g.token, g.date); return function (x) { return is(x) && x.at === g.at; }; }   // si se vació de nuevo, es otro
+    function goneMap(box, g, with_) { return { out: box.out, gone: box.gone.map(function (x) { return sameGone(g)(x) ? Object.assign({}, x, with_) : x; }) }; }
 
     // Series para precargar al registrar: las de la última vez que hizo ese
     // ejercicio o, si nunca lo registró, las del plan (series × reps @ kg; '8-12' → 8).
@@ -1842,6 +1878,11 @@
         dayFar: dayFar,
         dayWhole: dayWhole,
         boxNext: boxNext,
+        emptyDay: emptyDay,
+        goneNext: goneNext,
+        goneTry: goneTry,
+        goneBack: goneBack,
+        goneDone: goneDone,
         listKeys: listKeys,
         graft: graft,
         mergeList: mergeList,

@@ -1,11 +1,11 @@
 {
-  "version": "2-102",
+  "version": "2-103",
   "files": {
     "app/health.js": "1facee04c5d54442",
-    "app/i18n-en.js": "f68cd5c3ee2b6295",
-    "app/i18n-pt.js": "4d970c5a2fa6f0a1",
+    "app/i18n-en.js": "367d9754cef1e982",
+    "app/i18n-pt.js": "16a8f1c2d13344ce",
     "app/qr.js": "f7d81f897b105675",
-    "core/calc.js": "5f9b4229344b2763",
+    "core/calc.js": "107da731fd05e8f5",
     "core/i18n-data.js": "788e8b89af314c9d",
     "fonts/inter-latin-ext.woff2": "34b9c504cab7a73e",
     "fonts/inter-latin.woff2": "3100e775e8616cd2",
