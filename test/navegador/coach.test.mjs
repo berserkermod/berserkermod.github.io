@@ -1,6 +1,6 @@
 // Panel del coach sin conexión (auditoría dic 2026, A-15) y el link del alumno cuando hace dos días
 // de la rutina en la misma fecha: el servidor guarda uno por fecha, así que tiene que viajar todo junto.
-import { browser, makeEnv, makeCoach, makeStudent, openLink, SAVED, call, ready, sleep, suite, APP } from './banco.mjs';
+import { browser, makeEnv, makeCoach, makeStudent, oldWorker, openLink, SAVED, call, ready, sleep, suite, APP } from './banco.mjs';
 import { readQR, PIXELS } from '../lector-qr.mjs';
 
 const b = await browser();
@@ -265,15 +265,16 @@ await Promise.all([
     group('A-34: si no se puede saber qué tiene el coach, no se manda ni se pierde', async (ok) => {
         const l = await student(PLAN); l.p.net.api = false; await l.train(); await l.flush(); const today = await l.copy(), old = await l.copy(), gone = (status, body = {}) => (r, u) => u.pathname === l.path ? { status, body } : null;
         old.data['bm-coach-outbox'] = JSON.stringify(JSON.parse(today.data['bm-coach-outbox']).map((x) => { x.payload.date = new Date(Date.now() - 40 * 864e5).toLocaleDateString('sv'); return x; }));
-        await l.forget(); l.p.net.api = true; await l.post({ day_name: 'Día A + Día B', exercises: [press([[70, 5], [70, 5]]), row, { name: 'Sentadilla', sets: [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }, { kg: 60, reps: 8 }] }, press([[60, 8], [60, 8]])] }, 40); const his = await l.day(40);
+        await l.forget(); l.p.net.api = true; await l.post({ day_name: 'Día A + Día B', exercises: [press([[70, 5], [70, 5]]), row, { name: 'Sentadilla', sets: [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }, { kg: 60, reps: 8 }] }, press([[60, 8], [60, 8]])] }, 40); const D = await l.t.eval(`perfAddDays(todayStr(),-40)`), his = await l.day(40), one = async () => (await call(l.env, 'GET', l.path + '/sessions/' + D)).body.session;   // one: mirado suelto, aunque no esté entre los últimos 30
         // Tiene más de 14 días: uno de siempre, sin señal, ya habría salido de la cola
-        l.say.api = () => 'cut'; await l.restore(old); await l.flush(); const waits = async () => [await l.queue(), l.sent(), same(await l.day(40), his)].join();
+        l.say.api = () => 'cut'; await l.restore(old); await l.flush(); const waits = async () => [await l.queue(), l.sent(), same(await one(), his)].join();
         ok('sin señal espera, aunque sea de hace 40 días', await waits() === '1,0,true', await waits());
         for (const [why, api] of [['con error del servidor', gone(500)], ['con demasiados pedidos', gone(429)], ['si el coach cambió el link', gone(410, { moved: true })], ['si la respuesta no se entiende', gone(200, { ok: true })]]) { l.say.api = api; await l.flush(); ok(why + ', también', await waits() === '1,0,true', await waits()); }
         l.say.api = null; await l.flush(); ok('cuando se puede mirar: ya lo tenía todo, y no se le manda nada', await waits() === '0,0,true', await waits());
-        // El servidor muestra las últimas 30: de uno anterior no se sabe
-        for (let n = 0; n < 30; n++) await l.post({ day_name: 'Día B' }, n); await l.restore(old); await l.flush();
-        ok('si ese día ya no entra en lo que muestra el servidor, espera', await l.queue() === 1 && l.sent() === 0, [await l.queue(), l.p.log.slice(-4)]);
+        // El servidor muestra las últimas 30. A uno anterior se lo mira suelto, y eso el servidor de antes no lo sabe hacer
+        for (let n = 0; n < 30; n++) await l.post({ day_name: 'Día B' }, n); l.say.api = oldWorker(l); await l.restore(old); await l.flush();
+        ok('si ese día ya no entra en lo que muestra el servidor de antes, espera', await waits() === '1,0,true', [await waits(), l.p.log.slice(-4)]);
+        l.say.api = null; await l.flush(); ok('con el de ahora se lo mira suelto: ya lo tenía todo, y no se le manda nada', await waits() === '0,0,true', [await waits(), l.p.log.slice(-4)]);
         // Uno de hoy que espera, y ese mismo día termina otro: sigue sin tapar nada
         await l.post({ day_name: 'Día A + Otro', exercises: [{ name: 'Sentadilla', sets: [{ kg: 60, reps: 8 }, { kg: 60, reps: 8 }] }, press([[60, 8], [60, 8]]), { name: 'Fondos', sets: [{ kg: 0, reps: 12 }] }] });
         l.say.api = gone(500); await l.restore(today); l.p.log.length = 0; await l.train('62.5'); await l.flush(); ok('otro entreno del mismo día espera con él', await l.queue() === 1 && l.sent() === 0, [await l.queue(), l.p.log.slice(-4)]);

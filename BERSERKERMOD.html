@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-100', pt: 'app/i18n-pt.js?v=2-100', health: 'app/health.js?v=2-100', qr: 'app/qr.js?v=2-100' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-101', pt: 'app/i18n-pt.js?v=2-101', health: 'app/health.js?v=2-101', qr: 'app/qr.js?v=2-101' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-100" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-100" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-101" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-101" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2671,8 +2671,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-100"></script>
-    <script src="core/i18n-data.js?v=2-100"></script>
+    <script src="core/calc.js?v=2-101"></script>
+    <script src="core/i18n-data.js?v=2-101"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -15643,11 +15643,14 @@
                 const e = new Error(j && j.closed ? t('hg_closed_err') : t('api_log_fail'));
                 e.status = resp.status;
                 if (j && j.closed) e.closed = true;   // acceso terminado: no tiene sentido reintentar
+                if (j && j.changed) e.day = { session: j.session || null, total: j.total || null };   // cambió después de base_at, y no se guardó: así está
                 throw e;
             }
             return resp.json();
         }
-        function apiPostShareSession(token, payload, signal) { return apiPostShare(token, 'sessions', payload, signal); }
+        // Un día para el coach. at: la versión que se miró (null: no había nada). El servidor corta cada ejercicio en 12 series:
+        // las que siguen van en otra entrada
+        function apiPostShareSession(token, day, at, signal) { return apiPostShare(token, 'sessions', Object.assign({}, day, { exercises: logLimit(day.exercises), base_at: at || null }), signal); }
         function apiPostCheckin(token, payload) { return apiPostShare(token, 'checkins', payload); }
 
         // ── Rutina del coach dentro de la app (alumno con Premium, nov 2026) ──
@@ -15812,12 +15815,16 @@
                 return sendCoachOutbox();
             }).catch(() => { });
         }
-        // Los últimos 30 entrenos que tiene el coach, del más nuevo al más viejo. Si no se puede saber da error, como apiPostShare
-        async function apiShareSessions(token, signal) {
+        // Lo que tiene el coach. list: los últimos 30 entrenos, del más nuevo al más viejo · now: la hora del servidor (uno anterior no la
+        // dice, y no conoce lo que sigue). Si no se puede saber da error, como apiPostShare
+        async function apiShareSessions(token, signal) { const j = await apiShareGet(token, '', signal); return { list: j.sessions || [], now: j.now }; }
+        // Un día suelto: { session, total } (dayWhole, en core/calc.js)
+        function apiShareDay(token, date, signal) { return apiShareGet(token, '/sessions/' + date, signal); }
+        async function apiShareGet(token, path, signal) {
             let resp, j = null;
-            try { resp = await fetch(getApiBase() + '/api/shares/' + token, { cache: 'no-store', signal }); } catch { throw new Error(t('api_offline')); }
+            try { resp = await fetch(getApiBase() + '/api/shares/' + token + path, { cache: 'no-store', signal }); } catch { throw new Error(t('api_offline')); }
             try { j = await resp.json(); } catch { }
-            if (resp.ok && j && j.routine && !j.closed) return j.sessions || [];
+            if (resp.ok && j && (path || j.routine) && !j.closed) return j;
             const e = new Error(t(j && j.closed ? 'hg_closed_err' : 'api_log_fail'));
             e.status = resp.status;
             if (j && j.closed) e.closed = true;
@@ -15828,7 +15835,24 @@
             const r = (state.customRoutines || []).find(x => x && x.coach && x.coach.token === token), on = (list, f) => (list || []).filter(x => x && x.date === date).map(x => x[f]);
             return ((r && r.plan) || []).map(d => d && d.name).concat(on(state.sessions, 'day'), on(state.cardioSessions, 'routineDay'));
         }
-        // Antes de mandar cada uno se mira qué tiene el coach: el mismo día se puede cargar también desde el link
+        // Uno de la cola. Antes de mandarlo se mira qué tiene el coach: el mismo día se puede cargar también desde el link. Si cambió justo
+        // en el medio, el servidor no lo guarda y dice cómo está: se decide de nuevo, hasta tres veces. Devuelve 'ok', 'none' (no se
+        // puede saber cómo está, y no se va a poder) o nada: sigue en la cola, porque es de una copia y no se puede saber todavía, o
+        // porque cambió acá mientras se miraba (ese sale en la vuelta que sigue)
+        async function sendQueued(it, waits, signal) {
+            const date = it.payload.date, { list, now } = await apiShareSessions(it.token, signal);
+            let one = now && dayFar(list, date) ? await apiShareDay(it.token, date, signal) : null;
+            for (let left = 3; left; left--) {
+                const next = boxNext(it, list, coachDayNames(it.token, date), one);
+                if (next.wait || !waits()) return '';
+                if (next.none) return 'none';
+                if (!next.send) return 'ok';
+                saveCoachBox(boxTry(coachBox(), it, next.was));
+                try { await apiPostShareSession(it.token, next.send, next.at, signal); return 'ok'; }
+                catch (e) { if (!e.day) throw e; saveCoachBox(boxBack(coachBox(), it)); one = e.day; }
+            }
+            return '';
+        }
         async function sendCoachOutbox() {
             const asked = await askedDates();
             const q = coachOutbox().filter(it => it && it.payload && !asked.includes(it.payload.date)); if (!q.length || noBackendInProd() || !termsAccepted()) return;
@@ -15839,14 +15863,9 @@
                 const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);   // uno colgado no traba a los demás: queda en cola
                 const drop = () => { unqueueCoachSession(it.token, it.payload); coachGot(it.token, it.payload); };
                 try {
-                    const next = boxNext(it, await apiShareSessions(it.token, ctl.signal), coachDayNames(it.token, it.payload.date));
-                    if (next.wait || !waits()) continue;   // de una copia y no se puede saber, o cambió mientras se miraba: ese sale en la vuelta que sigue
-                    if (next.none) { drop(); continue; }
-                    if (next.send) {
-                        saveCoachBox(boxTry(coachBox(), it, next.was));
-                        // El servidor corta cada ejercicio en 12 series: las que siguen van en otra entrada
-                        await apiPostShareSession(it.token, Object.assign({}, next.send, { exercises: logLimit(next.send.exercises) }), ctl.signal);
-                    }
+                    const how = await sendQueued(it, waits, ctl.signal);
+                    if (how === 'none') drop();
+                    if (how !== 'ok') continue;
                     _coachSent.add(JSON.stringify({ token: it.token, payload: it.payload }));
                     saveCoachBox(boxSent(coachBox(), it)); coachGot(it.token, it.payload);
                 } catch (e) {
@@ -15937,7 +15956,12 @@
                     const late = () => { const n = r.coach.coachName || ''; (tell[n] = tell[n] || []).push(d); };
                     const q = coachOutbox().find(x => x && x.payload && x.token === r.coach.token && x.payload.date === d);
                     if (q && q.old) { wait.add(d); continue; }   // de una copia, y no se pudo mirar qué tiene el coach
-                    const rec = q ? q.payload : has.find(s => s.date === d);
+                    let rec = q ? q.payload : has.find(s => s.date === d);
+                    if (!rec && j.now && dayFar(has, d)) {
+                        const one = await apiShareDay(r.coach.token, d).catch(() => null);
+                        if (!one) { wait.add(d); continue; }
+                        rec = dayWhole(one, [{ date: d, exercises: was }]);
+                    }
                     if (!rec) { if (has.length >= 30 && d < has[has.length - 1].date && d >= since) late(); continue; }   // el servidor muestra las últimas 30
                     const theirs = coachSets(rec.exercises);
                     if (sig(theirs) === sig(now)) continue;   // ya lo tiene corregido
@@ -19463,15 +19487,16 @@
                 btn.disabled = true;
                 try {
                     // El día pudo cambiar en la app después de abrir esta hoja: se vuelve a leer, y va solo lo que se cambió acá
-                    let list = await apiShareSessions(state.alumnoToken);
-                    const known = (state.alumnoLocalPlan || []).map(d => d.name), { send: news } = applyDay(was, payload, list.find(s => s.date === date), { link: true, tried: tried && tried.date === date ? tried : null, known });
-                    if (news) {
+                    const { list } = await apiShareSessions(state.alumnoToken), known = (state.alumnoLocalPlan || []).map(d => d.name);
+                    let his = list.find(s => s.date === date);
+                    for (let left = 3; left; left--) {
+                        const before = tried, { send: news } = applyDay(was, payload, his, { link: true, tried: tried && tried.date === date ? tried : null, known });
+                        if (!news) break;
                         tried = payload;
-                        if (news.exercises) news.exercises = logLimit(news.exercises);
-                        const res = await apiPostShareSession(state.alumnoToken, news);
-                        list = [res.session].concat(list.filter(s => s.date !== date));
+                        try { his = (await apiPostShareSession(state.alumnoToken, news, his && his.at)).session; break; }
+                        catch (e) { if (!e.day) throw e; tried = before; his = e.day.session; if (left === 1) throw e; }   // cambió en el medio, y no se guardó
                     }
-                    state.alumnoSessions = list;
+                    state.alumnoSessions = (his ? [his] : []).concat(list.filter(s => s.date !== date));
                     close();
                     flash(t('alumno_trained_ok'), 'var(--accent)');
                     renderAlumnoView();

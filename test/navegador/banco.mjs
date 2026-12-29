@@ -315,6 +315,12 @@ export const SNAP = `JSON.stringify(Object.assign({},localStorage))`;
 // Sincronizar con el coach ahora, y que termine. La app también lo hace sola un rato después de abrir, y con una en marcha
 // syncCoachRoutines no hace nada: esperar a que termine y pedirlo van en el mismo paso, para que no empiece otra en el medio
 export const SYNC = `await (async()=>{while(_coachSyncing)await new Promise(r=>setTimeout(r,20));await syncCoachRoutines(true)})()`;
+// Para onApi. El servidor anterior: no dice la hora, no mira la versión y no conoce el pedido de un día suelto
+export const oldWorker = (l) => async (r, u) => {
+    if (!u.pathname.startsWith(l.path)) return null;
+    if (u.pathname.startsWith(l.path + '/sessions/')) return { status: 404, body: { error: 'Not found' } };
+    const res = await call(l.env, r.method, u.pathname, r.method === 'POST' ? { ...JSON.parse(r.postData), base_at: undefined } : undefined); delete res.body.now; return res;
+};
 // Abre una lista de Stats o de Cardio tocando su título (la 0 es la de arriba), si no estaba abierta
 export const unfold = (view, n) => `(()=>{const e=document.querySelectorAll('#view-${view} .fold-btn')[${n}];if(e.getAttribute('aria-expanded')!=='true')e.click()})()`;
 // Perfil → Configuración → Resetear App. yes: también lo confirma

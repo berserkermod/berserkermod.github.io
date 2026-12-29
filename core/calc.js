@@ -1564,6 +1564,12 @@
         var sent = JSON.stringify(it.payload), is = dayOf(it.token, it.payload.date);
         return { out: box.out.map(function (x) { return is(x) && JSON.stringify(x.payload) === sent ? Object.assign({}, x, { was: was || undefined, tried: it.payload }) : x; }), gone: box.gone };
     }
+    // El servidor contestó que no lo guardó: ese intento no cuenta
+    function boxBack(box, it) {
+        var sent = JSON.stringify(it.payload), is = dayOf(it.token, it.payload.date);
+        var back = function (x) { return is(x) && JSON.stringify(x.tried) === sent ? Object.assign({}, x, { was: it.was || (it.old ? it.payload : undefined), tried: it.tried }) : x; };
+        return { out: box.out.map(function (x) { return is(x) && JSON.stringify(x.payload) === sent ? it : back(x); }), gone: box.gone.map(back) };
+    }
     // Le llegó: sale de la cola. Si mientras tanto el día volvió a cambiar, lo que sigue parte de lo que le llegó
     function boxSent(box, it) {
         var sent = JSON.stringify(it.payload), is = dayOf(it.token, it.payload.date), got = { was: it.payload, tried: undefined, old: undefined };
@@ -1577,15 +1583,28 @@
         var same = hasDayName(his.day_name, mine.day_name), more = logMissing(his.exercises, logRound(mine), same);
         return more.length ? Object.assign({}, mine, his, { day_name: same ? his.day_name : joinDayNames([his.day_name, mine.day_name]), exercises: (his.exercises || []).concat(more) }) : his;
     }
-    // Qué hacer con un envío, visto lo que tiene el coach (list: sus últimos 30 entrenos, del más nuevo al más viejo): send y was,
-    // como applyDay; o none: ese día ya no se ve, y no se va a poder mirar nunca. Uno de una copia espera (wait).
-    function boxNext(it, list, known) {
-        var day = it.payload, his = list.filter(function (s) { return s.date === day.date; })[0];
-        if (!his && list.length >= 30 && day.date < list[list.length - 1].date) return it.old ? { wait: true } : { none: true };
+    // ¿Un día más viejo que los que muestra el link (list: los últimos 30 entrenos, del más nuevo al más viejo)?
+    function dayFar(list, date) { return list.length >= 30 && date < list[list.length - 1].date; }
+    // Un día mirado suelto (one: { session, total }). De los más viejos el servidor ya no guarda qué se hizo: solo total, el volumen y las
+    // series. Si alguno de estos (days, cómo estaba en este teléfono) da lo mismo, el día era ese. undefined: no se puede saber
+    function dayWhole(one, days) {
+        if (!one.total || (one.session && one.session.exercises)) return one.session;
+        var it = days.filter(function (d) {
+            var sets = logRound(d).reduce(function (a, e) { return a.concat(e.sets || []); }, []), kg = sets.reduce(function (a, s) { return a + s.kg * s.reps; }, 0);
+            return !!d && sets.length === one.total[1] && Math.abs(kg - one.total[0]) <= 1;
+        })[0];
+        return it && Object.assign({ date: it.date, day_name: it.day_name || '' }, one.session, { exercises: logRound(it) });
+    }
+    // Qué hacer con un envío, visto lo que tiene el coach (list, y one si ese día se miró suelto): send y was, como applyDay, y at, la
+    // versión que se vio; o none: ese día no se ve, y no se va a poder saber nunca cómo está. Uno de una copia espera (wait).
+    function boxNext(it, list, known, one) {
+        var day = it.payload, seen = one ? one.session : list.filter(function (s) { return s.date === day.date; })[0], his = seen, at = (seen && seen.at) || null;
+        if (dayFar(list, day.date)) his = one ? dayWhole(one, [it.was, it.tried, day]) : undefined;
+        if (his === undefined && dayFar(list, day.date)) return it.old ? { wait: true } : { none: true };
         var got = logArrived(it.was, it.tried, his, known), was = got ? it.tried : it.was, base = it.old && his && !got ? logUnion(his, was || day) : his;
         var r = it.old && !was ? { send: his ? base : day, was: null } : applyDay(was, day, base, { tried: it.tried, known: known });
         if (base !== his && !r.send) r.send = base;
-        return r.send === his ? { send: null, was: r.was } : r;
+        return { send: r.send === his ? null : r.send, was: r.was, at: at };
     }
 
     // Series para precargar al registrar: las de la última vez que hizo ese
@@ -1774,7 +1793,10 @@
         boxChange: boxChange,
         boxGone: boxGone,
         boxTry: boxTry,
+        boxBack: boxBack,
         boxSent: boxSent,
+        dayFar: dayFar,
+        dayWhole: dayWhole,
         boxNext: boxNext,
         listKeys: listKeys,
         graft: graft,

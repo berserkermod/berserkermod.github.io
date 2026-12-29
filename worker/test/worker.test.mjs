@@ -1940,6 +1940,58 @@ const oracleBody = (token) => ({ token, lang: 'es', goal: 'muscle', findings: [{
     await c.bye();
 }
 
+// ── El mismo día desde dos lados: cada envío dice qué versión vio (base_at) ──
+{
+    console.log('\nUn día que cambió mientras se mandaba, y mirar un día suelto');
+    const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10), C = 'coachBASE';
+    const E = (kg, name = 'Press') => ({ name, sets: [{ kg, reps: 8 }] }), is = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const r = (await call('POST', '/api/routines', { coach_id: C, name: 'Plan', plan: [{ name: 'A', exercises: [] }], alumno_name: 'Mar' })).body, path = '/api/shares/' + r.share_token;
+    const send = (n, exercises, more) => call('POST', path + '/sessions', Object.assign({ date: day(n), day_name: 'A', exercises }, more)), see = async (n) => (await call('GET', path + '/sessions/' + day(n))).body;
+    const share = async () => (await call('GET', path)).body, rec = () => JSON.parse(env.BMOD_KV._m.get('routine:' + C + ':' + r.id));
+    const page = await share();
+    ok('el link dice la hora del servidor', Math.abs(Date.parse(page.now) - Date.now()) < 5000, page.now);
+    const a = await send(0, [E(60)], { base_at: null });
+    ok('no había nada, y sigue sin haber: se guarda', a.status === 201 && a.body.session.exercises[0].sets[0].kg === 60, a);
+    const b = await send(0, [E(65)], { base_at: a.body.session.at });
+    ok('nadie lo cambió: se guarda, con otra hora', b.status === 201 && b.body.session.at > a.body.session.at, [a.body, b.body]);
+    const old = await send(0, [E(70)], { base_at: a.body.session.at });
+    ok('cambió en el medio: no se guarda, y dice cómo está ahora', old.status === 409 && old.body.changed === true && is(old.body.session, b.body.session) && old.body.total === null && is((await see(0)).session, b.body.session), old);
+    const none = await send(0, [E(70)], { base_at: null });
+    ok('lo mismo si no había nada y apareció', none.status === 409 && is(none.body.session, b.body.session), none);
+    const lost = await send(1, [E(70)], { base_at: a.body.session.at });
+    ok('y si había algo y ya no está', lost.status === 409 && lost.body.session === null && lost.body.total === null && (await share()).sessions.length === 1, lost);
+    ok('rechazar un envío no cuenta ni cambia nada', rec().session_count === 1 && rec().vol_log[day(0)][0] === 520, [rec().session_count, rec().vol_log]);
+    const plain = await send(0, [E(70)]);
+    ok('una app anterior no dice qué vio: se guarda, como siempre', plain.status === 201 && (await see(0)).session.exercises[0].sets[0].kg === 70 && rec().session_count === 1, plain);
+    const real = Date.now, RealDate = globalThis.Date, stop = real();
+    globalThis.Date = class extends RealDate { constructor(...x) { super(...(x.length ? x : [stop])); } static now() { return stop; } };
+    let first, second; try { first = await send(2, [E(50)]); second = await send(2, [E(55)]); } finally { globalThis.Date = RealDate; }
+    ok('dos envíos en el mismo instante: cada versión tiene su hora', first.body.session.at < second.body.session.at && (await send(2, [E(60)], { base_at: first.body.session.at })).status === 409, [first.body, second.body]);
+
+    // Un día suelto: con el detalle, sin el detalle, solo marcado, y uno que no está
+    for (let n = 3; n < 46; n++) await send(n, n === 44 ? [] : [E(100 + n), E(50, 'Remo')]);
+    const s35 = await see(35), s43 = await see(43), s44 = await see(44), s99 = await see(99);
+    ok('uno que no entra en los últimos 30, con lo que hizo', !(await share()).sessions.some((x) => x.date === day(35)) && s35.session.exercises[0].sets[0].kg === 135 && s35.total === null, s35);
+    ok('uno que ya no guarda el detalle: el volumen y las series', s43.session.date === day(43) && !s43.session.exercises && is(s43.total, [1544, 2]), s43);
+    ok('uno solo marcado no tiene total, y uno que no hizo no está', s44.session.date === day(44) && s44.total === null && is(s99, { session: null, total: null }), [s44, s99]);
+    const fix = await send(43, [E(100), E(50, 'Remo')], { base_at: s43.session.at });
+    ok('corregirlo cambia lo que queda de él', fix.status === 201 && is((await see(43)).total, [1200, 2]), fix);
+
+    // Más viejo que los 120 que se guardan: lo corregido llega a la primera marca y al volumen, y no suma un entreno cada vez
+    const key = 'sessions:' + r.id, items = Array.from({ length: 120 }, (_, i) => ({ date: day(i), day_name: 'A', at: new Date().toISOString() }));
+    if (coachData()) await env.NOTIFIER._dos.get('coach:' + C).storage.put({ [key]: JSON.stringify({ items }) }); env.BMOD_KV._m.set(key, JSON.stringify({ items }));
+    const count = rec().session_count;
+    for (const kg of [600, 60]) await send(130, [E(kg, 'Sentadilla')], { base_at: null });
+    ok('uno más viejo que los que se guardan no suma un entreno cada vez que se corrige', rec().session_count === count && is(await see(130), { session: null, total: [480, 1] }) && rec().ex_first.Sentadilla.kg === 60, [count, rec().session_count, await see(130), rec().ex_first.Sentadilla]);
+
+    ok('un link que no existe: 404', (await call('GET', '/api/shares/badtoken00/sessions/' + day(0))).status === 404);
+    ok('solo con una fecha entera', (await call('GET', path + '/sessions/hoy')).status === 404 && (await call('GET', path + '/sessions/2026-1-1')).status === 404);
+    await call('PUT', '/api/routines/' + r.id, { coach_id: C, profile: { guest: true, access_until: day(2) } });
+    const shut = await call('GET', path + '/sessions/' + day(1));
+    ok('con el acceso terminado, no se ve', shut.status === 403 && shut.body.closed === true && shut.body.session === undefined, shut);
+    await call('DELETE', '/api/routines/' + r.id + '?coach_id=' + C);
+}
+
 // ── El alumno deja a su coach y borra sus datos ──
 {
     console.log('\nEl alumno deja a su coach');

@@ -15,8 +15,8 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const BASE_COMMIT = '852caff';   // Worker publicado antes de esta obra (tanda 1 de la auditoría)
-// Campos que se sumaron a propósito después de ese Worker (fases 2 y 3 del Coach, nov 2026): el viejo no los tiene
-const NEW_FIELDS = ['announce', 'plan_days', 'push_on', 'billing', 'targets', 'photos_link', 'brand'];
+// Campos que se sumaron a propósito después de ese Worker (fases 2 y 3 del Coach, nov 2026, y la hora del servidor, dic 2026): el viejo no los tiene
+const NEW_FIELDS = ['announce', 'plan_days', 'push_on', 'billing', 'targets', 'photos_link', 'brand', 'now'];
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 let pass = 0, fail = 0, skipped = 0;
@@ -114,6 +114,12 @@ console.log('\n=== Datos del Coach en Durable Objects ===\n');
     const outs = await Promise.all(studs.map((s) => call('POST', '/api/shares/' + s.share_token + '/sessions', { date: today() })));
     const lst = (await call('GET', '/api/routines?coach_id=' + C)).body;
     ok('diez alumnos a la vez: los diez quedan registrados', outs.every((o) => o.status === 201) && studs.every((s) => (lst.find((x) => x.id === s.id) || {}).session_count === 1), outs.map((o) => o.status));
+
+    // El mismo día desde el link y desde la app, los dos a la vez y habiendo visto lo mismo: entra uno solo, y el otro se entera
+    const twoTk = studs[0].share_token, seen = (await call('GET', '/api/shares/' + twoTk)).body.sessions[0].at, both = async (base_at) => Promise.all([40, 60].map((kg) => call('POST', '/api/shares/' + twoTk + '/sessions', { date: today(), exercises: [{ name: 'Press', sets: [{ kg, reps: 8 }] }], base_at })));
+    const pair = await both(seen), won = pair.find((o) => o.status === 201), late = pair.find((o) => o.status === 409), stays = (await call('GET', '/api/shares/' + twoTk + '/sessions/' + today())).body.session;
+    ok('el mismo día desde dos lados a la vez: se guarda uno, y al otro le contesta cómo quedó', !!won && !!late && JSON.stringify(late.body.session) === JSON.stringify(won.body.session) && JSON.stringify(stays) === JSON.stringify(won.body.session), pair);
+    ok('sin decir qué vieron (una app anterior), entran los dos y queda el último', (await both()).every((o) => o.status === 201));
 
     // Cupo Premium: dos asignaciones a la vez con un solo acceso libre
     const cc = (await call('POST', '/api/admin/codes', { count: 1, product: 'coach', months: 1 }, { 'x-admin-secret': 'test-admin' })).body.codes[0];

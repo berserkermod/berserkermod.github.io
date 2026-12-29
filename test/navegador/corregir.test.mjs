@@ -1,6 +1,6 @@
 // Lo que el alumno entrena en la app y desde el link el mismo día, lo que corrige y lo que borra: qué ve su coach. La regla, con todos
 // los casos, está en test/coach-dias.test.mjs; acá, en la app de verdad.
-import { browser, call, crash, KEPT, makeCoach, makeStudent, openLink, PATIENCE, sleep, SNAP, suite, visible } from './banco.mjs';
+import { browser, call, crash, KEPT, makeCoach, makeStudent, oldWorker, openLink, PATIENCE, sleep, SNAP, suite, visible } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -40,14 +40,18 @@ const history = (l) => l.t.eval(`localStorage.getItem('bm-sessions')+localStorag
 const calm = async (l, ok) => ok('sin errores en la página', l.t.errors.length === 0, l.t.errors);
 // Contesta en lugar del servidor. Llegó y se cortó la respuesta: el servidor lo guarda, y desde ahí no hay señal
 const isPost = (r) => r.method === 'POST' && r.url.endsWith('/sessions');
+// Lo que se mandó, sin la versión que se había mirado (base_at)
+const bare = (b) => { const { base_at, ...d } = JSON.parse(b); return JSON.stringify(d); }, seenAt = (b) => JSON.parse(b).base_at;
+// Las primeras n veces, algo pasa del otro lado justo antes de que llegue lo que se manda
+const meanwhile = (n, fn) => async (r) => { if (isPost(r) && n > 0) { n--; await fn(n); } return null; };
 const lostAnswer = (l) => { let lost = false; return async (r, u) => { if (isPost(r)) { await call(l.env, 'POST', u.pathname, JSON.parse(r.postData)); lost = true; } return lost ? 'cut' : null; }; };
 
 await Promise.all([
     group('Un entreno común le llega igual que siempre', async (ok) => {
         const l = await start(); await finish(l, 0, DAY_A); await settle(l); const T = await l.t.eval('todayStr()');
-        ok('va el día, tal cual', l.bodies.length === 1 && l.bodies[0] === JSON.stringify({ date: T, day_name: 'Día A', exercises: [ex('Press', 60, 60, 60), ex('Remo', 50, 50)] }), l.bodies);
-        await finish(l, 1, [15, 15]); await settle(l);
-        ok('el segundo entreno del día: un envío, con los dos', l.bodies.length === 2 && l.bodies[1] === JSON.stringify({ date: T, day_name: 'Día A + Día B', exercises: [ex('Press', 60, 60, 60), ex('Remo', 50, 50), ex('Curl', 15, 15)] }), l.bodies);
+        ok('va el día, tal cual, y que no había nada', l.bodies.length === 1 && bare(l.bodies[0]) === JSON.stringify({ date: T, day_name: 'Día A', exercises: [ex('Press', 60, 60, 60), ex('Remo', 50, 50)] }) && seenAt(l.bodies[0]) === null, l.bodies);
+        const { at } = await l.day(); await finish(l, 1, [15, 15]); await settle(l);
+        ok('el segundo entreno del día: un envío, con los dos, y la versión que vio', l.bodies.length === 2 && seenAt(l.bodies[1]) === at && bare(l.bodies[1]) === JSON.stringify({ date: T, day_name: 'Día A + Día B', exercises: [ex('Press', 60, 60, 60), ex('Remo', 50, 50), ex('Curl', 15, 15)] }), l.bodies);
         await settle(l); ok('y no queda nada pendiente ni recordado', l.sent() === 2 && await l.queue() === 0 && await l.t.eval(`localStorage.getItem('bm-coach-was')`) === null);
         await calm(l, ok);
     }),
@@ -107,10 +111,40 @@ await Promise.all([
         ok('el coach ve los dos', d === '[Día A + Día B] Press 60/60/60 · Remo 50/50 · Curl 15/15', d); await calm(l, ok);
     }),
 
-    group('Un día que ya no entra en los últimos 30', async (ok) => {
-        const l = await start(); for (let n = 0; n < 30; n++) await l.post({ day_name: 'Día B' }, n); const before = JSON.stringify(await l.all());
-        l.p.log.length = 0; await l.t.eval(`queueCoachSession('${l.token}',{date:perfAddDays(todayStr(),-40),day_name:'Día A',exercises:[{name:'Press',sets:[{kg:60,reps:8}]}]})`); await settle(l);
-        ok('no se manda, y sale de la cola', l.sent() === 0 && await l.queue() === 0 && JSON.stringify(await l.all()) === before, [l.p.log, await l.queue()]); await calm(l, ok);
+    group('Un día que ya no está entre los últimos 30 entrenos', async (ok) => {
+        const l = await start(), one = async (n) => (await call(l.env, 'GET', l.path + '/sessions/' + await l.t.eval(ON(n)))).body, sum = async (n) => String((await one(n)).total), volume = (...kgs) => [kgs.reduce((a, b) => a + b * 8, 0), kgs.length].join(); await listen(l);
+        for (const ago of [31, 44, 45, 46]) await finish(l, 0, ago === 46 ? [725, 60, 60, 50, 50] : DAY_A, { ago }); await settle(l); await l.post({ day_name: 'Día A', exercises: [ex('Press', 60, 60, 60, [40, 15]), ex('Remo', 50, 50)] }, 45);
+        for (let n = 43; n >= 0; n--) if (n !== 31) await l.post({ day_name: 'Día B', exercises: [ex('Curl', 15)] }, n); let n = l.sent();
+        ok('de los más viejos queda solo el total', await sum(44) === volume(60, 60, 60, 50, 50) && !(await one(44)).session.exercises && (await one(31)).session.exercises.length === 2, await one(44));
+        await fix(l, [[0, 65]], { ago: 31 }); await settle(l); ok('corrige el 32: le llega', show((await one(31)).session) === '[Día A] Press 65/60/60 · Remo 50/50' && l.sent() === n + 1 && await l.queue() === 0, await one(31));
+        await l.t.until(`__said.includes(${JSON.stringify(FIXED)})`); ok('y la app avisa, como siempre', await said(l, FIXED) === 1);
+        await fix(l, [[0, 65]], { ago: 44 }); await settle(l); ok('corrige el 45: le llega el volumen nuevo', await sum(44) === volume(65, 60, 60, 50, 50) && await l.queue() === 0, await one(44));
+        const before = await sum(45); n = l.sent(); await fix(l, [[0, 65]], { ago: 45 }); await settle(l); ok('con algo del link que ya no se puede ver: no se manda, y sale de la cola', await sum(45) === before && l.sent() === n && await l.queue() === 0, [await one(45), l.sent() - n]);
+        // Un peso con la coma perdida, en "Revisá estos pesos"
+        const D = await l.t.eval(ON(46)), was = await l.t.eval(`JSON.stringify(state.sessions.filter(s=>s.date==='${D}').map(s=>({coachRef:s.coachRef,exercises:s.exercises})))`);
+        await l.t.eval(`{const c=commaState();c.days={'${D}':{unit:'kg',list:${was}}};state.sessions.find(s=>s.date==='${D}').exercises[0].sets[0].kg=72.5;save(['bm-coma',c],'bm-sessions')};await sendFixedDays()`); const c = await l.t.eval('commaState()');
+        ok('el peso con la coma perdida, también: no hay que contarle nada', await sum(46) === volume(72.5, 60, 60, 50, 50) && !c.days && !c.tell, [await one(46), c]);
+        l.say.api = oldWorker(l); n = l.sent(); const all = JSON.stringify(await l.all()); await fix(l, [[0, 70]], { ago: 44 }); await settle(l); ok('con el servidor anterior: no se manda, y sale de la cola', l.sent() === n && await l.queue() === 0 && JSON.stringify(await l.all()) === all, [l.sent() - n, await l.queue()]); await calm(l, ok);
+    }),
+
+    group('El link y la app guardan a la vez', async (ok) => {
+        const l = await start(), more = (k) => l.post({ day_name: 'Día A', exercises: [ex('Press', 60, 60, 60, ...Array.from({ length: k }, (_, i) => [40 + i, 15])), ex('Remo', 50, 50)], rpe: 8, note: 'cansado' }), ALL = '[Día A] Press 65/60/60/40x15 · Remo 50/50' + EXTRA;
+        await finish(l, 0, DAY_A); await settle(l); l.say.api = meanwhile(1, () => more(1)); await fix(l, [[0, 65]]); await settle(l); let d = show(await l.day()), n = l.sent();
+        ok('guarda el link justo antes de que llegue la corrección: quedan las dos cosas', d === ALL && n === 3 && await l.queue() === 0, [d, n]); await settle(l); ok('y no se manda de nuevo', l.sent() === n);
+        // Tres veces seguidas: queda en la cola, como si no hubiera salido
+        const raw = () => l.t.eval(`localStorage.getItem('bm-coach-outbox')`); l.say.api = meanwhile(3, (i) => l.post({ day_name: 'Día A', exercises: [ex('Press', 65, 60, 60, [40, 15], ...Array.from({ length: 3 - i }, (_, j) => [30 + j, 15])), ex('Remo', 50, 50)], rpe: 8, note: 'cansado' })); await fix(l, [[2, 70]]); await l.t.eval('await _coachTurn'); d = show(await l.day());
+        ok('cambia tres veces seguidas: queda en la cola, sin tocar lo del coach', d === '[Día A] Press 65/60/60/40x15/30x15/31x15/32x15 · Remo 50/50' + EXTRA && await l.queue() === 1 && !(await raw()).includes('"tried"'), [d, await raw()]);
+        await settle(l); d = show(await l.day()); ok('y sale a la próxima, sin perder nada', d === '[Día A] Press 65/70/60/40x15/30x15/31x15/32x15 · Remo 50/50' + EXTRA && await l.queue() === 0, d);
+        // Al revés: el link tiene la hoja abierta y la app manda justo antes
+        const m = await start(); await finish(m, 0, DAY_A); await settle(m); const say = {}, k = await openLink(b, m.env, m.token, { onApi: (r, u) => say.api && say.api(r, u) }); await k.open(0); await k.addSet(0); await k.write(0, [[60, 8], [60, 8], [60, 8], [40, 15]]);
+        say.api = meanwhile(1, async () => { await fix(m, [[0, 65]]); await settle(m); }); await k.save(); d = show(await m.day()); ok('la app corrige justo antes de que llegue lo del link: también', d === '[Día A] Press 65/60/60/40x15 · Remo 50/50', d);
+        ok('y el link muestra cómo quedó', await k.t.eval(`state.alumnoSessions[0].exercises[0].sets.map(s=>s.kg).join()`) === '65,60,60,40');
+        await k.open(0); await k.addSet(0); await k.write(0, [[65, 8], [60, 8], [60, 8], [40, 15], [35, 15]]); let kg = 66; say.api = meanwhile(3, async () => { await fix(m, [[0, ++kg]]); await settle(m); }); await k.t.tap('Guardar'); await k.t.until(`![...document.querySelectorAll('.fv-modal button')].some(x=>x.disabled&&x.className.includes('btn-full'))`);
+        ok('tres veces seguidas: avisa, y la hoja queda abierta con lo escrito', await k.t.eval(`document.getElementById('flash').textContent`) === '⚠️ ' + await k.t.eval(`t('api_log_fail')`) && (await k.cards()).startsWith('Press: 65x8 60x8 60x8 40x15 35x15'), await k.cards());
+        await k.save(); d = show(await m.day()); ok('y al guardar de nuevo entra todo', d === '[Día A] Press 69/60/60/40x15/35x15 · Remo 50/50', d);
+        // El servidor anterior no mira la versión: todo sigue como hasta ahora
+        l.say.api = oldWorker(l); await fix(l, [[4, 75]]); await settle(l); d = show(await l.day()); ok('con el servidor anterior, la corrección le llega igual', d === '[Día A] Press 65/70/75/40x15/30x15/31x15/32x15 · Remo 50/50' + EXTRA && await l.queue() === 0, d);
+        await calm(l, ok); await calm(m, ok); await calm(k, ok);
     }),
 
     group('Cuánto espera en la cola', async (ok) => {
@@ -266,7 +300,7 @@ await Promise.all([
         ok('si no se puede mirar, no se manda', bodies.length === 0, bodies);
         // Le llegó, pero no volvió la respuesta: agrega una serie y guarda de nuevo
         say.api = lostAnswer(l); await tries(); say.api = null; ok('se corta la respuesta: la hoja sigue abierta', await sheet() === W && await day() === '[Día A] Press 61/60/60 · Remo 50/50', await day());
-        ok('el primer registro sale igual que antes', bodies[0] === JSON.stringify({ date: T, day_name: 'Día A', exercises: [ex('Press', 61, 60, 60), ex('Remo', 50, 50)] }).replace(/"kg":(\d+),"reps":(\d+)/g, '"kg":"$1","reps":"$2"'), bodies[0]);
+        ok('el primer registro sale igual que antes', bare(bodies[0]) === JSON.stringify({ date: T, day_name: 'Día A', exercises: [ex('Press', 61, 60, 60), ex('Remo', 50, 50)] }).replace(/"kg":(\d+),"reps":(\d+)/g, '"kg":"$1","reps":"$2"'), bodies[0]);
         await k.addSet(0); await k.write(0, [[61, 8], [60, 8], [60, 8], [40, 15]]); await k.save(); let d = await day(); ok('y al guardar de nuevo no se repite nada', d === '[Día A] Press 61/60/60/40x15 · Remo 50/50', d);
         const n = bodies.length; await k.open(0); await k.save(); ok('guardar sin cambios: se cierra y no manda nada', bodies.length === n && await day() === d, bodies.length - n);
         // La hoja quedó abierta desde ayer

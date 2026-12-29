@@ -9,6 +9,7 @@
 //                     GET                 /api/shares/{token}
 //                     POST                /api/shares/{token}/edits
 //                     POST                /api/shares/{token}/sessions  (adherencia + kg/reps del alumno)
+//                     GET                 /api/shares/{token}/sessions/{fecha} (cómo está un día)
 //                     POST                /api/shares/{token}/checkins  (control semanal del alumno)
 //                     POST                /api/shares/{token}/premium-claim (ata un código de coach al alumno)
 //                     POST                /api/shares/{token}/intake    (cuestionario inicial del alumno)
@@ -1675,7 +1676,7 @@ async function getShare(env, token) {
     return json({ routine: publicRoutine, edits, sessions, checkins, evals, videos, review, terms_v: (r.terms && r.terms.v) || '', chk_remind: chkRemindOf(r), intake: r.intake || null,
         intake_questions: Array.isArray(cfg.intake_questions) ? cfg.intake_questions : [],
         guest: !!pf.guest, access_until: pf.access_until || '', premium_seat: !!r.premium_seat, announce: announceRecent(cfg.announce),
-        targets: r.targets ? { kcal: r.targets.kcal || null, protein: r.targets.protein || null, note: r.targets.note || '' } : null, photos_link: r.photos_link || '', brand: brandOf(cfg) });
+        targets: r.targets ? { kcal: r.targets.kcal || null, protein: r.targets.protein || null, note: r.targets.note || '' } : null, photos_link: r.photos_link || '', brand: brandOf(cfg), now: nowISO() });
 }
 
 // Fecha real (no solo con forma de fecha) y dentro de una ventana razonable:
@@ -1710,9 +1711,26 @@ function cleanSessionExercises(list) {
     }).filter(Boolean);
 }
 
+// Cómo está un día: session (null si no hay) y, si ya no se guarda qué hizo, lo que queda: total, [volumen en kg, series].
+function dayState(r, items, date) {
+    const session = items.find((s) => s.date === date) || null;
+    return { session, total: (!(session && session.exercises) && r && r.vol_log && r.vol_log[date]) || null };
+}
+
+// GET /api/shares/{token}/sessions/{fecha} — un día suelto. El link muestra los últimos 30 entrenos: con esto la app mira uno
+// más viejo antes de corregirlo.
+async function getShareSession(env, token, date) {
+    const idx = await kvGet(env, `token:${token}`), r = idx && await kvGetRoutine(env, routineKey(idx.coachId, idx.routineId));
+    if (!r) return err('Routine not found', 404);
+    if (closedAt(idx.until)) return closedErr();
+    return json(dayState(r, ((await kvGet(env, sessionsKey(r.id))) || { items: [] }).items, date));
+}
+
 // POST /api/shares/{token}/sessions — el alumno registra que entrenó (adherencia)
 // y, opcionalmente, lo que hizo: exercises [{name, sets:[{kg,reps}]} | {name, kind:'cardio', min, km}],
 // rpe (esfuerzo 1-10) y una nota. Una por fecha (idempotente): si registra dos veces el mismo día, se pisa.
+// base_at: qué versión del día vio quien manda (su at, o null si no había nada). Si en el medio cambió no se guarda nada, y
+// contesta cómo está ahora. Sin base_at (una app anterior), se guarda igual.
 async function postShareSession(req, env, token) {
     const idx = await kvGet(env, `token:${token}`);
     if (!idx) return err('Routine not found', 404);
@@ -1730,16 +1748,18 @@ async function postShareSession(req, env, token) {
     if (JSON.stringify(sess).length > MAX_SESSION_JSON) return err('Sesión demasiado grande', 413);
 
     const agg = (await kvGet(env, sessionsKey(idx.routineId))) || { items: [] };
-    const isNew = !agg.items.some((s) => s.date === date), whole = Object.assign({}, sess);
+    const r = await kvGetRoutine(env, routineKey(idx.coachId, idx.routineId)), had = agg.items.find((s) => s.date === date);
+    if (body && dayMoved(body.base_at, had)) return dayChanged(r, agg.items, date);
+    if (had && had.at >= sess.at) sess.at = new Date(Date.parse(had.at) + 1).toISOString();   // cada versión, con su propia hora
+    const whole = Object.assign({}, sess);
     agg.items = [sess].concat(agg.items.filter((s) => s.date !== date))
         .sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, SESSIONS_MAX);
     // Tope de tamaño de la key: el detalle se guarda solo en las más nuevas.
     agg.items.forEach((s, i) => { if (i >= SESSIONS_DETAIL_MAX) { delete s.exercises; delete s.note; } });
     await kvPut(env, sessionsKey(idx.routineId), agg);
 
-    const r = await kvGetRoutine(env, routineKey(idx.coachId, idx.routineId));
     if (r) {
-        const before = derivedSig(r);
+        const before = derivedSig(r), isNew = !had && agg.items.includes(sess);   // uno más viejo que los 120 no queda: no se cuenta
         if (isNew) r.session_count = (r.session_count || 0) + 1;
         deriveFromSessions(r, agg.items, whole);
         // Se escribe solo si cambió algo (el plan Free tiene 1.000 escrituras por día).
@@ -1747,6 +1767,10 @@ async function postShareSession(req, env, token) {
     }
     return json({ ok: true, session: sess }, 201);
 }
+
+// base: la versión que vio quien manda. Sin eso (una app anterior), no se compara
+function dayMoved(base, had) { return base !== undefined && (base || '') !== ((had && had.at) || ''); }
+function dayChanged(r, items, date) { return json(Object.assign({ error: 'Ese día cambió mientras tanto', changed: true }, dayState(r, items, date)), 409); }
 
 // Semana ISO (lunes a domingo) de una fecha YYYY-MM-DD → 'YYYY-Www'.
 function isoWeek(dateStr) {
@@ -5050,6 +5074,7 @@ async function coachRoutes(req, env, url, p, m) {
     if ((mt = p.match(/^\/api\/routines\/([a-f0-9-]+)$/)) && m === 'DELETE') return await deleteRoutine(req, env, url, mt[1]);
     if ((mt = p.match(/^\/api\/shares\/([a-z0-9]+)\/edits$/)) && m === 'POST') return await postEdit(req, env, mt[1]);
     if ((mt = p.match(/^\/api\/shares\/([a-z0-9]+)\/sessions$/)) && m === 'POST') return await postShareSession(req, env, mt[1]);
+    if ((mt = p.match(/^\/api\/shares\/([a-z0-9]+)\/sessions\/(\d{4}-\d{2}-\d{2})$/)) && m === 'GET') return await getShareSession(env, mt[1], mt[2]);
     if ((mt = p.match(/^\/api\/shares\/([a-z0-9]+)\/checkins$/)) && m === 'POST') return await postCheckin(req, env, mt[1]);
     if ((mt = p.match(/^\/api\/shares\/([a-z0-9]+)\/videos$/)) && m === 'POST') return await postVideo(req, env, mt[1]);
     if ((mt = p.match(/^\/api\/shares\/([a-z0-9]+)\/terms$/)) && m === 'POST') return await postShareTerms(req, env, mt[1]);
