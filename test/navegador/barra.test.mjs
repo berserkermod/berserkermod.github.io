@@ -353,6 +353,29 @@ await Promise.all([
         ok('sin errores en la página', t.errors.length + n.errors.length === 0, [t.errors, n.errors]);
     }),
 
+    group('Esos avisos salen una sola vez, aunque se bloquee el teléfono, y el del descanso se va sin mover los botones', async (ok) => {
+        const { t } = await phone(), TIP = `!!document.querySelector('.rest-timer-tip')`, ME = `!!document.querySelector('.me-tip')`, again = (k) => t.eval(`localStorage.removeItem('bm-tip-${k}')`); await visible(t);
+        const lock = (on) => t.eval(`Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'${on ? 'hidden' : 'visible'}'});Object.defineProperty(document,'hidden',{configurable:true,get:()=>${on}});document.dispatchEvent(new Event('visibilitychange'))`);
+        await again('me'); await t.go(); const me = await t.until(ME); await lock(true); await t.go(); await sleep(1700); ok('"Tu perfil ahora está acá": abre la app y bloquea enseguida; la próxima vez ya no está', me && !await t.eval(ME));
+        await again('rest'); await t.eval(`switchTab('routines');startRestTimer(60)`); const first = await t.eval(TIP); await lock(true); await lock(false); const next = []; for (let i = 0; i < 3; i++) { await t.eval('startRestTimer(60)'); next.push(await t.eval(TIP)); }
+        ok('el del descanso: bloquea apenas empieza el primero, y en los demás ya no está', first && !next.includes(true), [first, next]);
+        await again('rest'); await t.eval(`startRestTimer(60)`); const t0 = Date.now(), gone = await t.until('!' + TIP, 30000), secs = (Date.now() - t0) / 1000; ok('con la pantalla prendida se va solo a los 6 segundos, y el descanso sigue', gone && secs > 5.5 && await t.eval('!!state.restInterval'), secs);
+        // Cerca del final y con la barra escondida: al achicarse la tarjeta volvía la barra, y los botones subían. Acá se va cuando lo dice la prueba
+        await t.eval(`{const st=setTimeout;setTimeout=(f,ms,...a)=>ms===6000?(window.__leave=f,0):st(f,ms,...a)}`);
+        const spots = () => t.eval(`[...document.querySelectorAll('.rest-timer button')].map(x=>{const r=x.getBoundingClientRect();return Math.round(r.left)+','+Math.round(r.top)}).join(' ')`);
+        const low = async () => { await again('rest'); await t.eval('startRestTimer(300)'); await bottom(t); await t.eval('document.body.scrollTop-=220'); await quiet(t); await finger(t, 160, { x: 30, y: 330, still: true }); await quiet(t); await t.eval('document.body.scrollTop+=navLeft()-40'); await settle(t); return t.eval(`document.body.classList.contains('nav-away')&&${TIP}&&Math.round(navLeft())===40`); };
+        const there = await low(), was = await spots(); await t.eval('__leave()'); await settle(t); await sleep(200); await settle(t); const now = await spots();
+        ok('se va cerca del final de la pantalla: −15, +15 y Saltar quedan donde estaban', there && !await t.eval(TIP) && was === now, [there, was, now]);
+        for (const [i, name, moved] of [[0, '−15', -15], [1, '+15', 15], [2, 'Saltar', null]]) {
+            const ready = await low(), end = await t.eval('state.restEnd'), [x, y] = await center(t, '.rest-timer button', i); await touch(t, 'touchStart', x, y); await sleep(60); await t.eval('__leave()'); await sleep(150); await touch(t, 'touchEnd'); await sleep(300);
+            const e = await t.eval('state.restEnd'); ok(`con el dedo en ${name} justo cuando se va, el toque vale`, ready && !await t.eval(TIP) && (moved === null ? e === null : e - end === moved * 1000), [ready, e && e - end]);
+        }
+        const ready = await low(), end = await t.eval('state.restEnd'), [x, y] = await center(t, '.rest-timer button', 1); for (let i = 0; i < 6; i++) { if (i === 2) await t.eval('__leave()'); await touch(t, 'touchStart', x, y); await sleep(40); await touch(t, 'touchEnd'); await sleep(200); }
+        ok('seis toques seguidos en +15 mientras se va: suma los seis, y sigue en Rutinas', ready && await t.eval('state.restEnd') - end === 90000 && await t.eval('state.tab') === 'routines', [ready, await t.eval('state.restEnd') - end, await t.eval('state.tab')]);
+        await t.eval('startRestTimer(60)'); const mid = await settle(t); ok('en el descanso siguiente el lugar reservado es el de la tarjeta, sin el cartel', near(await t.eval(`parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rest-h'))`), mid.rest.b - mid.rest.t + 10, 1), mid.rest);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
     group('El link del alumno sigue sin barra', async (ok) => {
         const env = makeEnv(), coach = await makeCoach(b, env, 'Ana', ['Prueba'], [{ name: 'Día 1', exercises: [{ name: 'Prensa', kind: 'strength', sets: 3, reps: '8' }] }]);
         const p = await b.phone({ env, width: 360, height: 740 }), t = await p.tab(); await t.go(APP + '?r=' + coach.shares[0].token); await t.until(`document.body.classList.contains('no-nav')`, 10000);

@@ -66,6 +66,8 @@ await Promise.all([
 
     group('Sin nada para actualizar, ese aviso no sale', async (ok) => {
         const t = await withWorker(`'1-1'`); await answer(t); await take(t, MINE); ok('la app se abrió con señal y la página ya llegó nueva: no avisa', await bars(t) === 0);
+        // Como de la 2-99 a la 2-100: por orden alfabético, la nueva queda antes que la vieja
+        const x = await withWorker(`'9-9'`); await answer(x); await take(x, MINE); ok('y tampoco si el número de la anterior parece más alto', await bars(x) === 0); clean(ok, x);
         const z = await withWorker(); await take(z, MINE); ok('la primera vez que se instala, tampoco', await bars(z) === 0); await answer(z); await take(z, `'9-99'`); ok('y con la versión siguiente, sí', await bars(z) === 1); clean(ok, t); clean(ok, z);
     })
 ]);

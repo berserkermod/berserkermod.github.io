@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-99', pt: 'app/i18n-pt.js?v=2-99', health: 'app/health.js?v=2-99', qr: 'app/qr.js?v=2-99' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-100', pt: 'app/i18n-pt.js?v=2-100', health: 'app/health.js?v=2-100', qr: 'app/qr.js?v=2-100' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-99" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-99" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-100" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-100" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2671,8 +2671,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-99"></script>
-    <script src="core/i18n-data.js?v=2-99"></script>
+    <script src="core/calc.js?v=2-100"></script>
+    <script src="core/i18n-data.js?v=2-100"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -8364,18 +8364,17 @@
         }
 
         // Avisos de una sola vez para quien ya usaba la app: dónde quedó lo que se mudó. A quien empieza se le dan por vistos
-        // (finishOnboarding). Cuentan como vistos a los 2 s de estar en pantalla.
+        // (finishOnboarding). Cuentan como vistos apenas salen: esperando unos segundos, a quien bloquea el teléfono enseguida le
+        // salían siempre. Y se van solos.
         function tipSeen(key) { try { localStorage.setItem(key, '1'); } catch { } }
-        function tipOnce(key, cls, text, box) {
-            const el = h('p', { className: cls }, text); box.prepend(el);
-            setTimeout(() => { if (el.isConnected && !document.hidden) tipSeen(key); }, 2000);
-            return el;
+        function tipOnce(key, cls, text, box, ms) {
+            const el = h('p', { className: cls }, text); box.prepend(el); tipSeen(key);
+            setTimeout(() => { if (el.isConnected) { box._room = box.offsetHeight; el.remove(); } }, ms);   // _room: ver stackUp
         }
         function meTip() {
             if (read('bm-tip-me')) return;
             if (document.hidden || backTopLayer()) { setTimeout(meTip, 1000); return; }   // con una ventana encima no se vería
-            const tip = tipOnce('bm-tip-me', 'me-tip', t('tip_me'), document.querySelector('.app-header'));
-            setTimeout(() => tip.remove(), 7000);
+            tipOnce('bm-tip-me', 'me-tip', t('tip_me'), document.querySelector('.app-header'), 7000);
         }
 
         // settings: Configuración, que está dentro de Perfil
@@ -8390,7 +8389,7 @@
             document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
             const vw = $('view-' + tab); if (vw) vw.classList.add('active');
             renderNav(); showNav();
-            if (tab === 'profile') { const tip = document.querySelector('.me-tip'); if (tip) { tip.remove(); tipSeen('bm-tip-me'); } }
+            if (tab === 'profile') { const tip = document.querySelector('.me-tip'); if (tip) tip.remove(); }
             if (tab === 'home') renderHome();
             if (tab === 'routines') {
                 renderRoutines();
@@ -11353,8 +11352,8 @@
             state.restAlerted = false;
             saveRestRun();
             if (restSoundOn()) restAudio();
-            if (!read('bm-tip-rest')) tipOnce('bm-tip-rest', 'rest-timer-tip', t('tip_rest'), $('rest-timer'));
-            $('rest-timer').classList.add('show');
+            if (!read('bm-tip-rest')) tipOnce('bm-tip-rest', 'rest-timer-tip', t('tip_rest'), $('rest-timer'), 6000);
+            $('rest-timer').classList.add('show'); stackUp();
             renderRestTimer(); // sin flash del valor anterior
             state.restInterval = setInterval(renderRestTimer, 250);
             setWorkoutAwake(true);
@@ -11391,11 +11390,13 @@
             setWorkoutAwake(true);
             armRestAudioUnlock();
         }
-        // Lo que ocupan el descanso y "Actualizar", con 10 px de aire: lo usan lo que va encima y el final de cada pantalla
+        // Lo que ocupan el descanso y "Actualizar", con 10 px de aire: lo usan lo que va encima y el final de cada pantalla.
+        // _room: lo que medía el descanso con el cartel. Se reserva hasta que termina: si no, al irse el cartel cerca del final
+        // de la pantalla volvía la barra, y los botones subían justo cuando los estaban tocando
         function stackUp() {
             const root = document.documentElement.style;
             [['--rest-h', 'rest-timer'], ['--upd-h', 'upd-bar']].forEach(([name, id]) => {
-                const el = $(id), up = (el && el.offsetHeight ? el.offsetHeight + 10 : 0) + 'px';
+                const el = $(id), up = (el && el.offsetHeight ? Math.max(el.offsetHeight, el._room || 0) + 10 : 0) + 'px';
                 if (root.getPropertyValue(name) !== up) root.setProperty(name, up);
             });
         }
@@ -11420,7 +11421,7 @@
             if (state.restInterval) clearInterval(state.restInterval);
             state.restInterval = null; state.restEnd = null; state.restAlerted = false;
             saveRestRun();
-            $('rest-timer').classList.remove('show', 'over');
+            $('rest-timer').classList.remove('show', 'over'); $('rest-timer')._room = 0;
             const tip = document.querySelector('.rest-timer-tip'); if (tip) tip.remove();
             const el = $('rest-timer-time'); if (el) el.textContent = '0:00';
             const fill = $('rest-timer-fill'); if (fill) fill.style.width = '0';
