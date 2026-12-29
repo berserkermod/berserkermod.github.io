@@ -84,9 +84,10 @@ await Promise.all([
     }),
 
     group('Un día que ya no está entre los últimos 30', async (ok) => {
-        const l = await start(), one = async (n) => (await call(l.env, 'GET', l.path + '/sessions/' + await l.t.eval(ON(n)))).body; for (const ago of [31, 45]) await finish(l, 0, DAY_A, { ago }); await settle(l); for (let n = 43; n >= 0; n--) if (n !== 31) await l.post({ day_name: 'Día B', exercises: [ex('Curl', 15)] }, n);
+        const l = await start(), one = async (n) => (await call(l.env, 'GET', l.path + '/sessions/' + await l.t.eval(ON(n)))).body; for (const ago of [31, 45, 46]) await finish(l, 0, DAY_A, { ago }); await settle(l); const both = (await one(46)).session; await l.post({ day_name: both.day_name, exercises: both.exercises.concat(ex('Curl', 15)) }, 46); for (let n = 43; n >= 0; n--) if (n !== 31) await l.post({ day_name: 'Día B', exercises: [ex('Curl', 15)] }, n);
         await erase(l, { ago: 31 }); await settle(l); ok('el 32: se lo mira suelto, y deja de verlo', (await one(31)).session === null && dels(l) === 1, await one(31)); const old = JSON.stringify(await one(45)); ok('del 45 el servidor guarda solo el total', !!(await one(45)).total);
-        await erase(l, { ago: 45 }); await settle(l); await settle(l); ok('y como no se puede saber qué tenía, no se toca', JSON.stringify(await one(45)) === old && dels(l) === 1 && await waits(l) === 0, await one(45)); await calm(l, ok);
+        await erase(l, { ago: 45 }); await settle(l); await settle(l); ok('y como es el de lo que se borró, deja de verlo', (await one(45)).session === null && !(await one(45)).total && dels(l) === 2 && await waits(l) === 0, [old, await one(45)]);
+        const more = JSON.stringify(await one(46)); await erase(l, { ago: 46 }); await settle(l); await settle(l); ok('uno así con algo más del link: no se puede saber qué, y no se toca', JSON.stringify(await one(46)) === more && !!(await one(46)).total && dels(l) === 2 && await waits(l) === 0, await one(46)); await calm(l, ok);
     }),
 
     // ── Lo que no se borra nunca: un día que falta, sin que el alumno lo haya borrado ──

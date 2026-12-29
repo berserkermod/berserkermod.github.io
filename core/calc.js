@@ -1661,14 +1661,14 @@
     //   drop: el coach no tiene nada, se olvida · wait: hay un envío sin respuesta que todavía puede llegar.
     //   keep: no se toca, y se sigue recordando por si se vuelve a cargar. Es así si del otro lado se guardó después de borrarlo, si
     //   estaba desde antes de que acá se cargara (born: lo cargó otro teléfono), si nada de lo que hay es de este teléfono, o si el
-    //   servidor ya no guarda qué se hizo ese día y no se puede saber.
+    //   servidor ya no guarda qué se hizo ese día y el total no es el de lo que se borró (dayWhole).
     // clock: { now: la hora del teléfono, skew: cuánto adelanta a la del servidor }
     var SLACK = 60e3, LATE = 36e5;
     function goneNext(g, list, known, one, clock) {
-        var seen = one ? one.session : list.filter(function (s) { return s.date === g.date; })[0], flying = (hasSets(g.tried) || g.maybe) && clock.now - g.at <= LATE;
+        var seen = one ? one.session && dayWhole(one, [g.was, g.tried]) : list.filter(function (s) { return s.date === g.date; })[0], flying = (hasSets(g.tried) || g.maybe) && clock.now - g.at <= LATE;
         if (!seen && !(one && one.total)) return flying ? { wait: true } : { drop: true };
         var at = seen ? Date.parse(seen.at) + clock.skew : 0;
-        if (!seen || one && one.total || at > g.at + SLACK || (g.born && at < g.born - SLACK)) return { keep: true };
+        if (!seen || at > g.at + SLACK || (g.born && at < g.born - SLACK)) return { keep: true };
         g = boxSure(g, seen, known);
         var r = applyDay(g.was, emptyDay(g.date), seen, { tried: g.tried, known: known }), left = r.send, rest = !!left && (logRound(left).length || left.rpe || left.note);
         if (rest) left.day_name = left.day_name || seen.day_name;

@@ -316,7 +316,11 @@ console.log('\nBorrar un día: su coach deja de verlo');
     // Uno de hace mucho
     const D = day(30), OLD = day(44), full = async (X = {}) => { const s = await real(); for (let n = 44; n >= 0; n--) await s.post(X[n] || { date: day(n), day_name: 'Día B', exercises: [ex('Curl', 15)] }); return s; }, had = (q, d) => { q.days[d.date] = clone(d); q.born[d.date] = q.now - 44 * DAY; return q; };
     srv = await full({ 30: A(D) }); p = had(phone(srv), A(D)); await p.empty(D).flush(); ok('uno que ya no está entre los últimos 30: se borra', !(await srv.one(D)).session && p.dels.length === 1 && clean(p), p.box);
-    srv = await full({ 44: A(OLD) }); p = had(phone(srv), A(OLD)); await p.empty(OLD).flush(); ok('uno del que el servidor ya no guarda qué se hizo: no se toca', !!(await srv.one(OLD)).session && !p.dels.length && p.box.gone[0].off === true, p.box);
+    srv = await full({ 44: A(OLD) }); p = had(phone(srv), A(OLD)); await p.empty(OLD).flush(); ok('uno del que el servidor ya no guarda qué se hizo, y el total es el mismo: se borra', !(await srv.one(OLD)).session && !(await srv.one(OLD)).total && p.dels.length === 1 && clean(p), [await srv.one(OLD), p.box]);
+    for (const [name, d, born] of [['con algo más del link', extra(A(OLD))], ['con otra cosa', { date: OLD, day_name: 'Día A', exercises: [ex('Press', 60, 60)] }], ['con lo mismo, pero de antes de cargarlo acá', A(OLD), true]]) {
+        srv = await full({ 44: { ...d, date: OLD } }); const was = JSON.stringify(await srv.one(OLD)); p = had(phone(srv), A(OLD)); if (born) p.born[OLD] = p.now + 2 * 36e5; await p.empty(OLD).flush(); ok('   ' + name + ': no se toca', JSON.stringify(await srv.one(OLD)) === was && !p.dels.length && p.box.gone[0].off === true, [was, p.box]);
+    }
+    srv = await full({ 44: { ...A(OLD), rpe: 8 } }); p = had(phone(srv), A(OLD)); await p.empty(OLD).flush(); ok('   con un esfuerzo puesto en el link: queda eso solo', show((await srv.one(OLD)).session) === '[Día A] (sin detalle) · esfuerzo 8' && !(await srv.one(OLD)).total && !p.dels.length, [await srv.one(OLD), p.box]);
 }
 
 console.log('\nLo que no se borra nunca del lado del coach');
