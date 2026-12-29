@@ -731,19 +731,21 @@ function loadsReview(items) {
 // La primera marca de un ejercicio (ex_first: por nombre, como se escribió esa vez)
 function markOf(first, key) { const name = Object.keys(first || {}).find((n) => exKey(n) === key); return name === undefined ? null : first[name]; }
 // Resúmenes que guarda el registro (los recalculan las sesiones, los controles y el detalle).
-function deriveFromSessions(r, items) {
+// now: el entreno que llega en este momento, con todo su detalle, o { date } si ese día se borró.
+function deriveFromSessions(r, items, now) {
     r.recent_session_dates = items.slice(0, 14).map((s) => s.date);
     r.last_session_at = r.recent_session_dates[0] || null;
     r.recent_quick_dates = items.slice(0, 14).filter((s) => !Array.isArray(s.exercises) || !s.exercises.length).map((s) => s.date);
     r.loads_review = loadsReview(items);
-    // Para el balance del programa: el detalle (kg/reps) solo queda en las 40 sesiones más
-    // nuevas, así que se guarda aparte la primera marca de cada ejercicio (no se pisa nunca)
-    // y el volumen y las series de cada sesión.
-    const first = Object.assign({}, r.ex_first || {});
-    const vol = Object.assign({}, r.vol_log || {});
-    for (let i = items.length - 1; i >= 0; i--) {
-        const s = items[i];
-        if (!s || !Array.isArray(s.exercises) || !s.exercises.length) continue;
+    // Para el balance del programa: el detalle (kg/reps) solo queda en las 40 sesiones más nuevas, así que se guardan aparte
+    // la primera marca de cada ejercicio y el volumen y las series de cada sesión. Mientras el día tenga el detalle salen de
+    // ahí, para que una corrección también los corrija; el que llega ahora cuenta aunque ya sea viejo. Lo demás no se toca.
+    const full = items.filter((s) => s && Array.isArray(s.exercises) && s.exercises.length && !(now && s.date === now.date));
+    if (now && now.exercises) full.push(now);
+    const redo = new Set(full.map((s) => s.date)), first = {}, vol = Object.assign({}, r.vol_log || {});
+    if (now) { redo.add(now.date); delete vol[now.date]; }
+    for (const [name, m] of Object.entries(r.ex_first || {})) if (!redo.has(m.date)) first[name] = m;
+    for (const s of full.sort((a, b) => (a.date < b.date ? -1 : 1))) {
         let v = 0, n = 0;
         for (const e of s.exercises) for (const x of (e && Array.isArray(e.sets) ? e.sets : [])) { n++; v += (Number(x.kg) || 0) * (Number(x.reps) || 0); }
         for (const x of dayLifts(s)) if (!markOf(first, x.key) && Object.keys(first).length < 30) first[x.name] = { kg: x.kg, reps: x.reps, date: s.date };
@@ -1728,7 +1730,7 @@ async function postShareSession(req, env, token) {
     if (JSON.stringify(sess).length > MAX_SESSION_JSON) return err('Sesión demasiado grande', 413);
 
     const agg = (await kvGet(env, sessionsKey(idx.routineId))) || { items: [] };
-    const isNew = !agg.items.some((s) => s.date === date);
+    const isNew = !agg.items.some((s) => s.date === date), whole = Object.assign({}, sess);
     agg.items = [sess].concat(agg.items.filter((s) => s.date !== date))
         .sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, SESSIONS_MAX);
     // Tope de tamaño de la key: el detalle se guarda solo en las más nuevas.
@@ -1739,7 +1741,7 @@ async function postShareSession(req, env, token) {
     if (r) {
         const before = derivedSig(r);
         if (isNew) r.session_count = (r.session_count || 0) + 1;
-        deriveFromSessions(r, agg.items);
+        deriveFromSessions(r, agg.items, whole);
         // Se escribe solo si cambió algo (el plan Free tiene 1.000 escrituras por día).
         if (isNew || derivedSig(r) !== before) await kvPut(env, routineKey(idx.coachId, idx.routineId), r);
     }

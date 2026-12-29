@@ -1884,6 +1884,62 @@ const oracleBody = (token) => ({ token, lang: 'es', goal: 'muscle', findings: [{
     await same('un huésped', () => [P(S(80, 5)), P(S(50, 12))], true);
 }
 
+// ── La primera marca y el volumen, cuando el alumno corrige ──
+{
+    console.log('\nLa primera marca de cada ejercicio, con días corregidos');
+    const day = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10), C = 'coachMARK';
+    const E = (kg, name = 'Sentadilla') => ({ name, sets: [{ kg, reps: 8 }] });
+    const mk = async (start) => {
+        const r = (await call('POST', '/api/routines', { coach_id: C, name: 'Plan', plan: [{ name: 'A', exercises: [] }], alumno_name: 'Mar' })).body, key = 'routine:' + C + ':' + r.id;
+        await call('PUT', '/api/routines/' + r.id, { coach_id: C, profile: { start_date: day(start), status: 'activo' } });
+        return {
+            send: (n, exercises) => call('POST', '/api/shares/' + r.share_token + '/sessions', { date: day(n), day_name: 'A', exercises }),
+            open: async () => (await call('GET', '/api/routines/' + r.id + '?coach_id=' + C)).body,
+            rec: () => JSON.parse(env.BMOD_KV._m.get(key)), put: (rec) => setRec(key, rec),
+            stored: (n) => JSON.parse(env.BMOD_KV._m.get('sessions:' + r.id)).items.find((s) => s.date === day(n)),
+            bye: () => call('DELETE', '/api/routines/' + r.id + '?coach_id=' + C)
+        };
+    };
+    const mark = (rec, name = 'Sentadilla') => (rec.ex_first[name] ? [rec.ex_first[name].kg, rec.ex_first[name].date] : null), is = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const a = await mk(46);
+    await a.send(45, [E(600)]);
+    ok('la marca es la del primer día', is(mark(a.rec()), [600, day(45)]), a.rec().ex_first);
+    await a.send(45, [E(60)]);
+    ok('corregida enseguida, la marca también', is(mark(a.rec()), [60, day(45)]) && a.rec().vol_log[day(45)][0] === 480, a.rec().ex_first);
+    await a.send(45, [E(600)]);
+    for (let n = 44; n >= 1; n--) await a.send(n, [E(70)]);
+    ok('ya no guarda el detalle de ese día, y la marca queda', a.stored(45).exercises === undefined && is(mark(a.rec()), [600, day(45)]), a.rec().ex_first);
+    await a.open();
+    ok('abrir el detalle no la cambia', is(mark(a.rec()), [600, day(45)]), a.rec().ex_first);
+    const late = await a.send(45, [E(60)]);
+    ok('corregido cuando ya es viejo: cambian la marca y el volumen', late.status === 201 && is(mark(a.rec()), [60, day(45)]) && a.rec().vol_log[day(45)][0] === 480 && a.stored(45).exercises === undefined && a.rec().session_count === 45, [a.rec().ex_first, a.rec().session_count]);
+    const sq = (await a.open()).review_draft.stats.exercises[0];
+    ok('el balance arranca de la marca corregida', sq.first.kg === 60 && sq.last.kg === 70 && sq.change === 17, sq);
+    await a.send(45, [E(40, 'Press')]);
+    ok('si ese día ya no lo tiene, pasa al siguiente que guarde el detalle', is(mark(a.rec()), [70, day(40)]) && is(mark(a.rec(), 'Press'), [40, day(45)]), a.rec().ex_first);
+    await a.send(45, []);
+    ok('un día que queda solo marcado no deja marca ni volumen', mark(a.rec(), 'Press') === null && a.rec().vol_log[day(45)] === undefined && a.rec().session_count === 45, a.rec().ex_first);
+    await a.bye();
+
+    const b = await mk(20);
+    await b.send(10, [E(80)]); await b.send(8, [E(82)]);
+    await b.send(12, [E(75)]);
+    ok('cargó después un día más viejo: la marca es la de ese día', is(mark(b.rec()), [75, day(12)]), b.rec().ex_first);
+    const wrong = b.rec(); wrong.ex_first = { Sentadilla: { kg: 600, reps: 8, date: day(12) }, Remo: { kg: 50, reps: 8, date: day(19) } };
+    await b.put(wrong); await b.open();
+    ok('una marca mal guardada antes se corrige al abrir el detalle; la de un día sin detalle queda', is(mark(b.rec()), [75, day(12)]) && is(mark(b.rec(), 'Remo'), [50, day(19)]), b.rec().ex_first);
+    const same = JSON.stringify(b.rec()); await b.open();
+    ok('abrirlo de nuevo no cambia nada', JSON.stringify(b.rec()) === same);
+    await b.bye();
+
+    const c = await mk(20), N = (from, to) => Array.from({ length: to - from }, (_, i) => E(50, 'Ejercicio ' + (from + i)));
+    await c.send(10, N(0, 18)); await c.send(9, N(18, 36));
+    ok('hasta 30 ejercicios, los más viejos', Object.keys(c.rec().ex_first).length === 30 && !!mark(c.rec(), 'Ejercicio 29') && !mark(c.rec(), 'Ejercicio 30'), Object.keys(c.rec().ex_first).length);
+    await c.send(10, N(0, 10));
+    ok('si se saca alguno, entran los que faltaban', Object.keys(c.rec().ex_first).length === 28 && !mark(c.rec(), 'Ejercicio 12') && !!mark(c.rec(), 'Ejercicio 35'), Object.keys(c.rec().ex_first).length);
+    await c.bye();
+}
+
 // ── El alumno deja a su coach y borra sus datos ──
 {
     console.log('\nEl alumno deja a su coach');
