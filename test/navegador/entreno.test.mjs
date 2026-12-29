@@ -219,7 +219,7 @@ const CONTROL = `{
     setTimeout = function (f, ms, ...a) { if (ms === 20000) { __limits.push(f); return 0; } return later(f, ms === 2200 ? 0 : ms, ...a); };
     flash = function (m) { if (m === t('coach_sent')) __said++; return say.apply(this, arguments); };
     window.__sync = syncCoachRoutines; syncCoachRoutines = async () => { };
-    window.__resend = () => { __sync(false); return 0; };
+    window.__resend = () => { (async () => { while (_coachSyncing) await new Promise((r) => later(r, 5)); __sync(false); })(); return 0; };
 }`;
 const NEXT = `document.querySelectorAll('[id$=modal]').forEach(x=>x.style.display='none');${ROUTINES}`;
 const AGO = (n) => `localDateStr(new Date(Date.now()-${n}*864e5))`;
