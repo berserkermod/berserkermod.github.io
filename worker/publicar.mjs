@@ -21,7 +21,7 @@
 //
 // Volver atrás:  npx wrangler@<versión> rollback <id de la versión anterior>
 //   (lo imprime el script). Con el espejo prendido (KV_MIRROR = "on") los datos de KV
-//   están al día. Si después se vuelve a publicar el Worker nuevo: subir DATA_EPOCH.
+//   están al día. Al volver a publicar el nuevo, DATA_EPOCH no se toca (README-DEPLOY.md dice cuándo sí).
 // =====================================================================
 import { execSync, spawn } from 'node:child_process';
 import fs from 'node:fs';

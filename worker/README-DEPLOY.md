@@ -54,11 +54,13 @@ npx wrangler@4.164.0 rollback <id-de-la-versión-anterior>   # el script lo impr
 ```
 
 - Con `KV_MIRROR = "on"` KV tiene todo al día: el Worker anterior funciona.
-- La app publicada se deja como está: con el Worker anterior no borra ni cambia nada. Renovar
-  antes de que venza, pasar de Premium a Coach y encontrar sola una compra de Google Play
-  esperan a que vuelva el nuevo.
-- Si después se vuelve a publicar el Worker nuevo, **subir `DATA_EPOCH`** (2, 3…): cada
-  objeto descarta lo suyo y vuelve a traer todo de KV.
+- La app publicada se deja como está: con el Worker anterior no borra ni cambia nada. Lo que
+  necesita al nuevo espera a que vuelva: renovar antes de que venza, pasar de Premium a Coach,
+  encontrar sola una compra de Google Play y que el coach deje de ver un entreno borrado.
+- Al volver a publicar el nuevo, **`DATA_EPOCH` no se toca** si la versión a la que se volvió es
+  del 17-nov-2026 o posterior: las dos guardan en los mismos objetos, y subirlo descarta lo que
+  todavía no se haya copiado a KV. Se sube (2, 3…) solo si se volvió a una de antes, que escribía
+  nada más que en KV: cada objeto descarta lo suyo y vuelve a traer todo de ahí.
 - No se puede volver atrás cruzando un cambio de clases de Durable Objects (por eso no
   hay clases nuevas: todo usa `Notifier` con nombres de objeto distintos).
 
@@ -68,7 +70,7 @@ npx wrangler@4.164.0 rollback <id-de-la-versión-anterior>   # el script lo impr
 |----------|----------|
 | `DO_DATA` | `"on"`: datos del Coach, contadores y suscripciones en Durable Objects. `"off"`: todo en KV, como antes. |
 | `KV_MIRROR` | `"on"`: cada cambio se copia a KV (vuelta atrás posible). `"weekly"`: se copia una vez por semana (los borrados, en el momento); ~5 veces menos escrituras y la copia de seguridad de KV sigue cubriendo al Coach, con hasta una semana de atraso. `"off"`: sin copia (la copia de seguridad deja de cubrir al Coach). Cambiarlo solo con OK del dueño, tras dos semanas sin errores y con copia de KV de ese día. |
-| `DATA_EPOCH` | Subirlo solo al republicar este Worker después de una vuelta atrás. |
+| `DATA_EPOCH` | Subirlo solo al republicar este Worker después de haber vuelto a uno de antes del 17-nov-2026 (ver "Volver atrás"). |
 | `TESTERS_CLAIM_OPEN` / `_MAX` | Premium para testers de la prueba cerrada de Play. |
 | `*_PRICE_ARS_*` | Precios de Mercado Pago (en `"0"`, el plan desaparece). |
 

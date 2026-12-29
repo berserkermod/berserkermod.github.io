@@ -31,7 +31,8 @@ LANDING_URL = "https://berserkermod.github.io/"
 #              del Coach y la copia de seguridad ya no los cubre. Cambiar de "on" a otro valor
 #              solo con OK del dueño, tras dos semanas sin errores y con copia de KV del día.
 #   DATA_EPOCH subirlo (2, 3…) SOLO al volver a publicar este Worker después de haber vuelto
-#              al anterior: cada objeto descarta lo suyo y vuelve a traer todo de KV.
+#              a uno de antes del 17-nov-2026, que escribía solo en KV: cada objeto descarta lo
+#              suyo y vuelve a traer todo de KV. Con uno posterior, no: se perdería lo que falte copiar.
 DO_DATA = "on"
 KV_MIRROR = "on"
 DATA_EPOCH = "1"
