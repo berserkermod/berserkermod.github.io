@@ -220,7 +220,8 @@ await Promise.all([
     group('Convive con una versión anterior y con otra copia abierta', async (ok) => {
         const l = await start(); await finish(l, 0, DAY_A); await settle(l); await l.post({ day_name: 'Día B', exercises: [ex('Curl', 15, 15)], note: 'desde el link' });
         await fix(l, [[0, 65]]); await settle(l); let d = show(await l.day()); ok('un link sin actualizar pisó el día: la próxima corrección repone lo de la app', d === '[Día B + Día A] Curl 15/15 · Press 65/60/60 · Remo 50/50 · nota "desde el link"', d);
-        const z = { ...l, t: await l.p.tab() }; await z.t.go(); await settle(z); await fix(l, [[2, 70]]); await fix(z, [[4, 75]]); await settle(l); await settle(z); d = show(await l.day());
+        // La otra corrige cuando ya ve lo de esta: una persona no lo hace en el mismo instante
+        const z = { ...l, t: await l.p.tab() }; await z.t.go(); await settle(z); await fix(l, [[2, 70]]); await settle(l); await z.t.until(`(pullAll(),state.sessions[0].exercises[0].sets[1].kg===70&&!coachOutbox().length)`); await fix(z, [[4, 75]]); await settle(z); d = show(await l.day());
         ok('dos copias corrigen el mismo entreno: van las dos correcciones', d === '[Día B + Día A] Curl 15/15 · Press 65/70/75 · Remo 50/50 · nota "desde el link"' && await l.queue() === 0, d); await calm(l, ok); await calm(z, ok);
     }),
 
