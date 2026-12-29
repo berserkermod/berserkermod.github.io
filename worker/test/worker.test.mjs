@@ -2207,6 +2207,17 @@ const oracleBody = (token) => ({ token, lang: 'es', goal: 'muscle', findings: [{
     } finally { globalThis.Date = RealDate; }
 }
 
+// ── Una serie larga: sin peso, hasta una hora; con peso, hasta 200 ──
+{
+    console.log('\nSeries largas');
+    const r = (await call('POST', '/api/routines', { coach_id: 'panel-largas-01', name: 'Plan', plan: [{ name: 'A', exercises: [] }], alumno_name: 'Mar' })).body, path = '/api/shares/' + r.share_token + '/sessions';
+    const kept = async (kg) => { const s = (await call('POST', path, { day_name: 'A', exercises: [{ name: 'Plancha', sets: [200, 201, 240, 3600, 3601].map((reps) => ({ kg, reps })) }] })).body.session; return s.exercises ? s.exercises[0].sets.map((x) => x.reps).join() : ''; };
+    ok('sin peso (una plancha, en segundos): 200, 201, 240 y 3.600 sí, 3.601 no', await kept(0) === '200,201,240,3600' && await kept(null) === '200,201,240,3600', [await kept(0), await kept(null)]);
+    ok('con peso, más de 200 es un error al escribir: no llega', await kept(60) === '200' && await kept(1010) === '200', [await kept(60), await kept(1010)]);
+    ok('y no entra en el volumen', await kept(60) === '200' && JSON.parse(env.BMOD_KV._m.get('routine:panel-largas-01:' + r.id)).vol_log[new Date().toISOString().slice(0, 10)].join() === '12000,1');
+    await call('DELETE', '/api/routines/' + r.id + '?coach_id=panel-largas-01');
+}
+
 // ── Los últimos 7 días del panel: hoy y los 6 anteriores, con la fecha del coach ──
 {
     console.log('\nLos últimos 7 días del panel');

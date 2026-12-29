@@ -140,12 +140,12 @@ console.log('Los nombres de los días');
 
 console.log('\nLo que se compara es lo que guarda el servidor');
 {
-    const srv = await real(), names = ['Press', ' press ', 'x'.repeat(70), '', 'Remo'], nums = [0, 8, 62.55, 61.25, -3, 1001, '72,5', '60', null, 201, 5.04]; let bad = null, seed = 5; const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n;
-    for (let i = 0; i < 150 && !bad; i++) {
-        const list = Array.from({ length: 1 + rnd(24) }, () => { const name = names[rnd(5)]; return rnd(3) ? { name, sets: Array.from({ length: rnd(15) }, () => ({ kg: nums[rnd(11)], reps: nums[rnd(11)] })) } : { name, kind: 'cardio', min: nums[rnd(11)], km: nums[rnd(11)] }; });
+    const srv = await real(), names = ['Press', ' press ', 'x'.repeat(70), '', 'Remo'], nums = [0, 8, 62.55, 61.25, -3, 1001, '72,5', '60', null, 201, 5.04, 240, 3600, 3601]; let bad = null, seed = 5; const rnd = (n) => (seed = (seed * 48271) % 2147483647) % n;
+    for (let i = 0; i < 400 && !bad; i++) {
+        const list = Array.from({ length: 1 + rnd(24) }, () => { const name = names[rnd(5)]; return rnd(3) ? { name, sets: Array.from({ length: rnd(15) }, () => ({ kg: nums[rnd(nums.length)], reps: nums[rnd(nums.length)] })) } : { name, kind: 'cardio', min: nums[rnd(nums.length)], km: nums[rnd(nums.length)] }; });
         const got = (await srv.post({ date: T, day_name: 'Día A', exercises: list })).exercises || [], mine = logClean(logLimit(list)); if (JSON.stringify(got) !== JSON.stringify(mine)) bad = [list, got, mine];
     }
-    ok('150 registros con datos raros: logClean da lo mismo que el Worker', !bad, bad);
+    ok('400 registros con datos raros: logClean da lo mismo que el Worker', !bad, bad);
 }
 
 console.log('\nCorregir y borrar, con y sin algo cargado en el link');
@@ -371,19 +371,20 @@ console.log('\nUn día que ya no está entre los últimos 30 entrenos');
     p.restore({ [D]: A(D) }, [A(D)]); await p.flush(); ok('   el de una copia sigue esperando', !p.posts.length && p.box.out.length === 1);
 }
 
-console.log('\nLo que el servidor no guarda (0 o más de 200 repeticiones o segundos)');
+console.log('\nLo que el servidor no guarda: 0 repeticiones, más de una hora, o más de 200 con peso');
 {
     const plank = (reps, ...more) => ({ date: T, day_name: 'Día A', exercises: [ex('Plancha', [0, reps], [0, reps]), ...more] }), onlyB = () => ({ date: T, day_name: 'Día B', exercises: [ex('Curl', 15, 15)] }), bare = '[Día A] (sin detalle)';
-    for (const [name, d] of [['solo planchas de 240 segundos', plank(240)], ['solo series de 0 repeticiones', plank(0)]]) {
+    for (const [name, d] of [['solo planchas de más de una hora', plank(4000)], ['solo series de 0 repeticiones', plank(0)]]) {
         const srv = await real(), p = await phone(srv).change(d).flush(); let got = await srv.show(); ok(name + ': el día le llega igual, sin detalle', got === bare && p.posts.length === 1, [got, p.box]);
         await p.edit(B).flush(); got = await srv.show(); ok('   suma otro día', got === '[Día A + Día B] Curl 15/15', got);
         await p.change(onlyB()).flush(); got = await srv.show(); ok('   y borra el primero', got === '[Día B] Curl 15/15', got);
     }
-    let srv = await real(), p = await phone(srv).change(plank(120)).flush(); await p.change(plank(240)).flush(); const a = await srv.show(); await p.change(plank(90)).flush(); let got = await srv.show();
-    ok('lo corrige a más de 200 y de vuelta: siempre como está en el teléfono', a === bare && got === '[Día A] Plancha 0x90/0x90', [a, got]);
-    srv = await real(); p = await phone(srv).change(plank(240, ex('Press', 60))).flush(); got = await srv.show(); ok('con otro ejercicio: va ese, como siempre', got === '[Día A] Press 60', got);
+    let srv = await real(), p = await phone(srv).change(plank(120)).flush(); await p.change(plank(4000)).flush(); const a = await srv.show(); await p.change(plank(90)).flush(); let got = await srv.show();
+    ok('lo corrige a más de una hora y de vuelta: siempre como está en el teléfono', a === bare && got === '[Día A] Plancha 0x90/0x90', [a, got]);
+    srv = await real(); p = await phone(srv).change(plank(240)).flush(); const b = await srv.show(); await p.change(plank(3600)).flush(); got = await srv.show(); ok('una plancha de 4 minutos, corregida a una hora: las ve enteras', b === '[Día A] Plancha 0x240/0x240' && got === '[Día A] Plancha 0x3600/0x3600' && p.posts.length === 2, [b, got]);
+    srv = await real(); p = await phone(srv).change(plank(4000, ex('Press', 60))).flush(); got = await srv.show(); ok('con otro ejercicio: va ese, como siempre', got === '[Día A] Press 60', got);
     for (const how of ['', 'llegó', 'no llegó']) {
-        srv = await real(); p = await phone(srv).change(plank(240)).flush(how); await p.empty().flush(); await p.change(onlyB()).flush(); got = await srv.show(); ok(`lo borra y hace el Día B (el primer envío ${how || 'llegó bien'})`, got === '[Día B] Curl 15/15' && !p.hollow, got);
+        srv = await real(); p = await phone(srv).change(plank(4000)).flush(how); await p.empty().flush(); await p.change(onlyB()).flush(); got = await srv.show(); ok(`lo borra y hace el Día B (el primer envío ${how || 'llegó bien'})`, got === '[Día B] Curl 15/15' && !p.hollow, got);
         srv = await real(); p = await phone(srv).change(A()).flush(); await p.edit((d) => { d.day_name = 'Día A + Día B'; d.exercises.push(ex('Curl', [15, 300])); }).flush(how); await p.change(A()).flush(); got = await srv.show(); ok(`   suma un Día B sin detalle y lo borra (${how || 'llegó bien'})`, got === show(A()), got);
     }
 }

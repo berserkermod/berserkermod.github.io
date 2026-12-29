@@ -1441,7 +1441,7 @@
                 if (n(e.km, 500)) x.km = n(e.km, 500);
                 return x.name && (x.min || x.km) ? x : null;
             }
-            x.sets = ((e && e.sets) || []).slice(0, LOG_SETS_MAX).map(function (s) { return { kg: n(s && s.kg, 1000), reps: n(s && s.reps, 200) }; }).filter(function (s) { return s.reps > 0; });
+            x.sets = ((e && e.sets) || []).slice(0, LOG_SETS_MAX).map(function (s) { return { kg: n(s && s.kg, 1000), reps: n(s && s.reps, Number(s && s.kg) ? 200 : 3600) }; }).filter(function (s) { return s.reps > 0; });
             return x.name && x.sets.length ? x : null;
         }).filter(Boolean);
     }
@@ -1549,7 +1549,7 @@
     //   versión anterior mandaría el día vacío.
     // born, en las dos: cuándo se cargó acá lo primero de ese día.
     var GONE_MAX = 30, GONE_DAYS = 60;   // el coach ve los últimos 30 entrenos: unas 8 semanas de quien entrena 4 días
-    // ¿Hay algo anotado ese día? Cuenta también lo que el servidor no guarda (0 o más de 200 repeticiones): el día le llega igual
+    // ¿Hay algo anotado ese día? Cuenta también lo que el servidor no guarda (0 repeticiones, o más de 200 con peso): el día le llega igual
     function hasSets(day) { return !!day && (day.exercises || []).some(function (e) { return e.kind === 'cardio' || (e.sets || []).length > 0; }); }
     function dayOf(token, date) { return function (x) { return !!x && x.token === token && (x.payload || x).date === date; }; }
     function other(is) { return function (x) { return !is(x); }; }
@@ -1672,7 +1672,7 @@
         g = boxSure(g, seen, known);
         var r = applyDay(g.was, emptyDay(g.date), seen, { tried: g.tried, known: known }), left = r.send, rest = !!left && (logRound(left).length || left.rpe || left.note);
         if (rest) left.day_name = left.day_name || seen.day_name;
-        // ¿Salió algo de lo que había? Un día sin ninguna serie de las que guarda el servidor (0 o más de 200 repeticiones) se conoce por el nombre
+        // ¿Salió algo de lo que había? Un día sin ninguna serie de las que guarda el servidor (0 repeticiones, o más de 200 con peso) se conoce por el nombre
         var same = !!left && JSON.stringify(logRound(left)) === JSON.stringify(logRound(seen));
         if (!left || same && (logRound(r.was).length || rest && left.day_name === seen.day_name)) return flying ? { wait: true } : { keep: true };
         return Object.assign({ was: r.was, at: seen.at || null }, rest ? { send: left } : { erase: true });

@@ -1720,8 +1720,10 @@ function cleanSessionExercises(list) {
             if (km) c.km = km;
             return c;
         }
+        // Sin peso, reps pueden ser segundos (una plancha): hasta una hora. Con peso, más de 200 es un error al escribir.
+        // La app compara con lo mismo (logClean, en core/calc.js)
         const sets = (Array.isArray(e.sets) ? e.sets : []).slice(0, SESSION_SETS_MAX)
-            .map((s) => ({ kg: num(s && s.kg, 0, 1000) || 0, reps: num(s && s.reps, 0, 200) || 0 }))
+            .map((s) => ({ kg: num(s && s.kg, 0, 1000) || 0, reps: num(s && s.reps, 0, Number(s && s.kg) ? 200 : 3600) || 0 }))
             .filter((s) => s.reps > 0);
         return sets.length ? { name, sets } : null;
     }).filter(Boolean);

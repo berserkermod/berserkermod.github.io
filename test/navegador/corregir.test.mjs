@@ -18,11 +18,12 @@ await Promise.all([
         await calm(l, ok);
     }),
 
-    group('Más de 200 segundos o repeticiones: el servidor no guarda esas series, y el día le llega igual', async (ok) => {
+    group('Una plancha larga: su coach la ve entera', async (ok) => {
         const l = await start([...PLAN, day('Planchas', ['Plancha', 2])]); await listen(l); await finish(l, 4, [[0, 240], [0, 240]]); await settle(l); await l.t.until(`__said.includes(t('coach_sent'))`);
-        ok('un día solo de planchas de 240: lo ve, sin detalle, y la app avisa que se envió', show(await l.day()) === '[Planchas] ' && l.sent() === 1 && l.bodies[0].includes('"reps":240'), l.bodies);
-        await fix(l, [[1, 120], [3, 120]], { name: 'Planchas' }); await settle(l); ok('corregido a 120: ve las series', show(await l.day()) === '[Planchas] Plancha 0x120/0x120', show(await l.day()));
-        await fix(l, [[1, 240], [3, 240]], { name: 'Planchas' }); await settle(l); await erase(l, { name: 'Planchas' }); await settle(l); await finish(l, 0, DAY_A); await settle(l);
+        ok('dos de 4 minutos', show(await l.day()) === '[Planchas] Plancha 0x240/0x240' && l.sent() === 1, l.bodies);
+        await fix(l, [[1, 120], [3, 3600]], { name: 'Planchas' }); await settle(l); ok('corregidas a 2 minutos y a una hora', show(await l.day()) === '[Planchas] Plancha 0x120/0x3600' && l.sent() === 2, show(await l.day()));
+        // Más de una hora es un error al escribir: el servidor no guarda esa serie, y el día le llega igual
+        await fix(l, [[1, 4000], [3, 4000]], { name: 'Planchas' }); await settle(l); ok('a más de una hora: ve el día, sin detalle', show(await l.day()) === '[Planchas] ' && l.sent() === 3 && l.bodies[2].includes('"reps":4000'), l.bodies); await erase(l, { name: 'Planchas' }); await settle(l); await finish(l, 0, DAY_A); await settle(l);
         ok('lo borra y hace otro día: ve solo el nuevo', show(await l.day()) === A, show(await l.day())); await calm(l, ok);
     }),
 
