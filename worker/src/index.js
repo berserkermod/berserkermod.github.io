@@ -650,7 +650,6 @@ async function listRoutines(env, url) {
     } else {
         routines = await listByPrefix(env, `routine:${coachId}:`, ROUTINES_LIST_MAX);
     }
-    const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
     const today = reqToday(url, null);
     const items = routines.map((r) => ({
         id: r.id, name: r.name, alumno_name: r.alumno_name, alumno_email: r.alumno_email,
@@ -659,7 +658,7 @@ async function listRoutines(env, url) {
         unreviewed_count: r.unreviewed_count || 0, last_seen_by_alumno_at: r.last_seen_by_alumno_at,
         session_count: r.session_count || 0,
         last_session_at: r.last_session_at || null,
-        week_sessions: (r.recent_session_dates || []).filter((d) => d >= weekAgo).length,
+        week_sessions: (r.recent_session_dates || []).filter((d) => dayDiff(d, today) < 7).length,   // hoy y los 6 anteriores para el coach, como inLastDays en la app
         last_checkin_at: r.last_checkin_at || null,
         new_checkin: !!r.last_checkin_at && (!r.coach_seen_checkin_at || r.last_checkin_at > r.coach_seen_checkin_at),
         premium: Array.isArray(r.premium_codes) && r.premium_codes.length > 0,

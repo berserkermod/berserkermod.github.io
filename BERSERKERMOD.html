@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-103', pt: 'app/i18n-pt.js?v=2-103', health: 'app/health.js?v=2-103', qr: 'app/qr.js?v=2-103' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-104', pt: 'app/i18n-pt.js?v=2-104', health: 'app/health.js?v=2-104', qr: 'app/qr.js?v=2-104' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-103" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-103" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-104" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-104" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2671,8 +2671,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-103"></script>
-    <script src="core/i18n-data.js?v=2-103"></script>
+    <script src="core/calc.js?v=2-104"></script>
+    <script src="core/i18n-data.js?v=2-104"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -2998,10 +2998,10 @@
                 share_sum_volume: "VOLUMEN", share_sum_sets: "SERIES", share_sum_duration: "DURACIÓN", share_sum_vs_prev: "VS ANTERIOR",
                 home_week_streak: "Racha semanal", home_week_record: "récord", home_week_progress: "esta semana {x}/{y} días", home_week_record_new: "¡Nuevo récord de racha semanal!",
                 alumno_trained_btn: "Entrené hoy", alumno_trained_done: "Entrenamiento de hoy registrado", alumno_trained_ok: "💪 ¡Registrado! Tu coach lo va a ver.", alumno_week_count: "Esta semana: {n} entrenamientos", alumno_week_of: "Esta semana: {n} de {m} entrenamientos",
-                coach_adherence: "{n} esta semana", coach_last_session: "entrenó",
+                coach_adherence: "{n} en los últimos 7 días", coach_last_session: "entrenó",
                 coach_sessions_title: "ACTIVIDAD DEL ALUMNO",
                 coach_no_sessions: "El alumno aún no registró entrenamientos",
-                coach_sessions_summary: "🔥 {w} esta semana · {t} en los últimos 30 días",
+                coach_sessions_summary: "🔥 {w} en los últimos 7 días · {t} en los últimos 30",
                 al_log_title: "Registrá tu entrenamiento", rt_plan_box: "Tu plan: crear, importar y por qué esta rutina", home_in_progress: "EN CURSO", home_continue: "SEGUIR ENTRENANDO →", home_sets_done: "{n} de {t} series hechas", al_adjust_btn: "Ajustar mi rutina", al_adjust_done: "Listo", al_adjust_hint: "Esto cambia tu rutina y le llega a tu coach. Para anotar lo que hiciste hoy, usá «Entrené hoy».", food_tab_recent: "Recientes", food_recent_hint: "Un toque lo agrega con la misma porción.", btn_confirm: "Confirmar", undo_date_del: "Fecha borrada", oracle_offline: "Sin conexión: el análisis necesita internet. Todo lo demás de la app funciona sin señal.", al_log_sub_first: "Anotá lo que hiciste en cada serie.", al_log_sub_edit: "Lo que registraste hoy. Lo que está vacío no se cargó.", al_log_sub: "Precargado con tu última vez: cambiá lo que hiciste distinto.",
                 al_log_add_set: "+ serie", al_log_rm_set: "− serie", al_log_min: "min",
                 al_log_rpe: "¿QUÉ TAN DURO FUE?", al_log_sec: "seg", coach_since: "Alumno desde el {date}", al_rpe_6: "Fácil", al_rpe_7: "Moderado", al_rpe_8: "Duro", al_rpe_9: "Muy duro", al_rpe_10: "Al límite",
@@ -19094,9 +19094,8 @@
             if (sessList.length === 0) {
                 sessCard.appendChild(h('p', { style: { fontSize: '12px', color: 'var(--text3)', textAlign: 'center', padding: '12px 0' } }, t('coach_no_sessions')));
             } else {
-                // Misma ventana de 7 días que usa el worker en listRoutines (week_sessions)
-                const weekAgo = localDateStr(new Date(Date.now() - 7 * 86400000));
-                const weekN = sessList.filter(s => s.date >= weekAgo).length, today = todayStr();
+                // Los mismos 7 días que cuenta la lista (week_sessions, en el Worker)
+                const today = todayStr(), weekN = sessList.filter(s => inLastDays(s.date, 7, today)).length;
                 sessCard.appendChild(h('p', {
                     style: { fontSize: '12px', fontWeight: 700, color: weekN > 0 ? 'var(--accent)' : 'var(--orange)', marginBottom: '8px' }
                 }, t('coach_sessions_summary').replace('{w}', weekN).replace('{t}', sessList.filter(s => inLastDays(s.date, 30, today)).length)));

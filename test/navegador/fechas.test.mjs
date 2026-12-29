@@ -1,5 +1,5 @@
 // Que las fechas en números y los textos con días se lean como en cada idioma (auditoría dic 2026, A-39).
-import { browser, license, makeCoach, makeEnv, ready, suite, visible } from './banco.mjs';
+import { browser, call, license, makeCoach, makeEnv, ready, suite, visible } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -93,7 +93,23 @@ await Promise.all([
         await t.eval(`{const get=apiGetRoutine;apiGetRoutine=async(id)=>{const x=await get(id);x.sessions=window.__ago.map(n=>({date:perfAddDays(todayStr(),-n),day_name:'Día A'}));return x}}`);
         const says = async (ago) => { await t.eval(`window.__ago=${JSON.stringify(ago)};await openStudentDetail('${s.id}')`); return t.eval(`([...document.querySelectorAll('#view-routines p')].map(x=>x.textContent).find(x=>x.startsWith('🔥'))||'')`); };
         const a = await says([0, 3, 6, 29, 30, 60, 200]), z = await says([31, 45, 90]);
-        ok('entrenó hace 0, 3, 6, 29, 30, 60 y 200 días: son 4', a === '🔥 3 esta semana · 4 en los últimos 30 días', a); ok('lleva más de un mes sin entrenar: 0', z === '🔥 0 esta semana · 0 en los últimos 30 días', z);
+        ok('entrenó hace 0, 3, 6, 29, 30, 60 y 200 días: son 4', a === '🔥 3 en los últimos 7 días · 4 en los últimos 30', a); ok('lleva más de un mes sin entrenar: 0', z === '🔥 0 en los últimos 7 días · 0 en los últimos 30', z);
+        ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    // Entrenó hoy y hace 3, 6, 7, 29 y 30 días. La lista la cuenta el servidor, que está en otra hora, y la ficha la cuenta la app
+    group('Los últimos 7 días de un alumno: la lista y la ficha dicen lo mismo, a cualquier hora', async (ok) => {
+        const env = makeEnv(), { t, shares: [s] } = await makeCoach(b, env, 'Ana', ['Prueba'], ['A', 'B', 'C', 'D'].map((x) => ({ name: 'Día ' + x, exercises: [{ name: 'Sentadilla', kind: 'strength', sets: 2, reps: '8' }] })));
+        for (const n of [0, 3, 6, 7, 29, 30]) await call(env, 'POST', '/api/shares/' + s.token + '/sessions', { date: await t.eval(`perfAddDays(todayStr(),-${n})`), day_name: 'Día A' });
+        const LOOK = `await (async()=>{const all=(sel)=>[...document.querySelectorAll('#view-routines '+sel)],row=(sel,e)=>all(sel).find(x=>x.textContent.startsWith(e)),out=[],fits=(x)=>x&&x.scrollWidth<=x.clientWidth&&x.getBoundingClientRect().right<=innerWidth;
+            state.myStudents=null;setRoutinesMode('students');switchTab('home');switchTab('routines');for(let i=0;i<250&&!row('.student-meta','🏋️');i++)await new Promise(r=>setTimeout(r,20));const a=row('.student-meta','🏋️'),in1=fits(a);out.push(a.textContent.split(' · ')[0].slice(4),all('.coach-sum-cell')[1].textContent);
+            await openStudentDetail('${s.id}');const z=row('p','🔥');out.push(z.textContent.slice(3),in1&&fits(z)?'entra':'NO ENTRA');state.coachActiveRoutineId=null;return out.join(' | ')})()`;
+        await t.eval(`{const R=Date;window.__ms=0;window.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+__ms)}static now(){return R.now()+__ms}};0}`); const seen = [];
+        for (const [h, m] of [[0, 5], [8, 0], [15, 0], [20, 59], [21, 6], [23, 0]]) { await t.eval(`{const d=new Date();__ms+=new Date(d.getFullYear(),d.getMonth(),d.getDate(),${h},${m})-d;0}`); seen.push(await t.eval(LOOK)); }
+        const WANT = '3 en los últimos 7 días | 75%cumplimiento 7 días | 3 en los últimos 7 días · 5 en los últimos 30 | entra'; ok('a las 0:05, 8, 15, 20:59, 21:06 y 23 son 3', seen.every((x) => x === WANT), [...new Set(seen)]);
+        // En los tres idiomas, en un teléfono angosto
+        await t.cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 2, mobile: true });
+        for (const [lang, want] of [['es', WANT], ['en', '3 in the last 7 days | 75%7-day adherence | 3 in the last 7 days · 5 in the last 30 | entra'], ['pt', '3 nos últimos 7 dias | 75%cumprimento 7 dias | 3 nos últimos 7 dias · 5 nos últimos 30 | entra']]) { await t.eval(`localStorage.setItem('bm-lang','${lang}')`); await t.go(); const x = await t.eval(LOOK); ok('a 320 px, en ' + lang, x === want, x); }
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     })
 ]);

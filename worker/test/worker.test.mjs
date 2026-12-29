@@ -129,7 +129,7 @@ let token, routineId;
     ok('token inválido → 404', s4.status === 404);
 
     const listS = await call('GET', '/api/routines?coach_id=coachA');
-    ok('coach ve adherencia (2 sesiones, 1 esta semana)', listS.body[0].session_count === 2 && listS.body[0].week_sessions === 1 && listS.body[0].last_session_at === today, listS.body[0]);
+    ok('coach ve adherencia (2 sesiones, 1 en los últimos 7 días)', listS.body[0].session_count === 2 && listS.body[0].week_sessions === 1 && listS.body[0].last_session_at === today, listS.body[0]);
     const shareS = await call('GET', '/api/shares/' + token);
     ok('share devuelve sesiones al alumno', Array.isArray(shareS.body.sessions) && shareS.body.sessions.length === 2 && shareS.body.sessions[0].date === today, shareS.body.sessions);
     const detS = await call('GET', '/api/routines/' + routineId + '?coach_id=coachA');
@@ -2147,6 +2147,20 @@ const oracleBody = (token) => ({ token, lang: 'es', goal: 'muscle', findings: [{
     const cfg2 = await call('GET', '/api/coach/config?coach_id=' + PANEL);
     ok('dar de baja a quien nunca lo usó lo devuelve al cupo', bajaC.status === 200 && bajaC.body.revoked === 0 && cfg2.body.seats.free === 1, cfg2.body.seats);
     await call('DELETE', '/api/routines/' + b.id + '?coach_id=' + PANEL);
+}
+
+// ── Los últimos 7 días del panel: hoy y los 6 anteriores, con la fecha del coach ──
+{
+    console.log('\nLos últimos 7 días del panel');
+    const ON = (n, from) => new Date(Date.parse(from + 'T12:00:00Z') - n * 86400000).toISOString().slice(0, 10), UTC = new Date().toISOString().slice(0, 10), PANEL = 'panel-semana-0001';
+    const count = async (today, ago) => {
+        const r = (await call('POST', '/api/routines', { coach_id: PANEL, name: 'Semana', plan: [{ name: 'A', exercises: [] }], alumno_name: 'Semana' })).body;
+        for (const n of ago) await call('POST', '/api/shares/' + r.share_token + '/sessions', { date: ON(n, today), day_name: 'A' });
+        const n = (await call('GET', '/api/routines?coach_id=' + PANEL + '&today=' + today)).body.find((x) => x.id === r.id).week_sessions; await call('DELETE', '/api/routines/' + r.id + '?coach_id=' + PANEL); return n;
+    };
+    for (const [name, today] of [['la misma fecha que en Londres', UTC], ['todavía es ayer (Argentina, después de las 21)', ON(1, UTC)]]) ok('entrenó hoy y hace 3, 6 y 7 días: 3 · ' + name, await count(today, [7, 6, 3, 0]) === 3);
+    ok('entrena todos los días: 7', await count(ON(1, UTC), [13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]) === 7);
+    ok('un alumno que ya está en el día siguiente (otro país): cuenta, como en la ficha', await count(ON(1, UTC), [7, 6, 3, -1]) === 3);
 }
 
 // ── Pasar los datos de Safari a la app instalada (iPhone) ──
