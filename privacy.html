@@ -164,11 +164,13 @@
     <main>
         <p class="kicker">Privacidad</p>
         <h1>Política de privacidad</h1>
-        <p class="updated">Última actualización: 28 de diciembre de 2026</p>
+        <p class="updated">Última actualización: 29 de diciembre de 2026</p>
 
         <div class="callout">
             <strong>Resumen rápido:</strong> BERSERKERMOD guarda tus entrenamientos, comidas y stats en tu propio teléfono (localStorage del navegador). No hay cuentas ni contraseñas. A nuestro servidor solo llega lo necesario para las funciones que usás (licencias, compras, recordatorios, IA) y un conteo anónimo de visitas a la web, sin cookies ni identificadores. Si entrenás con un coach, lo que compartís con él también se guarda en el servidor para que los dos lo vean (sección 5). No usamos Google Analytics, Facebook Pixel ni trackers publicitarios. Vendemos cero datos. Tu información es tuya.
         </div>
+
+        <p><strong>Qué cambió el 29 de diciembre de 2026:</strong> si entrenás con un coach y borrás un entreno en la app, ahora tu coach deja de verlo (sección 5). También contamos cómo son las copias de seguridad de nuestro servidor (sección 2).</p>
 
         <p><strong>Qué cambió el 15 de noviembre de 2026:</strong> si los activás, ahora la app puede avisarte con la app cerrada: el fin del descanso y los avisos de tu coach. Para eso guardamos la dirección de notificaciones de tu teléfono (sección 2 y sección 5). Y si entrenás con un coach, al cumplir 4 semanas o más de programa puede dejarte un balance de todo el programa, y vos podés dejar a tu coach y borrar tus datos del servidor sin depender de él, desde tu link o desde la app (sección 5 y 6). Si tu link llegó a otra persona, tu coach puede cambiártelo sin que pierdas nada (sección 5). Y si sos huésped de un hotel, tu acceso puede terminar en una fecha: ese día el link se cierra solo y te muestra un resumen de lo que entrenaste (sección 5). En iPhone, al instalar la app desde Safari, tus datos pasan solos a la app instalada con una copia cifrada que se borra en 30 minutos (sección 2), y si tu coach te da Premium, se activa sin códigos, en el teléfono donde usás la app.</p>
 
@@ -200,6 +202,7 @@
             <li><strong>Pasar tus datos de Safari a la app instalada (iPhone)</strong>: en iPhone, la app que instalás con "Agregar a inicio" no comparte nada con Safari. Para que no tengas que cargar todo de nuevo, cuando instalás desde Safari la app sube una <strong>copia cifrada</strong> de tus datos (los mismos que exportarías, más tu licencia). La clave para abrirla queda en tu teléfono (en la dirección de la app instalada) o se protege con un código de 6 números que se ve solo en tu pantalla. Junto con la copia guardamos, para comprobar que es el mismo teléfono, el modelo, la versión de iOS, la pantalla, la zona horaria y un <em>hash irreversible</em> de la red (nunca la IP). La copia se borra al usarla o a los 30 minutos, y se anula tras 3 códigos equivocados. No la usamos para nada más.</li>
             <li><strong>Entrenar con un coach e IA</strong>: ver secciones 3 y 5.</li>
         </ul>
+        <p><strong>Copias de seguridad de nuestro servidor</strong>: hacemos copias cifradas de los datos del servidor, por lo general una por semana, y conservamos las últimas 12. Lo que se borra puede seguir en esas copias hasta que se reemplazan. Solo se usan para recuperar datos si algo falla.</p>
 
         <h2>3. Servicios de terceros</h2>
         <p>La app usa los siguientes servicios externos, todos opt-in u opcionales:</p>
@@ -275,6 +278,7 @@
 
         <h3>Cuánto tiempo se guarda</h3>
         <p>Mientras el coach mantenga al alumno en su panel y el alumno no decida irse. Cuando el coach toca "Dar de baja", o el alumno toca "Dejar a este coach y borrar mis datos", se borra todo del servidor: la rutina con la ficha y los datos del programa, las ediciones, los entrenamientos, los controles semanales, las evaluaciones, el balance del programa y los links de video. El link deja de funcionar y el recordatorio programado se apaga. Si el alumno tenía un Premium que le dio ese coach, se desactiva; un Premium que compró el alumno no se toca. Si es el alumno el que se va, al coach le queda solo un aviso con el nombre del alumno (el que cargó el coach) y la fecha, que se borra solo a los 30 días. Si el coach le cambia el link, el link viejo queda marcado como "cambiado" hasta 120 días, sin ningún dato del alumno, para que al abrirlo avise que hay uno nuevo; la baja borra también esa marca.</p>
+        <p>Si borrás un entreno en la app, tu coach deja de verlo en el momento (sin señal, cuando vuelve la conexión). Lo que hayas cargado ese día desde tu link o desde otro teléfono queda. Lo borrado lo guardamos hasta 30 días por si hay que reponerlo, y después se borra solo.</p>
 
         <h2 id="borrar-datos">6. Tus derechos sobre tus datos (y cómo pedir que los borremos)</h2>
         <ul>
@@ -287,7 +291,7 @@
             <li><strong>Eliminar (datos en nuestro servidor)</strong>: si entrenás con un coach, tocá "Dejar a este coach y borrar mis datos" en tu link o en la tarjeta de tu coach dentro de la app, o pedile que te dé de baja desde su panel ("Dar de baja"). Cualquiera de las dos borra la rutina, tu ficha, las ediciones, los entrenamientos, los controles semanales, las evaluaciones, el balance del programa y los links de video. También podés escribirnos a
                 <a href="mailto:berserkermod3@gmail.com?subject=Solicitud%20de%20borrado%20de%20datos">berserkermod3@gmail.com</a>
                 indicando el link o token de tu rutina, y lo borramos dentro de los 30 días.
-                Si sos coach, dar de baja a un alumno borra todo lo suyo; para borrar además tus preguntas propias y la asociación de tu código con el panel, escribinos.</li>
+                Si sos coach, dar de baja a un alumno borra todo lo suyo; para borrar además tus preguntas propias y la asociación de tu código con el panel, escribinos. Lo borrado puede seguir un tiempo en las copias de seguridad (sección 2).</li>
             <li><strong>Portabilidad</strong>: el archivo JSON exportado contiene toda tu información en formato legible.</li>
             <li><strong>Rectificación</strong>: podés editar cualquier dato directamente en la app.</li>
             <li><strong>Oposición y revocación</strong>: si activaste el recordatorio diario, podés desactivarlo desde Perfil → Configuración y borramos la dirección de notificaciones que guardamos para ese recordatorio. Los demás avisos se apagan por separado.</li>
