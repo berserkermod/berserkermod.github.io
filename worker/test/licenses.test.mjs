@@ -373,6 +373,58 @@ console.log('\n=== Licencias ===\n');
 
 // ─────────────────────────────────────────────────────────────────────────────
 {
+    console.log('\nUn Coach que venció y se renovó después: el otro aparato recibe el nuevo');
+    const P = 'cccccccc-3333-4333-8333-000000000003';
+    // Un mes de Coach en el celular y la compu, desde el día 0: vence el 31
+    const start = async () => {
+        const w = world(), K1 = await w.code('coach'), celu = (await at(0, () => w.renew(K1, 'celu', undefined, { coach_id: P }))).body.token, compu = (await at(1, () => w.renew(K1, 'compu'))).body.token;
+        const again = async (day, dev = 'celu', panel = P, months = 1) => { const K = await w.code('coach', months); return { K, r: (await at(day, () => w.renew(K, dev, celu, { coach_id: panel }))).body }; };
+        return { w, K1, celu, compu, again };
+    };
+    const code = (r) => (r.body.valid && r.body.token ? read(r.body.token).code : r.body.reason || r.body.valid), devs = (w, K) => w.rec(K).devices.map((d) => d.id).join();
+    let s = await start(), a = await at(33, () => s.w.check(s.compu)); ok('nadie lo renovó: no vale', code(a) === 'expired', a.body);
+    let n = await s.again(35); a = await at(36, () => s.w.check(s.compu));
+    ok('lo renueva en el celular 4 días después: la compu recibe el nuevo, con su fecha', code(a) === n.K && read(a.body.token).deviceId === 'compu' && a.body.product === 'coach' && dayOf(a.body.expiresAt) === 66 && dayOf(n.r.expiresAt) === 66, a.body);
+    ok('  queda en los dos, sin contar como cambio de teléfono', devs(s.w, n.K) === 'celu,compu' && !s.w.rec(n.K).rebinds, s.w.rec(n.K));
+    ok('  y las dos licencias valen', (await at(37, () => s.w.check(a.body.token))).body.valid === true && (await at(37, () => s.w.check(n.r.token))).body.valid === true);
+    const before = JSON.stringify(s.w.rec(n.K)); a = await at(38, () => s.w.check(s.compu)); ok('  preguntar otra vez da lo mismo, sin cambiar nada', code(a) === n.K && JSON.stringify(s.w.rec(n.K)) === before, a.body);
+    ok('  el vencido queda como estaba', dayOf(s.w.rec(s.K1).expires_at) === 31 && devs(s.w, s.K1) === 'celu,compu');
+    // Varias renovaciones
+    s = await start(); await s.again(35); n = await s.again(80); a = await at(81, () => s.w.check(s.compu)); ok('renovó dos veces, siempre después de vencer: recibe el último', code(a) === n.K && dayOf(a.body.expiresAt) === 111, a.body);
+    s = await start(); n = await s.again(35); const K3 = await s.w.code('coach'), c3 = await at(50, () => s.w.renew(K3, 'celu', n.r.token, { coach_id: P })); a = await at(51, () => s.w.check(s.compu));
+    ok('y si después lo renovó antes de vencer, el que sumó los días', code(a) === K3 && dayOf(a.body.expiresAt) === dayOf(c3.body.expiresAt) && dayOf(a.body.expiresAt) === 97, a.body);
+    s.w.refund(K3); a = await at(52, () => s.w.check(s.compu)); ok('  si ese se devuelve, el anterior', code(a) === n.K && dayOf(a.body.expiresAt) === 66, a.body);
+    // Con un Premium pago detrás: el Coach nuevo va antes, y el Premium sigue siendo suyo
+    for (const [own, how] of [['compu', 'en la compu'], ['celu', 'en el celular']]) {
+        const w = world(), Pm = await w.code('premium', 12), K1 = await w.code('coach'), K2 = await w.code('coach'), lic = {};
+        const pm = await at(0, () => w.renew(Pm, own)); lic[own] = pm.body.token;
+        for (const d of own === 'celu' ? ['celu', 'compu'] : ['compu', 'celu']) lic[d] = (await at(1, () => w.renew(K1, d, lic[d], { coach_id: P }))).body.token;
+        a = await at(33, () => w.check(lic.compu)); ok(`con un Premium ${how}: mientras nadie lo renueva, como siempre`, code(a) === (own === 'compu' ? Pm : 'revoked'), a.body);
+        await at(35, () => w.renew(K2, 'celu', own === 'celu' ? pm.body.token : undefined, { coach_id: P })); a = await at(36, () => w.check(lic.compu)); ok('  renovado, la compu recibe el Coach', code(a) === K2 && devs(w, K2) === 'celu,compu', a.body);
+        const q = await at(37, () => w.check(pm.body.token)); ok('  y el Premium sigue valiendo donde estaba', q.body.valid === true && w.rec(Pm).deviceId === own && !w.rec(Pm).rebinds, [q.body, w.rec(Pm)]);
+        if (own === 'compu') { a = await at(70, () => w.check(a.body.token)); ok('  cuando termina el nuevo, el Premium sigue ahí', a.body.valid === false && (await at(70, () => w.check(pm.body.token))).body.valid === true, a.body); }
+    }
+    // A quién no
+    s = await start(); n = await s.again(35); await at(36, () => s.w.renew(n.K, 'tablet')); a = await at(37, () => s.w.check(s.compu)); ok('si el nuevo ya está en dos aparatos, no: no le saca el lugar a ninguno', code(a) === 'expired' && devs(s.w, n.K) === 'celu,tablet', [a.body, s.w.rec(n.K)]);
+    s = await start(); n = await s.again(35, 'otro', 'dddddddd-4444-4444-8444-000000000004'); a = await at(36, () => s.w.check(s.compu)); ok('si el nuevo es de otro panel, no', code(a) === 'expired' && devs(s.w, n.K) === 'otro', a.body);
+    s = await start(); n = await s.again(35); s.w.refund(n.K); a = await at(36, () => s.w.check(s.compu)); ok('si el nuevo se anuló, no', code(a) === 'expired', a.body);
+    s = await start(); n = await s.again(35); a = await at(70, () => s.w.check(s.compu)); ok('si el nuevo también venció, no', code(a) === 'expired', a.body);
+    s = await start(); await at(20, () => s.w.renew(s.K1, 'tablet')); n = await s.again(35); a = await at(36, () => s.w.check(s.celu)); ok('un aparato que ya había salido del vencido, tampoco', code(a) === 'device_mismatch', [a.body, s.w.rec(s.K1)]);
+    s = await start(); s.w.refund(s.K1); n = await s.again(35); a = await at(36, () => s.w.check(s.compu)); ok('ni uno anulado', code(a) === 'revoked', a.body);
+    s = await start(); const pr = await s.w.code('premium'), z = await at(0, () => s.w.renew(pr, 'compu-2')); n = await s.again(35); a = await at(36, () => s.w.check(z.body.token)); ok('ni un Premium vencido', code(a) === 'expired', a.body);
+    // El que termina más tarde es el que queda anotado, aunque se active otro
+    s = await start(); n = await s.again(35, 'celu', P, 12); const short = await s.w.code('coach'); await at(36, () => s.w.renew(short, 'compu', undefined, { coach_id: P })); await at(37, () => s.w.check(n.r.token));
+    a = await at(40, () => s.w.check(s.compu)); ok('con dos vigentes, vale el que termina más tarde', code(a) === n.K, a.body);
+    // Uno renovado con el servidor de antes, que no lo anotaba: se completa solo cuando la app pregunta
+    s = await start(); n = await s.again(35); s.w.env.BMOD_KV._m.delete('panel:' + P); a = await at(36, () => s.w.check(s.compu)); ok('uno que no quedó anotado: todavía no', code(a) === 'expired', a.body);
+    await at(37, () => s.w.check(n.r.token)); a = await at(38, () => s.w.check(s.compu)); ok('  y cuando el celular pregunta, sí', code(a) === n.K, a.body);
+    s = await start(); n = await s.again(35); s.w.env.BMOD_KV._m.delete('panel:' + P); await at(37, () => s.w.call('POST', '/api/coach/bind', { license: n.r.token, coach_id: P })); a = await at(38, () => s.w.check(s.compu)); ok('  o cuando ata su panel', code(a) === n.K, a.body);
+    // La IA de la compu, con la licencia nueva
+    ok('la licencia nueva sirve como cualquiera', read(a.body.token).product === 'coach' && read(a.body.token).tier === 'premium' && (await at(39, () => s.w.check(a.body.token))).body.valid === true);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+{
     console.log('\nPedidos a la vez, cortes y reintentos');
     let w = world(), A = await w.code(), B = await w.code(), C = await w.code();
     let a = await at(0, () => w.renew(A, 't'));

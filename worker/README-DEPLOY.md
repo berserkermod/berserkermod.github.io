@@ -135,6 +135,9 @@ HTML.
   son del mismo plan y por duración. No suman la prueba gratis, Google Play (se renueva
   sola) ni los códigos con fecha fija. El código nuevo guarda en `carried` de cuál vinieron
   y cuántos; `next:{anterior}` dice cuál lo renovó, así el código viejo activa el nuevo.
+- **Un Coach renovado después de vencer**: ya no hay días para sumar. `panel:{panel}` dice cuál
+  es el último código de ese panel, y el otro aparato lo recibe cuando pregunta, si el nuevo
+  todavía no está en dos.
 - **Un plan no se cambia por uno peor**: `POST /api/license/renew` (y `renew-link`) recibe
   también la licencia del teléfono y compara antes de usar el código. Si dura menos, o es
   Premium y ya hay Coach, contesta 409 y el código queda sin usar. `activate` y

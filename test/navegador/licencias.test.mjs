@@ -39,6 +39,7 @@ const sheet = (t, sel = '.fv-modal') => t.text(sel);
 const shut = (t) => t.eval(`document.querySelectorAll('.fv-modal,.rup-overlay').forEach(x=>x.remove())`);
 const BACK = `document.dispatchEvent(new Event('visibilitychange'))`;   // volver a la app
 const IDLE = `await licTurn(async()=>{})`;   // que terminen los pedidos de licencia en curso
+const checksOf = (p) => p.log.filter((l) => l.includes('/license/verify')).length;   // cuántas veces preguntó por una licencia
 const asked = async (p, path) => { for (const until = Date.now() + 60000; Date.now() < until; await sleep(20)) if (p.log.some((l) => l.includes(path))) return; };   // que la app le haya pedido eso al servidor
 // Lo que hace una persona: Perfil, "Tengo un código", lo escribe y toca Activar
 async function type(t, c) {
@@ -149,7 +150,8 @@ await Promise.all([
         ok('y el código de Premium no cambió de teléfono ni de fecha', rec(env, P).deviceId === await t.eval('getDeviceId()') && !rec(env, P).rebinds, rec(env, P));
         const K3 = await code(env, 'coach', 1); await t.eval(IDLE); await t.eval(`await startTrialClient('coach')`); await type(t, K3); await t.eval(IDLE); revoke(env, K3); p.log.length = 0;
         const r = await t.eval(`await revalidateLicense(true)`); s = await now(t);
-        ok('anulado con una prueba de Coach todavía en sus días: vuelve esa, ya revisada, y el Premium sigue guardado', r === 'valid' && s.lic.slice(0, 2).join() === 'coach,prueba' && s.kept.some((x) => x[1] === P) && p.log.filter((l) => l.includes('/license/verify')).length === 2, [r, s, p.log]);
+        // Tres preguntas: el anulado, la prueba, y el primer Coach, que terminó y se pudo renovar en otro aparato
+        ok('anulado con una prueba de Coach todavía en sus días: vuelve esa, ya revisada, y el Premium sigue guardado', r === 'valid' && s.lic.slice(0, 2).join() === 'coach,prueba' && s.kept.some((x) => x[1] === P) && p.log.filter((l) => l.includes('/license/verify')).length === 3, [r, s, p.log]);
         ok('sus datos, iguales', await t.eval(MINE) === mine);
         ok('sin errores en la página', t.errors.length === 0, t.errors);
     }),
@@ -159,14 +161,35 @@ await Promise.all([
         const open = async () => { p.log.length = 0; await t.go(); await t.until(`!!_opening`); await t.eval(`await _opening`); await t.eval(IDLE); return now(t); };   // cerrar la app y volver a abrirla
         await t.eval(`await activateCode('${P}')`); await t.eval(`await activateCode('${K1}')`); await other.eval(`await activateCode('${K1}')`); await lapse(env, t, K1);
         p.net.api = false; let s = await open(); ok('terminó y no hay conexión: sigue con el Premium, y el Coach queda para preguntar', s.lic[1] === P && s.kept.some((x) => x[1] === K1), s);
-        p.net.api = true; s = await open(); ok('no lo renovó: el servidor confirma que terminó y no queda guardado', s.lic.join() === `premium,${P},366` && s.on && !s.kept.length && checks() > 0, [s, p.log]);
-        s = await open(); ok('  y no se vuelve a preguntar por él', checks() === 0 && s.lic[1] === P, p.log);
+        p.net.api = true; s = await open(); ok('no lo renovó: el servidor confirma que terminó, y sigue con el Premium', s.lic.join() === `premium,${P},366` && s.on && s.kept.map((x) => x[1]).join() === K1 && checks() > 0, [s, p.log]);
+        s = await open(); ok('  al abrir se sigue preguntando, por si lo renueva', checks() > 0 && s.lic[1] === P && s.kept.length === 1, p.log);
+        await t.eval(`{const D=Date.now;window.__D=D;Date.now=()=>D()+61*864e5}`); await t.eval(`await revalidateLicense()`); await t.eval(`Date.now=__D`); s = await now(t); ok('  y a los 60 días se deja de preguntar', !s.kept.length && s.lic[1] === P, s);
         await t.eval(`await activateCode('${K2}')`); await other.eval(`await activateCode('${K2}')`); await other.eval(`await activateCode('${K3}')`); await lapse(env, t, K2); s = await open();
         ok('lo renovó en el otro: al abrir vuelve el Coach, con la fecha nueva y sus alumnos', s.lic.slice(0, 2).join() === `coach,${K3}` && s.lic[2] > 30 && await t.eval('canUseCoach()') && !s.kept.some((x) => x[1] === K2), s);
         ok('  y el Premium sigue guardado', s.kept.some((x) => x.join() === `premium,${P},366`), s.kept);
         // Reloj adelantado: para el teléfono terminó y para el servidor no
         await t.eval(`{const D=Date.now;window.__D=D;Date.now=()=>D()+90*864e5;applyLicense()}`); await t.eval(`await revalidateLicense()`); ok('con el reloj del teléfono adelantado, no se pierde', await t.eval(`keptLicenses().some(l=>l.p.code==='${K3}')`)); await t.eval(`Date.now=__D;applyLicense()`); ok('  y al corregir la hora, vuelve', (await now(t)).lic[1] === K3, await now(t));
         ok('sin errores en la página', t.errors.length === 0, t.errors);
+    }),
+
+    group('Un Coach que se renueva en el otro aparato después de vencer', async (ok) => {
+        for (const own of [false, true]) {
+            const { env, p, t } = await phone({}), { t: other } = await phone({ env }), [K1, K2] = [await code(env, 'coach', 1), await code(env, 'coach', 1)], P = own && await code(env, 'premium', 12);
+            const open = async () => { p.log.length = 0; await t.go(); await t.until(`!!_opening`); await t.eval(`await _opening`); await t.eval(IDLE); return now(t); }, coach = () => t.eval('canUseCoach()'), had = (s) => !own || s.kept.some((x) => x.join() === `premium,${P},366`);
+            await t.eval(FILL); const mine = await t.eval(MINE); if (own) await t.eval(`await activateCode('${P}')`);
+            await other.eval(`await activateCode('${K1}')`); await t.eval(`await activateCode('${K1}')`); await t.eval(`await syncCoachPanel()`); const panel = await t.eval('getCoachId()'); await lapse(env, t, K1, DAY);
+            let s = await open(); ok(`${own ? 'Con un Premium detrás' : 'Sin otro plan'}: al abrir, acá ya terminó`, !await coach() && (own ? s.lic[1] === P : !s.lic) && s.kept.some((x) => x[1] === K1), s);
+            s = await open(); ok('  y si nadie lo renueva, sigue igual', !await coach() && (own ? s.lic[1] === P : !s.lic), s);
+            await lapse(env, other, K1, DAY); await other.eval(`await activateCode('${K2}')`);
+            p.net.api = false; s = await open(); ok('  lo renueva en el otro, y acá no hay conexión: espera', !await coach() && s.kept.some((x) => x[1] === K1), s);
+            p.net.api = true; await t.eval(BACK); await t.until('canUseCoach()'); s = await now(t); ok('  con conexión, al volver a la app sin cerrarla, vuelve el Coach con la fecha nueva', s.lic.slice(0, 2).join() === `coach,${K2}` && s.lic[2] > 30 && had(s), s);
+            ok('  con el mismo panel de alumnos', await t.eval('getCoachId()') === panel && rec(env, K2).panel_id === panel); ok('  en los dos aparatos', await other.eval('canUseCoach()') && rec(env, K2).devices.length === 2 && !rec(env, K2).rebinds, rec(env, K2));
+            s = await open(); ok('  y no se pregunta más por el vencido', await coach() && checksOf(p) === 0 && !s.kept.some((x) => x[1] === K1) && had(s), [s, p.log]);
+            // Un tercero, que tuvo el vencido antes: el nuevo ya está en dos
+            const { t: third } = await phone({ env }); patch(env, K1, { devices: [...rec(env, K1).devices, { id: await third.eval('getDeviceId()'), at: '2026-12-01T00:00:00.000Z' }] }); await lapse(env, third, K1, DAY); await third.eval(`await revalidateLicense(true)`);
+            ok('  un tercer aparato no le saca el lugar a ninguno', !await third.eval('canUseCoach()') && rec(env, K2).devices.length === 2 && (await other.eval(`await revalidateLicense(true)`)) === 'valid');
+            ok('  sus datos, iguales', await t.eval(MINE) === mine); ok('  sin errores en la página', !t.errors.length && !other.errors.length, [t.errors, other.errors]);
+        }
     }),
 
     group('Compró Premium, después usó un código de su coach, y el coach lo da de baja', async (ok) => {

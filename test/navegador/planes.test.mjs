@@ -92,6 +92,12 @@ await Promise.all([
             const { env, t } = await phone(), { t: u } = await phone({ env }), K = await code(env, 'coach'); await use(t, K); await use(u, K); await until(env, [t, u], 6); await use(u, await code(env, 'coach')); await until(env, [t, u], n);
             const c = await none(t); ok(`Coach, ${when}: ni un instante, y toma la fecha nueva`, !c && await plan(t) === 'coach' && await t.eval('daysLeft(licenseInfo().exp)') > 25, [c, await plan(t), await t.eval('daysLeft((licenseInfo()||{}).exp)')]); clean(ok, t, u);
         }
+        {   // Renovado cuando ya había terminado: si no lo había dicho, no lo dice; si lo dijo, la tarjeta se va
+            const { env, t } = await phone(), { t: u } = await phone({ env }), { t: v } = await phone({ env }), K = await code(env, 'coach'), K2 = await code(env, 'coach'); await use(u, K); await use(t, K); await until(env, [t, u], -1);
+            let c = await open(t); ok('Coach que terminó: lo dice', /^Tu plan Coach terminó/.test(c), c); await use(u, K2); c = await open(t); ok('  lo renueva en el otro: la tarjeta se va, y vuelve el Coach', !c && await plan(t) === 'coach', c); ok('  y no vuelve a salir', !await none(t));
+            const Q = await code(env, 'coach'), Q2 = await code(env, 'coach'); await v.eval(`localStorage.setItem('bm-coach-id','otro-panel-0001')`); await u.eval(`localStorage.setItem('bm-coach-id','otro-panel-0001')`); await use(u, Q); await use(v, Q); await until(env, [v, u], -1); await use(u, Q2); c = await none(v);
+            ok('  y si abre la app recién después de renovarlo, ni un instante', !c && await plan(v) === 'coach', [c, await plan(v)]); clean(ok, t, u, v);
+        }
         // El Premium es de un teléfono: se fue al otro. En este sigue hasta la revisión de siempre
         const { env, t } = await phone(), { t: u } = await phone({ env }), P = await code(env); await use(t, P); await until(env, t, 5); await t.eval(`localStorage.setItem('bm-license-checked',Date.now()-864e5)`); await use(u, P); await use(u, await code(env));
         const KEYS = `JSON.stringify(['bm-license','bm_license_prev','bm-license-checked'].map(read))`, was = await t.eval(KEYS), c = await none(t);

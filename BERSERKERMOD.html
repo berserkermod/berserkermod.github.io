@@ -22,7 +22,7 @@
         // Idioma con que arranca la app: guardado, o el del teléfono si es la primera vez (initialLang()
         // usa esta misma función). Se decide acá para pedir ya los textos si no es castellano: el HTML
         // trae solo el castellano; inglés y portugués están en app/ (y el módulo de salud también).
-        var BM_FILES = { en: 'app/i18n-en.js?v=2-106', pt: 'app/i18n-pt.js?v=2-106', health: 'app/health.js?v=2-106', qr: 'app/qr.js?v=2-106' };
+        var BM_FILES = { en: 'app/i18n-en.js?v=2-107', pt: 'app/i18n-pt.js?v=2-107', health: 'app/health.js?v=2-107', qr: 'app/qr.js?v=2-107' };
         function bmInitialLang() {
             try {
                 var saved = localStorage.getItem('bm-lang');
@@ -73,8 +73,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://berserkermod.github.io/og-image.png" />
     <!-- Los scripts de core/ se piden ya (están al final del body y salían uno detrás del otro). -->
-    <link rel="preload" href="core/calc.js?v=2-106" as="script" />
-    <link rel="preload" href="core/i18n-data.js?v=2-106" as="script" />
+    <link rel="preload" href="core/calc.js?v=2-107" as="script" />
+    <link rel="preload" href="core/i18n-data.js?v=2-107" as="script" />
     <link rel="manifest" href="manifest.json" />
     <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
     <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
@@ -2671,8 +2671,8 @@
     <!-- La versión en la URL tiene que coincidir con VERSION de sw.js (lo chequea test/release.test.mjs).
          El SW sirve calc.js desde caché: sin esto, la primera apertura tras publicar mezcla HTML nuevo
          (red) con calc.js viejo (caché) y la app se rompe si el HTML usa una función nueva. -->
-    <script src="core/calc.js?v=2-106"></script>
-    <script src="core/i18n-data.js?v=2-106"></script>
+    <script src="core/calc.js?v=2-107"></script>
+    <script src="core/i18n-data.js?v=2-107"></script>
     <!-- Textos en inglés o portugués (solo el idioma en uso): ya se pidieron desde el <head>. -->
     <script>if (BM_FILES[bmBootLang]) document.write('<script src="' + BM_FILES[bmBootLang] + '"><\/script>');</script>
     <script>
@@ -4757,10 +4757,17 @@
         // Las que quedaron atrás y todavía pueden servir: un Premium que sigue pago cuando entra un Coach, por ejemplo. Sin
         // "bm-" a propósito: no van en la copia, y restaurar una no las borra.
         const LIC_KEPT = 'bm_license_prev';
+        const lateCoach = (l) => !!l && l.coach && !licLive(l);
+        // Un Coach que terminó (l) se puede renovar en el otro aparato, y con esa licencia se pregunta: también queda ahí, hasta 60 días.
+        // j: lo que contestó el servidor por ella. Puede ser el Premium que había quedado detrás
+        function askLater(l, j) {
+            const now = licOf(j.token);
+            return lateCoach(l) && l.p.code && (now ? !now.coach : ['expired', 'revoked'].includes(j.reason)) && Date.now() - l.end < 60 * 86400000 ? [l] : [];
+        }
         function keptLicenses() { const l = parsed(read(LIC_KEPT)); return (Array.isArray(l) ? l : []).map(licOf).filter(Boolean); }
         // La que queda en uso (o ninguna) y las guardadas: se escribe todo o nada. checked: cuándo se revisó (0: hay que revisarla)
         function putLicense(cur, kept, checked) {
-            const l = kept.filter((x, i) => !(cur && licSame(x, cur)) && kept.findIndex(y => licSame(x, y)) === i).sort(licOrder).slice(0, 6);
+            const l = kept.filter((x, i) => !(cur && licSame(x, cur)) && kept.findIndex(y => licSame(x, y)) === i).sort((a, b) => licLive(b) - licLive(a) || licOrder(a, b)).slice(0, 6);
             if (!writeAll([['bm-license', cur ? cur.token : null], ['bm-license-checked', cur ? String(checked) : null], [LIC_KEPT, l.length ? JSON.stringify(l.map(x => x.token)) : null]])) return false;
             tierNow();
             return true;
@@ -4785,10 +4792,10 @@
             const ok = on ? putLicense(next, (cur ? [cur] : []).concat(keptLicenses()), Date.now()) : putLicense(cur, [next].concat(keptLicenses()), read('bm-license-checked') || 0);
             return ok ? (on ? 'on' : 'kept') : '';
         }
-        // El servidor dijo que esa ya no vale: sale y, si era la que estaba en uso, vuelve la mejor guardada
-        function dropLicense(token) {
+        // El servidor dijo que esa ya no vale: sale y, si era la que estaba en uso, vuelve la mejor guardada. later: lo de askLater
+        function dropLicense(token, later) {
             const kept = keptLicenses().filter(l => l.token !== token), cur = read('bm-license') === token ? null : licOf(read('bm-license'));
-            return putLicense(cur || kept.filter(licLive).sort(licOrder)[0], kept, (cur && read('bm-license-checked')) || 0);
+            return putLicense(cur || kept.filter(licLive).sort(licOrder)[0], kept.concat(later || []), (cur && read('bm-license-checked')) || 0);
         }
         // Los pedidos de licencia van de a uno: al abrir salen varios, y cada uno tiene que ver lo que dejó el anterior
         let _licLine = Promise.resolve();
@@ -5240,15 +5247,14 @@
             return licTurn(async () => {
                 const plan = () => JSON.stringify(licenseInfo()), was = plan();
                 try {
-                    // Un Coach que terminó con otro plan detrás ya no es el que está en uso: también se pregunta por él, una vez, porque
-                    // pudo renovarse en el otro aparato
+                    // Un Coach que terminó ya no es el que está en uso: también se pregunta por él, porque pudo renovarse en el otro aparato
                     for (const l of keptLicenses()) {
-                        if (!l.coach || licLive(l) || noBackendInProd()) continue;
+                        if (!lateCoach(l) || noBackendInProd()) continue;
                         const r = await licAsk('/api/license/verify', { token: l.token }), now = licOf(r.j.token);   // now: la que corresponde ahora
                         // Sin una respuesta clara, o si para el servidor no terminó (el reloj del teléfono adelanta), queda para la próxima
                         if (r.status !== 200 || typeof r.j.valid !== 'boolean' || (r.j.valid && !now)) continue;
                         planOver(l, r.j);
-                        if (!now || takeLicense(now.token)) dropLicense(l.token);
+                        if (!now || takeLicense(now.token)) dropLicense(l.token, askLater(l, r.j));
                     }
                     for (let i = 0; i < 8; i++) {
                         const token = read('bm-license'), lic = licOf(token), since = Date.now() - Number(read('bm-license-checked') || 0);
@@ -5267,13 +5273,13 @@
                         if (lic) planOver(lic, r.j);
                         if (r.j.valid) {
                             const now = next || lic;   // si cambió, la que corresponde ahora
-                            if (!now || !putLicense(now, keptLicenses(), Date.now())) return 'valid';
+                            if (!now || !putLicense(now, keptLicenses().concat(askLater(lic, r.j)), Date.now())) return 'valid';
                             applyLicense();
                             if (read('bm-license') === now.token) return 'valid';
                         } else {
                             const sub = playSub();
                             if (sub && r.j.reason === 'device_mismatch' && lic && lic.p.pt === sub.purchaseToken) savePlaySub(Object.assign(sub, { out: true }));
-                            dropLicense(token);
+                            dropLicense(token, askLater(lic, r.j));
                         }
                         force = true;   // quedó una de las guardadas: también se revisa
                     }
@@ -6095,7 +6101,7 @@
             if (read('bm-mp-buy')) checkPendingBuy(false);
             if (playAvailable()) playRecover(); else if (isTWA()) initPlayBilling();
             // Está por terminar, o terminó: se pregunta como al abrir
-            const l = licOf(read('bm-license')); if (l ? !licLive(l) || endsSoon(l) : (planNotes().premium || {}).over) revalidateLicense().then(askPlans);
+            const l = licOf(read('bm-license')); if ((l ? !licLive(l) || endsSoon(l) : (planNotes().premium || {}).over) || keptLicenses().some(lateCoach)) revalidateLicense().then(askPlans);
         });
         // later: quedó para la próxima
         function showBoughtSheet(code, r, later) {

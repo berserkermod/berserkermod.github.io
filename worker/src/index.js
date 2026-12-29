@@ -58,6 +58,7 @@
 //   edit:{routineId}:{editId}      → edit
 //   code:{CODE}                    → { product, used, deviceId, payment_id, created_at, expires_at, carried }
 //   next:{CODE}                    → CODE          (el código que lo renovó antes de que venciera)
+//   panel:{coachId}                → CODE          (el código de Coach de ese panel que termina más tarde)
 //   payment:{paymentId}            → CODE          (retrieval tras redirect MP)
 //   trial:{product}:{deviceId}     → { issued_at, exp }  (anti-reinstall de trials)
 //   error:{ts}:{rand}              → error (TTL 30d)
@@ -469,6 +470,25 @@ async function liveFrom(book, code, rec, now) {
     }
     return null;
 }
+// Un Coach que se renueva después de vencer no queda encadenado: no hay días para sumar. Por eso se anota cuál es el último de
+// cada panel, y con ese siguen los aparatos que tenían el vencido, si le queda lugar.
+const panelKey = (panel) => `panel:${panel}`;
+async function notePanel(env, book, code, rec) {
+    if (rec.product !== 'coach' || !rec.panel_id) return;
+    const till = async (r) => { const end = r && !r.revoked ? await codeEnd(book, r) : 0; return end === null ? Infinity : end || 0; };
+    try {
+        const was = await env.BMOD_KV.get(panelKey(rec.panel_id));
+        if (was !== code && (!was || await till(rec) > await till(await book.rec(was)))) await env.BMOD_KV.put(panelKey(rec.panel_id), code);
+    } catch (e) { console.error('[licencias] no se pudo anotar el código del panel', String((e && e.message) || e).slice(0, 160)); }
+}
+async function panelPlan(env, book, rec, deviceId, now) {
+    if (!rec.panel_id || !deviceId) return null;
+    const last = await env.BMOD_KV.get(panelKey(rec.panel_id)), to = last ? await book.rec(last) : null;
+    const live = to && to.product === 'coach' && to.panel_id === rec.panel_id ? await liveFrom(book, last, to, now) : null, L = live && live.rec;
+    if (!L || L.product !== 'coach' || !(codeHasDevice(L, deviceId) || coachRoom(L))) return null;
+    const give = async () => { coachAddDevice(L, deviceId, nowISO()); await kvPut(env, `code:${live.code}`, L); };
+    return Object.assign({ code: live.code, rec: L, end: live.end }, codeHasDevice(L, deviceId) ? {} : { give });
+}
 // Con qué código vale hoy la licencia de un teléfono: { code, rec, end } (y give, si a ese código hay que anotarle este
 // teléfono) o { why }. Los códigos que reparte un coach los conoce otra persona: por eso nunca le sacan a nadie el suyo.
 // until: hasta cuándo dice la licencia. Si el código no cambió, manda esa fecha aunque la anotada acá sea menor.
@@ -478,6 +498,9 @@ async function planOf(env, code, deviceId, until, book = codeBook(env)) {
     if (!rec || !has(rec)) return { why: !rec || rec.revoked ? 'revoked' : 'device_mismatch' };
     const live = await liveFrom(book, code, rec, now);
     if (!live && !rec.revoked && !carriedOf(rec) && until > now) return { code, rec, end: until };
+    // El Coach terminó: antes que un Premium que haya quedado detrás, el que lo renovó
+    const next = rec.product === 'coach' && !rec.revoked && !(live && live.rec.product === 'coach') ? await panelPlan(env, book, rec, deviceId, now) : null;
+    if (next) return next;
     if (!live) return { why: rec.revoked ? 'revoked' : 'expired' };
     const L = live.rec, coach = L.product === 'coach';
     if (has(L)) return live;
@@ -2413,6 +2436,7 @@ async function activateLicense(req, env, renew) {
         rec.panel_id = (claim && claim.panel) || panelWant;   // K-2: gana el primer panel
         await kvPut(env, `code:${code}`, rec);
     }
+    await notePanel(env, book, code, rec);
 
     const product = rec.product || 'premium';
     const tier = 'premium'; // ambos productos desbloquean premium hoy; product distingue para futuro
@@ -2433,13 +2457,14 @@ async function coachBind(req, env) {
     const body = await readBody(req);
     const payload = env.LICENSE_SECRET ? await verifyLicense(env.LICENSE_SECRET, body && body.license) : null;
     if (!payload || !payload.code) return err('Licencia inválida', 401);
-    const rec = await kvGet(env, `code:${payload.code}`);
+    const book = codeBook(env), rec = await book.rec(payload.code);
     if (!rec || rec.revoked || rec.product !== 'coach' || !codeHasDevice(rec, payload.deviceId)) return err('Licencia inválida', 401);
     const want = validPanelId(body && body.coach_id);
     if (!rec.panel_id && want) {
         rec.panel_id = want;
         await kvPut(env, `code:${payload.code}`, rec);
     }
+    await notePanel(env, book, payload.code, rec);
     return json({ ok: true, coach_id: rec.panel_id || null });
 }
 
@@ -2484,8 +2509,9 @@ async function claimSharePremium(req, env, shareToken) {
     return json({ ok: true, bound: await bindCoachCode(env, payload.code, rec, shareToken) });
 }
 
-// Una licencia sigue valiendo si su código sigue en pie y en este teléfono. Si se renovó en otro aparato, o se anuló y el
-// anterior sigue vigente, contesta que vale y manda la licencia que corresponde (token) para que la app la guarde.
+// Una licencia sigue valiendo si su código sigue en pie y en este teléfono. Si se renovó en otro aparato (un Coach, también
+// después de vencer), o se anuló y el anterior sigue vigente, contesta que vale y manda la licencia que corresponde (token) para
+// que la app la guarde.
 async function verifyLicenseHandler(req, env) {
     const secret = env.LICENSE_SECRET;
     if (!secret) return err('Server not configured (LICENSE_SECRET)', 500);
@@ -2494,8 +2520,9 @@ async function verifyLicenseHandler(req, env) {
     if (!payload) return json({ valid: false }, 200);
     const over = !!payload.exp && Date.now() > payload.exp;
     if (payload.code) {
-        const st = await planOf(env, payload.code, payload.deviceId, payload.exp);
+        const book = codeBook(env), st = await planOf(env, payload.code, payload.deviceId, payload.exp, book);
         if (!st.rec) return json({ valid: false, reason: st.why }, 200);
+        await notePanel(env, book, st.code, st.rec);
         // La fecha de la licencia se corrige si cambió la cadena o si ahora dura más
         const moved = st.code !== payload.code, exp = st.end || null;
         const fix = st.end !== undefined && (moved || (exp && payload.exp && exp !== payload.exp && (st.rec.carried || exp > payload.exp)));
