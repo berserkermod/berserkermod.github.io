@@ -1,6 +1,6 @@
 // Que un entrenamiento no se pierda ni se altere sin avisar (auditoría dic 2026: A-1, A-2, A-4, A-5)
 // y que al coach le llegue el día completo, una sola vez y solo lo entrenado con su rutina.
-import { browser, makeEnv, makeCoach, PATIENCE, ready, call, seed, sleep, suite } from './banco.mjs';
+import { browser, makeEnv, makeCoach, PATIENCE, ready, call, seed, sleep, suite, SYNC } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -79,7 +79,7 @@ await Promise.all([
         ok('mirando la rutina de Beto', (await t.text('#view-routines .rt-day-banner')).includes('B1'));
         // Mientras tanto Ana cambia la rutina: no se pisa lo que se está entrenando
         await coachA.t.eval(`await api('PUT','/api/routines/${A.id}',{plan:${JSON.stringify([day('A1', ['Zancadas']), PLAN_A[1]])}})`);
-        await t.eval('await syncCoachRoutines(true)');
+        await t.eval(SYNC);
         ok('un cambio del coach no pisa la rutina en curso aunque se mire otra', await t.eval(`state.customRoutines[0].plan[0].exercises[0].name`) === 'Sentadilla', await t.eval(`state.customRoutines[0].plan[0].exercises[0].name`));
         p.log.length = 0;
         await t.tap('Guardar sesión'); await sent(t);
@@ -100,7 +100,7 @@ await Promise.all([
         const { env, t, A, B, coachA } = await twoCoaches();
         await t.eval(ROUTINES); await t.eval(pickPlan(2)); await sleep(80); await t.eval(fill(6, '20', '9'));
         await coachA.t.eval(`await api('DELETE','/api/routines/${A.id}')`);
-        await t.eval('await syncCoachRoutines(true)'); await t.eval(ROUTINES); await sleep(100);
+        await t.eval(SYNC); await t.eval(ROUTINES); await sleep(100);
         ok('sigue en pantalla el entreno de Beto', await t.eval(ON_SCREEN) === 6 && (await t.text('#view-routines .rt-day-banner')).includes('B1'), await t.text('#view-routines .rt-day-banner'));
         await t.eval('finishRoutineSession()'); await sent(t);
         ok('y le llega a Beto', (await coachDay(env, B.token)).length === 1);
@@ -171,7 +171,7 @@ await Promise.all([
         await t.eval(ROUTINES); await t.eval(pickPlan(1)); await t.eval(fill(6, '100', '5'));
         p.net.on = false; await t.eval('finishRoutineSession()'); await t.eval('await flushCoachOutbox()'); await t.until('!_coachSyncing');
         ok('queda en cola', await t.eval(`JSON.parse(localStorage.getItem('bm-coach-outbox')||'[]').length`) === 1);
-        p.net.on = true; p.log.length = 0; await t.eval('await syncCoachRoutines(true)');
+        p.net.on = true; p.log.length = 0; await t.eval(SYNC);
         ok('sale al volver la señal, una vez', (await coachDay(env, A.token)).length === 1 && posts(p, A.token) === 1 && await t.eval(`JSON.parse(localStorage.getItem('bm-coach-outbox')||'[]').length`) === 0);
         // Una sesión que se termina mientras se está reenviando la cola no se pierde
         await t.eval(`saveCoachOutbox([{token:'${A.token}',payload:{date:localDateStr(new Date(Date.now()-3*864e5)),day_name:'A1',exercises:[]}}]);window.__q=flushCoachOutbox();saveCoachOutbox(coachOutbox().concat({token:'zzz',payload:{date:todayStr(),day_name:'x',exercises:[]}}));await __q`);

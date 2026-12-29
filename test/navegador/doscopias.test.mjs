@@ -1,6 +1,6 @@
 // La app abierta en dos lados a la vez (auditoría dic 2026, A-3 y A-25): dos pestañas, o la app instalada y Chrome.
 // Lo que se anota en una no puede pisar, borrar ni duplicar lo de la otra.
-import { askReset, away, browser, call, crash, KEPT, makeCoach, makeEnv, PATIENCE, ready, sleep, SNAP, suite, unfold } from './banco.mjs';
+import { askReset, away, browser, call, crash, KEPT, makeCoach, makeEnv, PATIENCE, ready, sleep, SNAP, suite, SYNC, unfold } from './banco.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -302,7 +302,7 @@ await Promise.all([
         const n1 = posts();
         await a.eval(plan); await a.eval(row(4, 60, 10)); await a.eval('finishRoutineSession()');
         ok('la pregunta está abierta', (await a.text()).includes('Ya entrenaste hoy'));
-        await same(a, z); await z.eval('await flushCoachOutbox()'); await z.eval(`${ROUTINES};await syncCoachRoutines(true)`);
+        await same(a, z); await z.eval('await flushCoachOutbox()'); await z.eval(`${ROUTINES};${SYNC}`);
         ok('mientras tanto la otra no lo manda', posts() === n1, posts() - n1);
         await a.eval(press('session_merge_yes')); await a.until(`!coachOutbox().length`);
         const d = await coach();

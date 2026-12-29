@@ -3,7 +3,7 @@
 // ninguna falla de la conexión o del servidor borre nada. Google Play y los pagos son de mentira; los datos, inventados.
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import { APP, APP_LOCAL, askReset, browser, call, makeCoach, makeEnv, ready, seed, sleep, suite, visible } from './banco.mjs';
+import { APP, APP_LOCAL, askReset, browser, call, makeCoach, makeEnv, ready, seed, sleep, suite, SYNC, visible } from './banco.mjs';
 import { android as onAndroid, PLAY, SHEET, subs, playEnv } from './google-play.mjs';
 
 const b = await browser();
@@ -33,7 +33,8 @@ const KEYS = `JSON.stringify(['bm-license',LIC_KEPT,'bm-play-sub','bm-mp-buy'].m
 // Lo del usuario, que ningún movimiento de licencias toca. nutri-plan lo arma la app sola al abrir Perfil con Premium
 const MINE = `JSON.stringify([Object.keys(localStorage).sort().filter(k=>k.startsWith('bm-')&&!/^bm-(license|tier|mp-|play-sub|tester-code|restore-license|device-id|coach-(id|bound|gone)|sync|errors|nutri-plan|schema-version|twa|health-)/.test(k)).map(k=>[k,localStorage.getItem(k).replace(/"savedAt":\\d+/,'')]),await ProgressPhotos.all().then(async l=>Promise.all(l.map(async p=>p.id+':'+await p.blob.text())))])`;
 const FILL = `await ProgressPhotos.put({id:1,date:'2026-12-01',blob:new Blob(['una foto'])});localStorage.setItem('bm-measures','[{"date":"2026-12-01","waist":80}]');localStorage.setItem('bm-rest-sound','0');switchTab('routines');[...document.querySelectorAll('#view-routines .rt-set-row')].slice(0,2).forEach(x=>{const [k,p]=x.querySelectorAll('input');for(const [i,v] of [[k,'80'],[p,'8']]){i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))}})`;
-const phone = async (opts, n = 3) => { const env = opts.env || makeEnv(), { p, t } = await ready(b, { ...opts, env }, n, opts.lang); await visible(t); return { env, p, t }; };
+// Con lo que la app pregunta sola al abrir ya contestado: si no, puede caer en medio de un paso, y el mismo pedido hecho desde la prueba no hace nada
+const phone = async (opts, n = 3) => { const env = opts.env || makeEnv(), { p, t } = await ready(b, { ...opts, env }, n, opts.lang); await visible(t); await t.until('!!_opening'); await t.eval('await _opening;0'); return { env, p, t }; };
 const sheet = (t, sel = '.fv-modal') => t.text(sel);
 const shut = (t) => t.eval(`document.querySelectorAll('.fv-modal,.rup-overlay').forEach(x=>x.remove())`);
 const BACK = `document.dispatchEvent(new Event('visibilitychange'))`;   // volver a la app
@@ -175,7 +176,7 @@ await Promise.all([
         await t.eval(`await activateCode('${G}',{share:'${s.token}'})`); let x = await now(t);
         ok('el del coach suma los días del que había pagado', x.lic.join() === `premium,${G},123`, x); const sess = await t.eval(`read('bm-sessions')`);
         await c.eval(`await api('DELETE','/api/routines/${s.id}')`); ok('la baja anula el del coach', rec(env, G).revoked === true && !rec(env, A).revoked);
-        await t.until(`!_coachSyncing`); await t.eval(`await syncCoachRoutines(true)`); x = await now(t);   // si la app justo lo está haciendo sola, este no hace nada
+        await t.eval(SYNC); x = await now(t);
         ok('sigue con lo que pagó, sin escribir nada', x.lic.join() === `premium,${A},92` && x.on, x);
         ok('y el aviso de la baja no dice que perdió Premium', (await t.eval(`JSON.parse(read('bm-coach-gone'))`)).premium === false, await t.eval(`read('bm-coach-gone')`));
         ok('sus entrenos siguen', await t.eval(`read('bm-sessions')`) === sess);

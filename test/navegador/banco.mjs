@@ -312,6 +312,9 @@ export const putKept = (l) => `await new Promise((ok)=>{const r=indexedDB.open('
 // atrás a mano (SNAP es cómo estaba) con la app ya cerrada, desde otra página del sitio. Con varias pestañas, se cierran
 // todas y se vuelven a abrir a la vez.
 export const SNAP = `JSON.stringify(Object.assign({},localStorage))`;
+// Sincronizar con el coach ahora, y que termine. La app también lo hace sola un rato después de abrir, y con una en marcha
+// syncCoachRoutines no hace nada: esperar a que termine y pedirlo van en el mismo paso, para que no empiece otra en el medio
+export const SYNC = `await (async()=>{while(_coachSyncing)await new Promise(r=>setTimeout(r,20));await syncCoachRoutines(true)})()`;
 // Abre una lista de Stats o de Cardio tocando su título (la 0 es la de arriba), si no estaba abierta
 export const unfold = (view, n) => `(()=>{const e=document.querySelectorAll('#view-${view} .fold-btn')[${n}];if(e.getAttribute('aria-expanded')!=='true')e.click()})()`;
 // Perfil → Configuración → Resetear App. yes: también lo confirma
