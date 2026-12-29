@@ -12,6 +12,7 @@ import os from 'node:os';
 import path from 'node:path';
 import worker, { Notifier } from '../../worker/src/index.js';
 import { makeDONamespace, makeKV } from '../../worker/test/do-fake.mjs';
+import { CLOCK } from '../reloj.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SITE = 'https://berserkermod.github.io', LOCAL = 'http://localhost';   // LOCAL: donde Chrome deja llegar hasta el final al pago de verdad
@@ -162,6 +163,8 @@ export async function browser({ lang = 'es-AR' } = {}) {
             if (process.env.BM_CPU) await s('Emulation.setCPUThrottlingRate', { rate: Number(process.env.BM_CPU) });   // BM_CPU=4: como un teléfono lento
             await s('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
             await s('Emulation.setLocaleOverride', { locale }).catch(() => { });   // dos pestañas del mismo teléfono comparten el ajuste
+            if (process.env.TZ) await s('Emulation.setTimezoneOverride', { timezoneId: process.env.TZ }).catch(() => { });
+            if (CLOCK) await s('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK });   // la hora de reloj.mjs
             await s('Emulation.setUserAgentOverride', { userAgent: ua || 'Mozilla/5.0 (Linux; Android 13; 2201117TL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', acceptLanguage: lang });
             c.on('Runtime.exceptionThrown', (p) => t.errors.push(((p.exceptionDetails.exception || {}).description || p.exceptionDetails.text || '').split('\n').slice(0, 2).join(' | ')), sessionId);
             // Un sitio que la app usa y no está en su lista (Content-Security-Policy): Chrome lo corta, y acá cuenta como un error de la página

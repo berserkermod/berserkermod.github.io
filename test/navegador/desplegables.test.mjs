@@ -1,6 +1,7 @@
 // Las listas que se abren y se cierran con el título: récords e historial en Stats, deporte e historial en Cardio. Y el
 // deporte que Cardio propone solo, sin empezar nada.
 import { browser, license, makeEnv, ready, sleep, suite, visible } from './banco.mjs';
+import { AHEAD } from '../reloj.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -36,7 +37,7 @@ const sportCard = (id) => `document.querySelectorAll('.sport-card')[SPORTS.findI
 const store = (t) => t.eval(`JSON.stringify(Object.entries(Object.assign({},localStorage)).filter(([k])=>!k.startsWith('bm-health-')).sort())`);
 
 // ── Los dedos ──
-const touch = (t, type, x, y, at) => t.cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }], timestamp: at });
+const touch = (t, type, x, y, at) => t.cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }], timestamp: at && at - AHEAD / 1000 });   // con la hora de Chrome
 async function swipe(t, up) {   // sin envión: se queda quieto antes de soltar
     let at = Date.now(); const y = up > 0 ? 560 : 260, step = async (type, wait, dy) => { await sleep(wait); at += wait; await touch(t, type, 180, y - dy, at / 1000); };
     await step('touchStart', 0, 0); for (let i = 1; i <= 8; i++) await step('touchMove', 16, up * i / 8); await step('touchEnd', 150, up); await sleep(350);

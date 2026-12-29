@@ -228,7 +228,9 @@ await Promise.all([
     }),
 
     group('A-34: lo que quedó sin mandar en una copia no tapa el día que el coach ya tiene', async (ok) => {
-        const l = await student(PLAN); l.p.net.api = false; await l.train(); await l.flush(); const old = await l.copy();
+        // Entrena dos veces ayer, y la siguiente es hoy. Al revés (hoy, y la siguiente mañana) dependía de la hora: el servidor no acepta un día que en Londres todavía falta
+        const l = await student(PLAN); await l.t.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `{const D=Date,ago=()=>D.now()-864e5;window.__today=()=>{Date=D};Date=class extends D{constructor(...a){super(...(a.length?a:[ago()]))}static now(){return ago()}}}` }); await l.t.go();
+        l.p.net.api = false; await l.train(); await l.flush(); const old = await l.copy();
         l.p.net.api = true; await l.train('62.5'); await l.t.until('!coachOutbox().length'); const full = await l.day();
         ok('entrenó dos veces y el coach tiene las dos', full.day_name === 'Día A + Día B' && full.exercises.length === 3, show(full.exercises));
         l.p.log.length = 0; await l.restore(old); await l.flush();
@@ -236,9 +238,9 @@ await Promise.all([
         ok('no se le manda nada, y no queda pendiente', l.sent() === 0 && await l.queue() === 0, [l.p.log, await l.queue()]);
         ok('en el teléfono queda lo de la copia', await l.t.eval('state.sessions.length') === 1);
         // Desde ahí, lo que entrena se manda como siempre
-        const tomorrow = `{const d=Date.now()+864e5,D=Date;Date=class extends D{constructor(...a){super(...(a.length?a:[d]))}static now(){return d}}}`;
-        await l.t.eval(tomorrow); l.p.log.length = 0; await l.train(); await l.t.until('!coachOutbox().length');
+        const was = await l.t.eval('todayStr()'); await l.t.eval('__today()'); l.p.log.length = 0; await l.train(); await l.t.until('!coachOutbox().length');
         ok('el entreno siguiente: mira una vez qué tiene el coach, y sale', l.sent() === 1 && l.p.log.slice(0, 2).join() === `GET ${l.path},POST ${l.path}/sessions`, l.p.log);
+        const days = (await l.all()).map((x) => x.date + ' ' + x.day_name).join(); ok('y el coach tiene los de ayer y el de hoy', days === `${await l.t.eval('todayStr()')} ${(await l.day()).day_name},${was} Día A + Día B`, days);
         ok('sin errores en la página', l.t.errors.length === 0, l.t.errors);
     }),
 

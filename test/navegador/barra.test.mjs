@@ -1,6 +1,7 @@
 // La barra de abajo, el descanso y los avisos que van encima, con toques de verdad: el dedo baja, se mueve y suelta, y
 // Chrome desplaza la pantalla (con inercia) y manda el clic adonde cae.
 import { APP, browser, makeCoach, makeEnv, ready, seed, sleep, suite, visible } from './banco.mjs';
+import { AHEAD } from '../reloj.mjs';
 
 const b = await browser();
 if (!b) { console.log('\n=== navegador: OMITIDO, no encontré Chrome (se puede indicar con CHROME_PATH) ===\n'); process.exit(0); }
@@ -14,7 +15,7 @@ async function phone({ width = 360, height = 740, lang = 'es', iphone = false, .
 }
 const size = async (t, width, height = 740) => { await t.cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 2, mobile: true }); await t.until(`innerWidth===${width}&&innerHeight===${height}`, 5000); };
 const away = (t, yes = true) => t.until(`document.body.classList.contains('nav-away')===${yes}`, 3000);
-const touch = (t, type, x, y, timestamp) => t.cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }], timestamp });
+const touch = (t, type, x, y, timestamp) => t.cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }], timestamp: timestamp && timestamp - AHEAD / 1000 });   // con la hora de Chrome
 // El dedo sube (la pantalla baja) up píxeles. still: se queda quieto antes de soltar, así no hay inercia. Cada toque lleva
 // su hora: con la máquina cargada llegan tarde, y el envión tiene que ser el mismo
 async function finger(t, up, { y = up > 0 ? 560 : 260, x = 180, steps = 8, ms = 16, still = false } = {}) {
